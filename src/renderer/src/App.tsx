@@ -102,7 +102,13 @@ function App(): React.JSX.Element {
           />
         )
       case 'player':
-        return <Player lessonId={view.lessonId} onBack={() => toCourse(view.courseId)} />
+        return (
+          <Player
+            lessonId={view.lessonId}
+            onBack={() => toCourse(view.courseId)}
+            onOpenLesson={(lessonId) => toPlayer(view.courseId, lessonId)}
+          />
+        )
     }
   }
 }
