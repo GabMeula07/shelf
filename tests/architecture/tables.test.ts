@@ -20,7 +20,7 @@ const TABLE_OWNERS: Record<string, Unit> = {
 const KNOWN_TABLE_VIOLATIONS: string[] = []
 
 // Arquivos de migração podem citar qualquer tabela (o caminho antigo e o novo).
-const MIGRATION_FILES = ['src/main/platform/db/migrations.ts', 'src/main/db/migrations.ts']
+const MIGRATION_FILES = ['src/main/platform/db/migrations.ts']
 
 const OLD_MIGRATIONS = 'src/main/platform/db/migrations.ts'
 
@@ -106,20 +106,19 @@ describe('posse das tabelas do SQLite', () => {
 
   describe('regras (casos sintéticos)', () => {
     it('T1', () => {
-      expect(isT1({ file: 'src/main/db/x.ts', table: 'courses' })).toBe(true)
+      expect(isT1({ file: 'src/main/import/x.ts', table: 'courses' })).toBe(true)
       expect(isT1({ file: 'src/main/modules/learning/r.ts', table: 'courses' })).toBe(true)
       expect(isT1({ file: 'src/main/modules/catalog/r.ts', table: 'courses' })).toBe(false)
       expect(isT1({ file: 'src/main/platform/db/migrations.ts', table: 'courses' })).toBe(false)
-      expect(isT1({ file: 'src/main/db/migrations.ts', table: 'courses' })).toBe(false)
       expect(isT1({ file: 'src/main/platform/settings.ts', table: 'settings' })).toBe(false)
-      expect(isT1({ file: 'src/main/db/x.ts', table: 'unknown' })).toBe(false)
+      expect(isT1({ file: 'src/main/import/x.ts', table: 'unknown' })).toBe(false)
     })
 
     it('T2', () => {
-      const r = [{ file: 'src/main/db/x.ts', table: 'courses' }]
-      expect(staleTableViolations(r, ['src/main/db/x.ts -> courses'])).toEqual([])
-      expect(staleTableViolations(r, ['src/main/db/y.ts -> courses'])).toEqual([
-        'src/main/db/y.ts -> courses'
+      const r = [{ file: 'src/main/import/x.ts', table: 'courses' }]
+      expect(staleTableViolations(r, ['src/main/import/x.ts -> courses'])).toEqual([])
+      expect(staleTableViolations(r, ['src/main/import/y.ts -> courses'])).toEqual([
+        'src/main/import/y.ts -> courses'
       ])
     })
 

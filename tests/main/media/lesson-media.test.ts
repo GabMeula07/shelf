@@ -15,13 +15,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { CacheIndex } from '../../../src/main/modules/playback'
 import { Settings } from '../../../src/main/platform/settings'
-import { LibraryStore } from '../../../src/main/db/library-store'
+import { CatalogRepository } from '../../../src/main/modules/catalog'
+import { Learning, ProgressRepository } from '../../../src/main/modules/learning'
 import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { LessonExports, lessonFileName, lessonResolver } from '../../../src/main/media/lesson-media'
 
 let root: string
 let db: Db
-let store: LibraryStore
+let catalog: CatalogRepository
 let cache: BlockCache
 let lessonId: string
 const content = Buffer.alloc(BLOCK + 5, 7)
@@ -29,9 +30,9 @@ const content = Buffer.alloc(BLOCK + 5, 7)
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'lesson-media-'))
   db = openDatabase(join(root, 'library.db'))
-  store = new LibraryStore(db)
+  catalog = new CatalogRepository(db)
   cache = new BlockCache(join(root, 'cache'), new CacheIndex(db), new Settings(db))
-  const courseId = store.saveImportedCourse(
+  const courseId = catalog.saveImportedCourse(
     { kind: 'chat', id: '1', accessHash: null },
     'Curso',
     {
@@ -53,7 +54,8 @@ beforeEach(() => {
     },
     9
   )
-  lessonId = store.getCourseTree(courseId).unassigned[0].id
+  lessonId = new Learning(catalog, new ProgressRepository(db)).getCourseTree(courseId).unassigned[0]
+    .id
 })
 
 afterEach(() => {
@@ -89,13 +91,13 @@ describe('lessonFileName', () => {
 describe('lessonResolver', () => {
   it('rejects unknown ids without touching Telegram', async () => {
     const openMedia = vi.fn()
-    await expect(lessonResolver(store, { openMedia })('../x')).rejects.toThrow('lesson not found')
+    await expect(lessonResolver(catalog, { openMedia })('../x')).rejects.toThrow('lesson not found')
     expect(openMedia).not.toHaveBeenCalled()
   })
 
   it('serves cached blocks offline and opens the media once, only when needed', async () => {
     const openMedia = vi.fn().mockRejectedValueOnce(new Error('TELEGRAM_CONNECT_FAILED'))
-    const handle = await lessonResolver(store, { openMedia })(lessonId)
+    const handle = await lessonResolver(catalog, { openMedia })(lessonId)
     expect(handle.sizeBytes).toBe(content.length)
     expect(handle.mimeType).toBe('video/mp4')
     expect(openMedia).not.toHaveBeenCalled()
