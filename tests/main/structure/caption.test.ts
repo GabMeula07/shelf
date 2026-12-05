@@ -112,3 +112,14 @@ describe('sameNode', () => {
     expect(sameNode({ number: null, title: long }, { number: '1', title: long })).toBe(true)
   })
 })
+
+describe('parseCaption headings', () => {
+  it('reads a first line that is only a code', () => {
+    expect(parseCaption('#F002')).toMatchObject({ code: 'F002', number: null, title: '' })
+  })
+
+  it('extracts the number without a code only when a hyphen follows', () => {
+    expect(parseCaption('2.1 - B')).toMatchObject({ code: null, number: '2.1', title: 'B' })
+    expect(parseCaption('10 dicas')).toMatchObject({ code: null, number: null, title: '10 dicas' })
+  })
+})

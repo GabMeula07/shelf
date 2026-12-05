@@ -139,4 +139,20 @@ describe('classify', () => {
   it('returns no modules for a channel without lessons', () => {
     expect(classify([textMsg(1, 'oi')]).modules).toEqual([])
   })
+
+  it('places a caption that is only a code and falls back for its title', () => {
+    const course = classify([
+      textMsg(1, '= 01 Modulo\n#F001 #F002 #F003'),
+      video(2, '#F002'),
+      document(3, '', null)
+    ])
+    expect(course.modules[0].lessons).toMatchObject([
+      { code: 'F002', title: 'Aula 2', classifiedBy: 'guide' }
+    ])
+  })
+
+  it('orders uncoded lessons by number rather than message id', () => {
+    const course = classify([video(1, '2.1 - B\n01 M'), video(2, '1.1 - A\n01 M')])
+    expect(course.modules[0].lessons.map((l) => l.title)).toEqual(['A', 'B'])
+  })
 })

@@ -56,3 +56,29 @@ describe('findGuideMessages', () => {
     expect(found.map((m) => m.id)).toEqual([1, 4])
   })
 })
+
+describe('findGuideMessages continuations', () => {
+  const ids = (...texts: string[]): number[] =>
+    findGuideMessages(texts.map((text, i) => textMsg(i + 1, text))).map((m) => m.id)
+
+  it('includes short continuations after the guide is established', () => {
+    expect(
+      ids(GUIDE_FC_A, '== 02 Fundamentos\n#F297', '#F298 #F299\n\n#Doc002', 'Aviso #F001')
+    ).toEqual([1, 2, 3])
+    expect(ids(GUIDE_FC_A, 'Novidades\n= 08 Extra\n#F300')).toEqual([1, 2])
+  })
+
+  it('ignores short messages sent before the guide, or with media', () => {
+    expect(ids('== 02 Fundamentos\n#F297', GUIDE_FC_A)).toEqual([2])
+    const found = findGuideMessages([textMsg(1, GUIDE_FC_A), video(2, '= x\n#F001')])
+    expect(found.map((m) => m.id)).toEqual([1])
+  })
+
+  it('includes nothing when no guide is established', () => {
+    expect(ids('== 02 Fundamentos\n#F297', '#F298')).toEqual([])
+  })
+
+  it('requires a lesson tag in a continuation', () => {
+    expect(ids(GUIDE_FC_A, '= 08 Sem aulas', '#Doc003')).toEqual([1])
+  })
+})
