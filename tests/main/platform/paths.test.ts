@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { expect, test, vi } from 'vitest'
-import { paths } from '../../src/main/paths'
+import { paths } from '../../../src/main/platform/paths'
 
 const USER_DATA = join('/', 'tmp', 'user-data')
 
