@@ -127,3 +127,5 @@ export type ImportSummary = {
   unassigned: number
   materials: number
 }
+
+export type ChatSummary = { peer: PeerRef; title: string; kind: 'channel' | 'group' }

@@ -4,8 +4,6 @@ const INVOKE_PREFIX = /^Error invoking remote method '[^']*': (?:\w*Error: )?/
 
 export function toErrorCode(error: unknown): string {
   const { errorMessage, message } = (error ?? {}) as { errorMessage?: unknown; message?: unknown }
-  // O FloodWaitError do GramJS traz "FLOOD".
-  if (errorMessage === 'FLOOD') return 'FLOOD_WAIT'
   for (const candidate of [errorMessage, message]) {
     if (typeof candidate === 'string' && CODE.test(candidate)) return candidate
   }

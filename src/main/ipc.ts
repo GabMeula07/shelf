@@ -1,6 +1,6 @@
 import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
-import { toErrorCode } from '../shared/errors'
+import { ipcErrorCode } from './ipc-errors'
 import type { LibraryStore } from './db/library-store'
 import type { ImportService } from './import/import-service'
 import { LatestOnly, whileCurrent } from './import/latest-only'
@@ -36,7 +36,7 @@ function handle(channel: string, fn: (...args: never[]) => unknown, withSender =
       // o Electron registra a rejeição no console: só o código pode passar
       // sem `cause`: o original poderia levar dados pessoais para o log
       // eslint-disable-next-line preserve-caught-error
-      throw new Error(toErrorCode(error))
+      throw new Error(ipcErrorCode(error))
     }
   })
 }

@@ -1,5 +1,4 @@
-import type { ChatSummary } from '../main/modules/telegram'
-import type { CourseCard, CourseTree, ImportSummary, LessonPlayback } from './types'
+import type { ChatSummary, CourseCard, CourseTree, ImportSummary, LessonPlayback } from './types'
 
 export type { ChatSummary }
 

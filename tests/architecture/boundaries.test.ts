@@ -14,7 +14,7 @@ const ALLOWED_MODULE_DEPS: Record<string, string[]> = {
 }
 
 // Catraca: só se removem entradas daqui, nunca se adicionam.
-const KNOWN_VIOLATIONS: string[] = ['src/shared/api.ts -> src/main/modules/telegram/index.ts']
+const KNOWN_VIOLATIONS: string[] = []
 
 const key = (e: Edge): string => `${e.from} -> ${e.to}`
 
