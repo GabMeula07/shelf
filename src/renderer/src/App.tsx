@@ -2,21 +2,30 @@ import { useEffect, useState } from 'react'
 import type { AuthStatus } from '../../shared/api'
 import { describeError, errorCode, type ErrorInfo } from './errors/messages'
 import { ChatPicker } from './screens/ChatPicker'
+import { Course } from './screens/Course'
 import { Library } from './screens/Library'
 import { Login } from './screens/Login'
+import { Player } from './screens/Player'
 import { Setup } from './screens/Setup'
 
 type Screen = AuthStatus | 'loading'
+
+/** Onde se está depois de entrar. */
+type View =
+  | { name: 'library' }
+  | { name: 'import' }
+  | { name: 'course'; courseId: string }
+  | { name: 'player'; courseId: string; lessonId: string }
 
 function App(): React.JSX.Element {
   const [screen, setScreen] = useState<Screen>('loading')
   const [failure, setFailure] = useState<ErrorInfo | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [importing, setImporting] = useState(false)
+  const [view, setView] = useState<View>({ name: 'library' })
 
   // Perguntar o status de novo é o que apaga a sessão recusada; os cursos ficam.
   function sessionExpired(): void {
-    setImporting(false)
+    setView({ name: 'library' })
     setScreen('loading')
     setAttempt((n) => n + 1)
   }
@@ -61,16 +70,40 @@ function App(): React.JSX.Element {
         <Login onDone={() => setScreen('ready')} onSetup={() => setScreen('needs-credentials')} />
       )
     case 'ready':
-      return importing ? (
-        // a Task 13 usa o courseId que onImported entrega para abrir o curso
-        <ChatPicker
-          onBack={() => setImporting(false)}
-          onImported={() => setImporting(false)}
-          onSessionExpired={sessionExpired}
-        />
-      ) : (
-        <Library onImport={() => setImporting(true)} />
-      )
+      return ready()
+  }
+
+  function ready(): React.JSX.Element {
+    const toLibrary = (): void => setView({ name: 'library' })
+    const toCourse = (courseId: string): void => setView({ name: 'course', courseId })
+    const toPlayer = (courseId: string, lessonId: string): void =>
+      setView({ name: 'player', courseId, lessonId })
+
+    switch (view.name) {
+      case 'library':
+        return (
+          <Library
+            onImport={() => setView({ name: 'import' })}
+            onOpenCourse={toCourse}
+            onPlay={toPlayer}
+          />
+        )
+      case 'import':
+        return (
+          <ChatPicker onBack={toLibrary} onImported={toCourse} onSessionExpired={sessionExpired} />
+        )
+      case 'course':
+        return (
+          <Course
+            key={view.courseId}
+            courseId={view.courseId}
+            onBack={toLibrary}
+            onPlay={(lessonId) => toPlayer(view.courseId, lessonId)}
+          />
+        )
+      case 'player':
+        return <Player lessonId={view.lessonId} onBack={() => toCourse(view.courseId)} />
+    }
   }
 }
 

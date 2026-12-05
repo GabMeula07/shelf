@@ -58,3 +58,67 @@ progress {
 .error p {
   color: light-dark(#b00020, #ff8a95);
 }
+
+main.wide {
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+
+.courses,
+.lessons {
+  list-style: none;
+  padding: 0;
+}
+
+.courses > li {
+  margin-top: 2rem;
+}
+
+.courses h2,
+.module h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.4rem;
+}
+
+.module h2,
+.resume,
+.lessons li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.module {
+  margin-top: 2rem;
+}
+
+.module h2 span,
+.lessons button {
+  flex: 1;
+}
+
+.lessons li {
+  padding: 0.2rem 0;
+}
+
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section {
+  margin: 0.5rem 0 0 0.5rem;
+}
+
+.section > :not(summary) {
+  margin-left: 1rem;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  background: Canvas;
+}

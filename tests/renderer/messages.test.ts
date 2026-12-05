@@ -82,3 +82,10 @@ describe('import errors', () => {
     }
   })
 })
+
+describe('local library codes', () => {
+  it('does not blame the connection for a missing course or lesson', () => {
+    expect(describeError('COURSE_NOT_FOUND').action).toBe('none')
+    expect(describeError('LESSON_NOT_FOUND').action).toBe('none')
+  })
+})

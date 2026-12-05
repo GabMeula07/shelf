@@ -44,6 +44,8 @@ const MESSAGES = new Map<string, ErrorInfo>([
   ['SESSION_EXPIRED', SESSION_LOST],
   ['USER_DEACTIVATED', SESSION_LOST],
   ['AUTH_KEY_DUPLICATED', SESSION_LOST],
+  ['COURSE_NOT_FOUND', { message: 'Este curso não está mais na biblioteca.', action: 'none' }],
+  ['LESSON_NOT_FOUND', { message: 'Esta aula não está mais na biblioteca.', action: 'none' }],
   ['NO_VIDEOS', { message: 'Nenhum vídeo encontrado neste chat', action: 'none' }],
   [
     'ALREADY_IMPORTED',
