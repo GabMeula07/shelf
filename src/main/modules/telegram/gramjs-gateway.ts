@@ -2,7 +2,7 @@ import { Api, TelegramClient, helpers } from 'telegram'
 import { PromisedNetSockets } from 'telegram/extensions'
 import { LogLevel } from 'telegram/extensions/Logger'
 import { StringSession } from 'telegram/sessions'
-import type { PeerRef, RawMessage } from '../../shared/types'
+import type { PeerRef, RawMessage } from '../../../shared/types'
 import type { ChatSummary, MediaHandle, TelegramGateway } from './gateway'
 import { resumeOnFloodWait, withFileRefRetry, withFloodWait } from './retry'
 

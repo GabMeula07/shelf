@@ -11,7 +11,7 @@ import {
 import { join } from 'node:path'
 import type { CacheEntry } from '../../shared/types'
 import type { LibraryStore } from '../db/library-store'
-import type { MediaHandle } from '../telegram/gateway'
+import type { MediaHandle } from '../modules/telegram'
 
 export const BLOCK = 1048576
 const DEFAULT_LIMIT = 5368709120

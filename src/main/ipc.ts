@@ -7,7 +7,7 @@ import { LatestOnly, whileCurrent } from './import/latest-only'
 import type { BlockCache } from './media/block-cache'
 import { lessonResolver, type LessonExports } from './media/lesson-media'
 import type { MediaServer } from './media/media-server'
-import type { TelegramConnection } from './telegram/connection'
+import type { TelegramConnection } from './modules/telegram'
 
 type Services = {
   store: LibraryStore

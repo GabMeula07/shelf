@@ -13,9 +13,7 @@ import { MediaServer } from './media/media-server'
 import { isAppUrl, isExternalUrlAllowed } from './platform/navigation'
 import { paths } from './platform/paths'
 import { startOrQuit } from './platform/startup'
-import { TelegramConnection } from './telegram/connection'
-import { createGramjsGateway } from './telegram/gramjs-gateway'
-import { secrets } from './telegram/secrets'
+import { TelegramConnection, createGramjsGateway, secrets } from './modules/telegram'
 
 const CACHE_LIMIT_BYTES = 5368709120
 

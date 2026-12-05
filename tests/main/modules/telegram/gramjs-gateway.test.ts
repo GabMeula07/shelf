@@ -3,9 +3,9 @@ import { Api, TelegramClient, helpers } from 'telegram'
 import { AuthKey } from 'telegram/crypto/AuthKey'
 import { PromisedNetSockets } from 'telegram/extensions'
 import { MemorySession } from 'telegram/sessions'
-import { createGramjsGateway } from '../../../src/main/telegram/gramjs-gateway'
-import type { MediaHandle, TelegramGateway } from '../../../src/main/telegram/gateway'
-import type { PeerRef, RawMessage } from '../../../src/shared/types'
+import { createGramjsGateway } from '../../../../src/main/modules/telegram/gramjs-gateway'
+import type { MediaHandle, TelegramGateway } from '../../../../src/main/modules/telegram/gateway'
+import type { PeerRef, RawMessage } from '../../../../src/shared/types'
 
 // Nada aqui abre conexão: os métodos de rede do TelegramClient são substituídos.
 const MB = 1024 * 1024

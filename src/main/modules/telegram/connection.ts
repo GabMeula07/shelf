@@ -1,6 +1,6 @@
 // Sem importar o Electron: o cofre e a conexão chegam de fora.
-import type { AuthStatus } from '../../shared/api'
-import type { PeerRef, RawMessage } from '../../shared/types'
+import type { AuthStatus } from '../../../shared/api'
+import type { PeerRef, RawMessage } from '../../../shared/types'
 import type { MediaHandle, TelegramGateway } from './gateway'
 
 export type Secrets = { apiId: number; apiHash: string; session: string }
