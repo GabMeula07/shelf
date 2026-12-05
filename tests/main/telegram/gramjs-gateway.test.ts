@@ -121,3 +121,107 @@ describe('openMedia', () => {
     expect(fetches).toBe(2)
   })
 })
+
+describe('isAuthorized', () => {
+  const stub = (error?: object): void => {
+    vi.spyOn(TelegramClient.prototype, 'invoke').mockImplementation(async (request) => {
+      expect(request).toBeInstanceOf(Api.updates.GetState)
+      if (error) throw Object.assign(new Error(), error)
+      return {} as never
+    })
+  }
+
+  it('is true when GetState answers', async () => {
+    stub()
+    await expect((await gateway()).isAuthorized()).resolves.toBe(true)
+  })
+
+  it.each([
+    { code: 401, errorMessage: 'SOMETHING_ELSE' },
+    { errorMessage: 'AUTH_KEY_UNREGISTERED' },
+    { errorMessage: 'SESSION_REVOKED' },
+    { errorMessage: 'USER_DEACTIVATED' },
+    { errorMessage: 'SESSION_EXPIRED' },
+    { code: 406, errorMessage: 'AUTH_KEY_DUPLICATED' }
+  ])('is false for $errorMessage', async (error) => {
+    stub(error)
+    await expect((await gateway()).isAuthorized()).resolves.toBe(false)
+  })
+
+  it.each([{ code: 500, errorMessage: 'INTERNAL' }, { message: 'Not connected' }])(
+    'rethrows other failures (%o)',
+    async (error) => {
+      stub(error)
+      await expect((await gateway()).isAuthorized()).rejects.toMatchObject(error)
+    }
+  )
+
+  it('fails to create the gateway when offline', async () => {
+    vi.spyOn(TelegramClient.prototype, 'connect').mockResolvedValue(false)
+    vi.spyOn(TelegramClient.prototype, 'destroy').mockResolvedValue()
+    await expect(gateway()).rejects.toThrow('TELEGRAM_CONNECT_FAILED')
+  })
+})
+
+describe('onFloodWait', () => {
+  const flood = (): Error => Object.assign(new Error(), { errorMessage: 'FLOOD', seconds: 90 })
+
+  async function setup(): Promise<{ g: TelegramGateway; onFloodWait: ReturnType<typeof vi.fn> }> {
+    vi.useFakeTimers()
+    const onFloodWait = vi.fn()
+    const g = await createGramjsGateway(
+      { apiId: 1, apiHash: 'fake', session: '' },
+      () => undefined,
+      { onFloodWait }
+    )
+    return { g, onFloodWait }
+  }
+
+  async function afterWait<T>(promise: Promise<T>): Promise<T> {
+    await vi.advanceTimersByTimeAsync(90_000)
+    return promise
+  }
+
+  it('is called by listChats', async () => {
+    vi.spyOn(TelegramClient.prototype, 'getDialogs')
+      .mockRejectedValueOnce(flood())
+      .mockResolvedValue([] as never)
+    const { g, onFloodWait } = await setup()
+    await expect(afterWait(g.listChats())).resolves.toEqual([])
+    expect(onFloodWait.mock.calls).toEqual([[90]])
+  })
+
+  it('is called by iterHistory', async () => {
+    let opens = 0
+    vi.spyOn(TelegramClient.prototype, 'iterMessages').mockImplementation(
+      () =>
+        (async function* () {
+          if (opens++ === 0) throw flood()
+          yield videoMessage(1)
+        })() as never
+    )
+    const { g, onFloodWait } = await setup()
+    const read = async (): Promise<number> => {
+      let count = 0
+      for await (const message of g.iterHistory(peer, () => undefined)) count += message.id
+      return count
+    }
+    await expect(afterWait(read())).resolves.toBe(1)
+    expect(onFloodWait.mock.calls).toEqual([[90]])
+  })
+
+  it('is called by openMedia and fetchBlock', async () => {
+    vi.spyOn(TelegramClient.prototype, 'getMessages')
+      .mockRejectedValueOnce(flood())
+      .mockResolvedValue([videoMessage(7)] as never)
+    vi.spyOn(TelegramClient.prototype, 'getSender').mockResolvedValue({ dcId: 4 } as never)
+    vi.spyOn(TelegramClient.prototype, 'invokeWithSender')
+      .mockRejectedValueOnce(flood())
+      .mockResolvedValue({ bytes: content.subarray(2 * MB) } as never)
+    const { g, onFloodWait } = await setup()
+    const media = await afterWait(g.openMedia(peer, 7))
+    expect(onFloodWait.mock.calls).toEqual([[90]])
+    await expect(afterWait(media.fetchBlock(2))).resolves.toHaveLength(10)
+    expect(onFloodWait.mock.calls).toEqual([[90], [90]])
+  })
+})

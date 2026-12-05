@@ -1,4 +1,13 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -49,5 +58,19 @@ describe('secrets', () => {
     state.available = false
     expect(() => secrets.save(value)).toThrow('NO_SECRET_STORE')
     expect(existsSync(file())).toBe(false)
+  })
+
+  it('replaces the file through a private temp file', async () => {
+    const { secrets } = await import('../../../src/main/telegram/secrets')
+    writeFileSync(`${file()}.tmp`, 'leftover')
+    chmodSync(`${file()}.tmp`, 0o644)
+    writeFileSync(file(), 'old')
+    chmodSync(file(), 0o644)
+    const inode = statSync(file()).ino
+    secrets.save(value)
+    expect(statSync(file()).ino).not.toBe(inode)
+    expect(statSync(file()).mode & 0o777).toBe(0o600)
+    expect(readdirSync(state.dir)).toEqual(['secrets.bin'])
+    expect(secrets.load()).toEqual(value)
   })
 })

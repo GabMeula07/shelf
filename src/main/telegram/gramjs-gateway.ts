@@ -62,10 +62,25 @@ function toRawMessage(message: Api.Message): RawMessage {
   return { id: message.id, date: message.date, text: message.message ?? '', media }
 }
 
+// Erros que significam "sessão inválida". Qualquer outro (rede, servidor) não é logout.
+const LOGGED_OUT_ERRORS = [
+  'AUTH_KEY_UNREGISTERED',
+  'SESSION_REVOKED',
+  'USER_DEACTIVATED',
+  'SESSION_EXPIRED',
+  'AUTH_KEY_DUPLICATED'
+]
+
+/**
+ * Conecta antes de devolver o gateway: sem rede, rejeita com `TELEGRAM_CONNECT_FAILED`.
+ * `onFloodWait` avisa as esperas que o GramJS não cumpre sozinho (acima de 60 s).
+ */
 export async function createGramjsGateway(
   creds: { apiId: number; apiHash: string; session: string },
-  onSession: (s: string) => void
+  onSession: (s: string) => void,
+  options: { onFloodWait?: (sec: number) => void } = {}
 ): Promise<TelegramGateway> {
+  const { onFloodWait } = options
   const { apiId, apiHash } = creds
   const session = new StringSession(creds.session)
   // Esperas curtas (até floodSleepThreshold, 60 s) o próprio GramJS cumpre;
@@ -94,7 +109,17 @@ export async function createGramjsGateway(
 
   // Os métodos de login não esperam FLOOD_WAIT: pode levar horas e a tela precisa saber.
   return {
-    isAuthorized: () => client.checkAuthorization(),
+    // client.checkAuthorization() engole todo erro e faria "sem rede" parecer logout.
+    async isAuthorized() {
+      try {
+        await client.invoke(new Api.updates.GetState())
+        return true
+      } catch (error) {
+        const { code, errorMessage = '' } = error as { code?: number; errorMessage?: string }
+        if (code === 401 || LOGGED_OUT_ERRORS.includes(errorMessage)) return false
+        throw error
+      }
+    },
 
     async sendCode(phone) {
       const { phoneCodeHash } = await client.sendCode({ apiId, apiHash }, phone)
@@ -139,14 +164,16 @@ export async function createGramjsGateway(
     },
 
     async listChats() {
-      const dialogs = await withFloodWait(() => client.getDialogs({}))
+      const dialogs = await withFloodWait(() => client.getDialogs({}), undefined, onFloodWait)
       return dialogs.flatMap((dialog) => toChatSummary(dialog.entity) ?? [])
     },
 
     async *iterHistory(peer, onProgress) {
       const inputPeer = toInputPeer(peer)
-      const history = resumeOnFloodWait<Api.Message>((afterId) =>
-        client.iterMessages(inputPeer, { reverse: true, offsetId: afterId })
+      const history = resumeOnFloodWait<Api.Message>(
+        (afterId) => client.iterMessages(inputPeer, { reverse: true, offsetId: afterId }),
+        undefined,
+        onFloodWait
       )
       let fetched = 0
       for await (const message of history) {
@@ -158,7 +185,7 @@ export async function createGramjsGateway(
     },
 
     async openMedia(peer, messageId): Promise<MediaHandle> {
-      let doc = await withFloodWait(() => fetchDocument(peer, messageId))
+      let doc = await withFloodWait(() => fetchDocument(peer, messageId), undefined, onFloodWait)
       const sizeBytes = doc.size.toJSNumber()
 
       async function download(index: number): Promise<Buffer> {
@@ -191,13 +218,16 @@ export async function createGramjsGateway(
           if (!Number.isInteger(index) || index < 0 || index * BLOCK_BYTES >= sizeBytes) {
             throw new RangeError(`block ${index} out of range`)
           }
-          return withFloodWait(() =>
-            withFileRefRetry(
-              () => download(index),
-              async () => {
-                doc = await fetchDocument(peer, messageId)
-              }
-            )
+          return withFloodWait(
+            () =>
+              withFileRefRetry(
+                () => download(index),
+                async () => {
+                  doc = await fetchDocument(peer, messageId)
+                }
+              ),
+            undefined,
+            onFloodWait
           )
         }
       }
