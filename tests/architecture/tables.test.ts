@@ -18,7 +18,6 @@ const TABLE_OWNERS: Record<string, Unit> = {
 
 // Catraca: só se removem entradas daqui, nunca se adicionam.
 const KNOWN_TABLE_VIOLATIONS: string[] = [
-  'src/main/db/library-store.ts -> cache_entries',
   'src/main/db/library-store.ts -> courses',
   'src/main/db/library-store.ts -> lessons',
   'src/main/db/library-store.ts -> materials',

@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
+import { CacheIndex } from '../../../src/main/modules/playback'
+import { Settings } from '../../../src/main/platform/settings'
 import { LibraryStore } from '../../../src/main/db/library-store'
 import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { LessonExports, lessonFileName, lessonResolver } from '../../../src/main/media/lesson-media'
@@ -28,7 +30,7 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'lesson-media-'))
   db = openDatabase(join(root, 'library.db'))
   store = new LibraryStore(db)
-  cache = new BlockCache(join(root, 'cache'), store)
+  cache = new BlockCache(join(root, 'cache'), new CacheIndex(db), new Settings(db))
   const courseId = store.saveImportedCourse(
     { kind: 'chat', id: '1', accessHash: null },
     'Curso',

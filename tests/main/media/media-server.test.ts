@@ -3,7 +3,8 @@ import { Agent, get, request, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LibraryStore } from '../../../src/main/db/library-store'
+import { CacheIndex } from '../../../src/main/modules/playback'
+import { Settings } from '../../../src/main/platform/settings'
 import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { MediaServer } from '../../../src/main/media/media-server'
@@ -25,7 +26,6 @@ const media = (size = SIZE): FakeMedia => ({
 
 let dir: string
 let db: Db
-let store: LibraryStore
 let cache: BlockCache
 let server: MediaServer
 let src: FakeMedia
@@ -34,8 +34,7 @@ let resolve: ReturnType<typeof vi.fn<(id: string) => Promise<MediaHandle>>>
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'media-'))
   db = openDatabase(':memory:')
-  store = new LibraryStore(db)
-  cache = new BlockCache(dir, store)
+  cache = new BlockCache(dir, new CacheIndex(db), new Settings(db))
   src = media()
   resolve = vi.fn<(id: string) => Promise<MediaHandle>>(async () => src)
   server = new MediaServer(cache, resolve)
