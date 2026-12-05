@@ -22,7 +22,7 @@ function parseSegment(line: string): PathSegment {
 export function parseCaption(text: string): ParsedCaption {
   const [first = '', ...rest] = text
     .split(/\r?\n/)
-    .map((line) => line.trim())
+    .map((line) => line.replace(/\s+/g, ' ').trim())
     .filter(Boolean)
   const path = rest.filter((line) => !line.startsWith('#')).map(parseSegment)
   return { ...parseHeading(first), path }

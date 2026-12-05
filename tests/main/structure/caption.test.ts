@@ -53,6 +53,17 @@ describe('parseCaption', () => {
     expect(parseCaption(dirty)).toEqual(F001)
   })
 
+  it('collapses double spaces in the title and path', () => {
+    expect(
+      parseCaption('#F001  1.1  -  Apresentação   Inicial   -By @x\n\n01  -  Formação   de  IA')
+    ).toEqual({
+      code: 'F001',
+      number: '1.1',
+      title: 'Apresentação Inicial',
+      path: [{ level: 1, number: '01', title: 'Formação de IA' }]
+    })
+  })
+
   it('keeps plain text as the title', () => {
     expect(parseCaption('Aula de hoje')).toEqual({
       code: null,
