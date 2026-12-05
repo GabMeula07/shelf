@@ -4,7 +4,13 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
 import { classify } from '../../../src/main/structure/classify'
-import type { CacheEntry, CourseTree, NodeView, PeerRef } from '../../../src/shared/types'
+import type {
+  CacheEntry,
+  CourseTree,
+  DraftLesson,
+  NodeView,
+  PeerRef
+} from '../../../src/shared/types'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../fixtures/messages'
 
 const peer: PeerRef = { kind: 'channel', id: '123', accessHash: '456' }
@@ -42,7 +48,10 @@ beforeEach(() => {
   extra = tree.unassigned[0].id
 })
 
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  store.close()
+})
 
 describe('course tree', () => {
   it('reproduces modules, sections and lessons in order', () => {
@@ -101,8 +110,7 @@ describe('progress', () => {
     expect(first.lessons[0]).toMatchObject({ positionSec: 95, completed: true })
     expect(store.listCourses()[0]).toMatchObject({
       completed: 1,
-      // completed and past the end of the 60s video: starts over
-      resume: { lessonId: f001, title: 'Apresentação', positionSec: 0 }
+      resume: { lessonId: f001, title: 'Apresentação', positionSec: 95 }
     })
   })
 
@@ -127,6 +135,101 @@ describe('progress', () => {
   })
 })
 
+describe('durations', () => {
+  const lesson = (messageId: number, title: string, durationSec = 60): DraftLesson => ({
+    messageId,
+    code: null,
+    number: null,
+    title,
+    durationSec,
+    sizeBytes: 1000,
+    mimeType: 'video/mp4',
+    classifiedBy: 'caption'
+  })
+
+  const importOne = (durationSec: number): string => {
+    const id = store.saveImportedCourse(
+      peer,
+      'Sem duração',
+      {
+        strategy: 'captions',
+        modules: [],
+        unassigned: [lesson(1, 'A', durationSec)],
+        materials: []
+      },
+      1
+    )
+    return store.getCourseTree(id).unassigned[0].id
+  }
+
+  it('learns the duration from playback so completion and resume agree', () => {
+    const id = importOne(0)
+    expect(store.saveProgress(id, 99, 100)).toEqual({ completed: true })
+    expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 100, startAtSec: 0 })
+  })
+
+  it('keeps the stored duration when the reported one is unusable', () => {
+    const id = importOne(60)
+    for (const duration of [0, -1, NaN, Infinity]) store.saveProgress(id, 10, duration)
+    expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
+  })
+
+  it('ignores a non-finite position', () => {
+    const id = importOne(60)
+    store.saveProgress(id, 10, 60)
+    for (const position of [NaN, Infinity, -Infinity]) {
+      expect(store.saveProgress(id, position, 100)).toEqual({ completed: false })
+    }
+    expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
+  })
+
+  it('keeps the order inside nodes and chains the whole course', () => {
+    const id = store.saveImportedCourse(
+      peer,
+      'Ordem',
+      {
+        strategy: 'captions',
+        modules: [
+          {
+            kind: 'module',
+            number: '01',
+            title: 'M1',
+            lessons: [lesson(30, 'A'), lesson(10, 'B'), lesson(20, 'C')],
+            children: [
+              {
+                kind: 'section',
+                number: '01',
+                title: 'S',
+                lessons: [lesson(5, 'D'), lesson(4, 'E')],
+                children: []
+              }
+            ]
+          },
+          { kind: 'module', number: '02', title: 'M2', lessons: [lesson(2, 'F')], children: [] }
+        ],
+        unassigned: [lesson(9, 'G'), lesson(1, 'H')],
+        materials: []
+      },
+      30
+    )
+    const tree = store.getCourseTree(id)
+    const titles = (lessons: { title: string }[]): string[] => lessons.map((l) => l.title)
+    expect(tree.modules.map((m) => m.title)).toEqual(['M1', 'M2'])
+    expect(titles(tree.modules[0].lessons)).toEqual(['A', 'B', 'C'])
+    expect(titles(tree.modules[0].children[0].lessons)).toEqual(['D', 'E'])
+    expect(titles(tree.unassigned)).toEqual(['G', 'H'])
+
+    const chain: string[] = []
+    let next: string | null = tree.modules[0].lessons[0].id
+    while (next && chain.length < 20) {
+      const playback = store.getLessonPlayback(next)
+      chain.push(playback.title)
+      next = playback.nextLessonId
+    }
+    expect(chain).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'])
+  })
+})
+
 describe('playback', () => {
   it('describes how to play a lesson', () => {
     store.saveProgress(f001, 42, 100)
@@ -137,7 +240,7 @@ describe('playback', () => {
       messageId: 10,
       mimeType: 'video/mp4',
       sizeBytes: 1000,
-      durationSec: 60,
+      durationSec: 100,
       startAtSec: 42,
       speed: 1,
       nextLessonId: f005,
@@ -190,8 +293,13 @@ describe('cache entries and settings', () => {
     const dir = mkdtempSync(join(tmpdir(), 'library-'))
     try {
       const path = join(dir, 'library.db')
-      new LibraryStore(path).setSetting('k', 'v')
-      expect(new LibraryStore(path).getSetting('k')).toBe('v')
+      const first = new LibraryStore(path)
+      first.setSetting('k', 'v')
+      first.close()
+      expect(() => first.getSetting('k')).toThrow()
+      const second = new LibraryStore(path)
+      expect(second.getSetting('k')).toBe('v')
+      second.close()
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
