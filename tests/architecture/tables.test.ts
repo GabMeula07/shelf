@@ -20,7 +20,6 @@ const TABLE_OWNERS: Record<string, Unit> = {
 const KNOWN_TABLE_VIOLATIONS: string[] = [
   'src/main/db/library-store.ts -> courses',
   'src/main/db/library-store.ts -> lessons',
-  'src/main/db/library-store.ts -> materials',
   'src/main/db/library-store.ts -> nodes',
   'src/main/db/library-store.ts -> progress'
 ]

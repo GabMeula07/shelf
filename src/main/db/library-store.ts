@@ -1,15 +1,13 @@
-import { randomUUID } from 'node:crypto'
 import type {
   ClassifiedCourse,
   CourseCard,
   CourseTree,
-  DraftLesson,
-  DraftNode,
   LessonPlayback,
   LessonView,
   NodeView,
   PeerRef
 } from '../../shared/types'
+import { CatalogRepository } from '../modules/catalog'
 import { applyProgress, resumeAt } from '../modules/learning'
 import type { Db } from '../platform/db/database'
 import { Settings } from '../platform/settings'
@@ -59,9 +57,11 @@ const readingOrder = (nodes: NodeView[]): LessonView[] =>
 
 export class LibraryStore {
   private readonly settings: Settings
+  private readonly catalog: CatalogRepository
 
   constructor(private readonly db: Db) {
     this.settings = new Settings(db)
+    this.catalog = new CatalogRepository(db)
   }
 
   saveImportedCourse(
@@ -70,83 +70,11 @@ export class LibraryStore {
     c: ClassifiedCourse,
     lastMessageId: number
   ): string {
-    const courseId = randomUUID()
-
-    const insertLesson = (lesson: DraftLesson, nodeId: string | null, ord: number): void => {
-      this.db.run(
-        `INSERT INTO lessons (id, course_id, node_id, message_id, code, number, title,
-           duration_sec, size_bytes, mime_type, ord, classified_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        randomUUID(),
-        courseId,
-        nodeId,
-        lesson.messageId,
-        lesson.code,
-        lesson.number,
-        lesson.title,
-        lesson.durationSec,
-        lesson.sizeBytes,
-        lesson.mimeType,
-        ord,
-        lesson.classifiedBy
-      )
-    }
-
-    const insertNode = (node: DraftNode, parentId: string | null, ord: number): void => {
-      const nodeId = randomUUID()
-      this.db.run(
-        `INSERT INTO nodes (id, course_id, parent_id, kind, number, title, ord)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        nodeId,
-        courseId,
-        parentId,
-        node.kind,
-        node.number,
-        node.title,
-        ord
-      )
-      node.lessons.forEach((lesson, i) => insertLesson(lesson, nodeId, i))
-      node.children.forEach((child, i) => insertNode(child, nodeId, i))
-    }
-
-    this.db.transaction(() => {
-      this.db.run(
-        `INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        courseId,
-        JSON.stringify(peer),
-        title,
-        c.strategy,
-        lastMessageId,
-        Date.now()
-      )
-      c.modules.forEach((node, i) => insertNode(node, null, i))
-      c.unassigned.forEach((lesson, i) => insertLesson(lesson, null, i))
-      for (const material of c.materials) {
-        this.db.run(
-          `INSERT INTO materials (id, course_id, message_id, code, file_name, size_bytes)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-          randomUUID(),
-          courseId,
-          material.messageId,
-          material.code,
-          material.fileName,
-          material.sizeBytes
-        )
-      }
-    })
-    return courseId
+    return this.catalog.saveImportedCourse(peer, title, c, lastMessageId)
   }
 
-  // the access hash is not part of a chat's identity
-  findCourseByPeer({ kind, id }: PeerRef): string | null {
-    const row = this.db.get<{ id: string }>(
-      `SELECT id FROM courses
-       WHERE json_extract(peer_json, '$.kind') = ? AND json_extract(peer_json, '$.id') = ?`,
-      kind,
-      id
-    )
-    return row?.id ?? null
+  findCourseByPeer(peer: PeerRef): string | null {
+    return this.catalog.findCourseByPeer(peer)
   }
 
   listCourses(): CourseCard[] {
@@ -282,7 +210,7 @@ export class LibraryStore {
   }
 
   setCourseSpeed(courseId: string, speed: number): void {
-    this.db.run('UPDATE courses SET speed = ? WHERE id = ?', speed, courseId)
+    this.catalog.setCourseSpeed(courseId, speed)
   }
 
   getSetting(key: string): string | null {

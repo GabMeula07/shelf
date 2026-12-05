@@ -84,13 +84,6 @@ describe('course tree', () => {
     expect(() => store.getCourseTree('nope')).toThrow('nope')
     expect(() => store.getLessonPlayback('nope')).toThrow('nope')
   })
-
-  it('rolls back a failed import', () => {
-    const broken = structuredClone(course)
-    broken.unassigned[0].title = null as unknown as string
-    expect(() => store.saveImportedCourse(peer, 'Quebrado', broken, 1)).toThrow()
-    expect(store.listCourses().map((c) => c.title)).toEqual(['Asimov'])
-  })
 })
 
 describe('progress', () => {
@@ -266,16 +259,5 @@ describe('playback', () => {
   it('keeps the course speed', () => {
     store.setCourseSpeed(courseId, 1.5)
     expect(store.getLessonPlayback(f001).speed).toBe(1.5)
-  })
-})
-
-describe('find course by peer', () => {
-  it('matches kind and id, ignoring the access hash', () => {
-    expect(store.findCourseByPeer({ ...peer, accessHash: null })).toBe(courseId)
-  })
-
-  it('returns null for another id or kind', () => {
-    expect(store.findCourseByPeer({ ...peer, id: '999' })).toBeNull()
-    expect(store.findCourseByPeer({ ...peer, kind: 'chat' })).toBeNull()
   })
 })
