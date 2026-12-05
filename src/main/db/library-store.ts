@@ -253,13 +253,14 @@ export class LibraryStore {
   }
 
   saveProgress(lessonId: string, positionSec: number, durationSec: number): { completed: boolean } {
-    const prevCompleted = this.lessonRow(lessonId).completed === 1
+    const lesson = this.lessonRow(lessonId)
+    const prevCompleted = lesson.completed === 1
     if (!Number.isFinite(positionSec)) return { completed: prevCompleted }
     // the player knows the real duration; Telegram's can be 0 or wrong, and resume reads this one
-    if (Number.isFinite(durationSec) && durationSec > 0) {
-      this.run('UPDATE lessons SET duration_sec = ? WHERE id = ?', durationSec, lessonId)
-    }
-    const next = applyProgress(prevCompleted, positionSec, durationSec)
+    const reported = Number.isFinite(durationSec) && durationSec > 0
+    const duration = reported ? durationSec : lesson.duration_sec
+    this.run('UPDATE lessons SET duration_sec = ? WHERE id = ?', duration, lessonId)
+    const next = applyProgress(prevCompleted, positionSec, duration)
     const now = Date.now()
     this.run(
       `INSERT INTO progress (lesson_id, position_sec, completed, completed_at, last_watched_at)
