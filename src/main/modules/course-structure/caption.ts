@@ -1,4 +1,4 @@
-import type { ParsedCaption, PathSegment } from '../../shared/types'
+import type { ParsedCaption, PathSegment } from '../../../shared/types'
 import { splitNumber } from './normalize'
 
 type Heading = Omit<ParsedCaption, 'path'>

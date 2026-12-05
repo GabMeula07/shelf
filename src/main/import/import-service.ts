@@ -7,7 +7,7 @@ import type {
   RawMessage
 } from '../../shared/types'
 import type { LibraryStore } from '../db/library-store'
-import { classify } from '../structure/classify'
+import { classify } from '../modules/course-structure'
 import type { ChatSummary, TelegramGateway } from '../telegram/gateway'
 
 export type { ImportSummary }

@@ -1,4 +1,4 @@
-import type { RawMessage } from '../../shared/types'
+import type { RawMessage } from '../../../shared/types'
 import { splitNumber } from './normalize'
 
 export type GuideNode = {

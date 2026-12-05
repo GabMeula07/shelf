@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findGuideMessages, parseGuide } from '../../../src/main/structure/guide'
+import { findGuideMessages, parseGuide } from '../../../../src/main/modules/course-structure/guide'
 import {
   CAP_F001,
   GUIDE_ASIMOV,
@@ -7,7 +7,7 @@ import {
   GUIDE_FC_B,
   textMsg,
   video
-} from '../../fixtures/messages'
+} from '../../../fixtures/messages'
 
 describe('parseGuide', () => {
   it('builds the tree from the Asimov guide', () => {

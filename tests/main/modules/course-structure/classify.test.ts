@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { classify } from '../../../src/main/structure/classify'
-import type { DraftNode, RawMessage } from '../../../src/shared/types'
+import { classify } from '../../../../src/main/modules/course-structure/classify'
+import type { DraftNode, RawMessage } from '../../../../src/shared/types'
 import {
   CAP_F001,
   CAP_F058,
@@ -8,7 +8,7 @@ import {
   GUIDE_ASIMOV,
   textMsg,
   video
-} from '../../fixtures/messages'
+} from '../../../fixtures/messages'
 
 const child = (nodes: DraftNode[], title: string): DraftNode => {
   const found = nodes.find((n) => n.title === title)
