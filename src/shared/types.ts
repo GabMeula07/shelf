@@ -54,3 +54,65 @@ export type ClassifiedCourse = {
   unassigned: DraftLesson[]
   materials: DraftMaterial[]
 }
+
+export type PeerRef = { kind: 'channel' | 'chat'; id: string; accessHash: string | null }
+
+export type LessonView = {
+  id: string
+  code: string | null
+  number: string | null
+  title: string
+  durationSec: number
+  positionSec: number
+  completed: boolean
+}
+
+export type NodeView = {
+  id: string
+  kind: 'module' | 'section'
+  number: string | null
+  title: string
+  total: number
+  completed: number
+  children: NodeView[]
+  lessons: LessonView[]
+}
+
+export type CourseTree = {
+  id: string
+  title: string
+  strategy: string
+  modules: NodeView[]
+  unassigned: LessonView[]
+}
+
+export type CourseCard = {
+  id: string
+  title: string
+  total: number
+  completed: number
+  resume: { lessonId: string; title: string; positionSec: number } | null
+}
+
+export type LessonPlayback = {
+  lessonId: string
+  courseId: string
+  peer: PeerRef
+  messageId: number
+  mimeType: string
+  sizeBytes: number
+  durationSec: number
+  startAtSec: number
+  speed: number
+  nextLessonId: string | null
+  title: string
+}
+
+export type CacheEntry = {
+  lessonId: string
+  sizeBytes: number
+  totalBlocks: number
+  present: Uint8Array
+  bytesCached: number
+  lastAccess: number
+}
