@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
-import { LibraryStore } from './db/library-store'
 import { openDatabase } from './platform/db/database'
 import { ImportService } from './import/import-service'
 import { registerIpc } from './ipc'
@@ -14,6 +13,8 @@ import { MediaServer } from './media/media-server'
 import { isAppUrl, isExternalUrlAllowed } from './platform/navigation'
 import { paths } from './platform/paths'
 import { Settings } from './platform/settings'
+import { CatalogRepository } from './modules/catalog'
+import { Learning, ProgressRepository } from './modules/learning'
 import { CACHE_LIMIT_DEFAULT_BYTES, CACHE_LIMIT_SETTING, CacheIndex } from './modules/playback'
 import { startOrQuit } from './platform/startup'
 import { TelegramConnection, createGramjsGateway, secrets } from './modules/telegram'
@@ -27,8 +28,9 @@ function broadcastFloodWait(seconds: number): void {
 // Nada aqui abre conexão com o Telegram: isso fica para o primeiro uso.
 async function startServices(): Promise<void> {
   const db = openDatabase(paths.db())
-  const store = new LibraryStore(db)
   const settings = new Settings(db)
+  const catalog = new CatalogRepository(db)
+  const learning = new Learning(catalog, new ProgressRepository(db))
   if (settings.get(CACHE_LIMIT_SETTING) === null) {
     settings.set(CACHE_LIMIT_SETTING, String(CACHE_LIMIT_DEFAULT_BYTES))
   }
@@ -41,12 +43,12 @@ async function startServices(): Promise<void> {
       }
     })
   )
-  const server = new MediaServer(cache, lessonResolver(store, connection.gateway))
+  const server = new MediaServer(cache, lessonResolver(catalog, connection.gateway))
   await server.start()
-  const imports = new ImportService(connection.gateway, store)
+  const imports = new ImportService(connection.gateway, catalog)
   LessonExports.removeLeftovers(tmpdir())
   const exports = new LessonExports(tmpdir())
-  registerIpc({ store, cache, server, connection, imports, exports })
+  registerIpc({ catalog, learning, cache, server, connection, imports, exports })
 
   app.on('will-quit', () => {
     // stop() derruba as conexões na hora; não há o que esperar

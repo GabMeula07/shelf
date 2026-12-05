@@ -6,7 +6,7 @@ import type {
   PeerRef,
   RawMessage
 } from '../../shared/types'
-import type { LibraryStore } from '../db/library-store'
+import type { CatalogRepository } from '../modules/catalog'
 import { classify } from '../modules/course-structure'
 import type { ChatSummary, TelegramGateway } from '../modules/telegram'
 
@@ -28,7 +28,7 @@ export class ImportService {
 
   constructor(
     private readonly gw: TelegramGateway,
-    private readonly store: LibraryStore
+    private readonly catalog: CatalogRepository
   ) {}
 
   /** Abortada, para na próxima mensagem, não guarda rascunho e rejeita com `CANCELLED`. */
@@ -76,13 +76,13 @@ export class ImportService {
     if (!draft) throw new Error('DRAFT_NOT_FOUND')
     const { peer, title, course, lastMessageId } = draft
     this.assertNotImported(peer)
-    const courseId = this.store.saveImportedCourse(
+    const courseId = this.catalog.saveImportedCourse(
       peer,
       title,
       { ...course, modules: prune(course.modules) },
       lastMessageId
     )
-    // only after the store succeeded: a failed save can be retried
+    // only after the catalog save succeeded: a failed save can be retried
     this.drafts.delete(draftId)
     return courseId
   }
@@ -92,6 +92,6 @@ export class ImportService {
   }
 
   private assertNotImported(peer: PeerRef): void {
-    if (this.store.findCourseByPeer(peer)) throw new Error('ALREADY_IMPORTED')
+    if (this.catalog.findCourseByPeer(peer)) throw new Error('ALREADY_IMPORTED')
   }
 }

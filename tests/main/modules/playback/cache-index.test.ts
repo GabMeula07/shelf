@@ -39,7 +39,7 @@ describe('CacheIndex', () => {
   })
 
   it('reads entries written before the split', () => {
-    // linha gravada com o SQL exato do LibraryStore antigo
+    // linha gravada com o SQL exato da versão anterior à divisão
     db.run(
       `INSERT OR REPLACE INTO cache_entries
     (lesson_id, size_bytes, total_blocks, present, bytes_cached, last_access)
