@@ -2,7 +2,9 @@
   "name": "course-platform",
   "version": "1.0.0",
   "description": "Canais do Telegram como cursos",
+  "homepage": "http://localhost",
   "main": "./out/main/index.js",
+  "desktopName": "course-platform.desktop",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",
@@ -14,8 +16,6 @@
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "install-electron && electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",
-    "build:win": "npm run build && electron-builder --win",
-    "build:mac": "electron-vite build && electron-builder --mac",
     "build:linux": "electron-vite build && electron-builder --linux",
     "test": "vitest run",
     "dist": "electron-vite build && electron-builder --linux deb"
