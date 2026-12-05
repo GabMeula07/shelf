@@ -1,7 +1,7 @@
 # Design — Plataforma de Cursos via Telegram (desktop, self-hosted)
 
 **Data:** 01/12/2026 · **Origem:** `.prd/prd_plataforma_de_cursos_via_telegram.md` + sessão de brainstorming
-**Status:** aprovado em 01/12/2026
+**Status:** aprovado em 01/12/2026 · **Revisado em 05/12/2026:** Linux primeiro, Windows 11 depois (§3, §6, §8.4, §9, §10)
 
 Legenda: itens marcados *(decisão do autor)* foram definidos pelo Gabriel; *(proposta)* foram propostos na conversa e aceitos sem objeção; *(escolha do designer)* foram decididos neste documento e podem ser revistos.
 
@@ -25,7 +25,7 @@ Há 3+ cursos completos guardados em canais do Telegram. Assistir pelo chat é l
 6. Materiais: baixar sob demanda, juntar partes, extrair e ligar a módulos/seções/aulas.
 7. Sincronizar aulas novas sem perder progresso nem correções manuais.
 
-**Não-objetivos (ficam para depois)** *(decisão do autor)*: anotações/marcadores, busca, estatísticas de estudo, classificação por IA, distribuição do instalador para terceiros, versão web/multiusuário, edição de vídeo.
+**Não-objetivos (ficam para depois)** *(decisão do autor)*: anotações/marcadores, busca, estatísticas de estudo, classificação por IA, distribuição do instalador para terceiros, versão web/multiusuário, edição de vídeo, sincronização entre computadores.
 
 **Anti-objetivos** — mesmo funcionando, é fracasso se:
 - o vídeo demora a começar ou trava ao pular (meta: < 3 s para começar a tocar numa conexão doméstica; pular para trecho já em cache é instantâneo);
@@ -35,7 +35,9 @@ Há 3+ cursos completos guardados em canais do Telegram. Assistir pelo chat é l
 
 ## 3. Restrições e contexto
 
-- **Plataforma:** Windows 11 primeiro (máquina do autor). Código não deve impedir macOS/Linux depois, mas não são testados na v1.
+- **Plataforma:** Linux (Ubuntu 24.04, GNOME/Wayland) primeiro; Windows 11 depois, com o mesmo código *(decisão do autor)*. macOS não deve ser impedido, mas não é testado.
+- **Sem sincronização entre computadores:** cada instalação tem sua própria biblioteca, organização e progresso. Sincronizar fica para outro momento *(decisão do autor)*.
+- **Continua Electron:** Rust/Tauri foi reavaliado em 05/12/2026 e descartado, para não ter dois motores de vídeo diferentes (WebKitGTK no Linux, WebView2 no Windows) *(decisão do autor)*.
 - **Usuário único, tudo local.** Nenhum serviço externo além do próprio Telegram.
 - **Credenciais de API:** no primeiro uso o usuário informa o próprio `api_id`/`api_hash` (my.telegram.org). Nada embutido no código *(proposta)*.
 - **Canais com conteúdo protegido** (“restringir salvamento”): o Telegram Desktop bloqueia captura de tela no canal de exemplo. O app atua como cliente MTProto e baixa mídia pela API, como qualquer cliente faz para exibir; não depende de encaminhar/exportar mensagens.
@@ -77,7 +79,7 @@ Há 3+ cursos completos guardados em canais do Telegram. Assistir pelo chat é l
 
 ## 6. Modelo de dados (SQLite)
 
-- **Account**: api_id, sessão criptografada (Electron `safeStorage`, cofre do Windows).
+- **Account**: api_id, sessão criptografada (Electron `safeStorage`, cofre do sistema: libsecret/GNOME Keyring no Linux, o do Windows no Windows). Sem cofre disponível (backend `basic_text` no Linux), o app avisa e **não grava** a sessão.
 - **Course**: chat_id, access_hash, título, foto, `last_synced_message_id`, data de importação, `source_strategy` (guide|captions|chronological|manual).
 - **Node** (árvore): id, course_id, parent_id, `kind` (module|section), número de origem (ex. “02”), título, ordem, `user_overridden` (bool). Módulos são os nós de primeiro nível; seções podem aninhar em qualquer profundidade.
 - **Lesson**: id, course_id, node_id, message_id, código (`F058`), número (`4.1`), título, duração, tamanho, mime, referência de mídia do Telegram, ordem, `classified_by` (guide|caption|chronological|manual), `user_overridden`, `status` (ok|unavailable).
@@ -170,7 +172,7 @@ Progresso só existe em curso e módulo; seções não têm barra *(proposta)*.
 - Posição salva a cada ~5 s e ao fechar; reabrir o app leva à mesma aula e segundo.
 - Concluída automaticamente ao passar de 90%; pode desmarcar/marcar à mão.
 - Fim da aula → contagem de 5 s para a próxima (cancelável).
-- **Mini player sempre visível** (janela pequena always-on-top) para assistir ao lado do editor.
+- **Mini player sempre visível** (janela pequena always-on-top) para assistir ao lado do editor. **Ressalva:** o Electron não suporta always-on-top em Wayland; antes de construir o mini player, testar alternativas no Linux (rodar via XWayland ou Picture-in-Picture do Chromium).
 - Painel lateral da aula: materiais ligados a ela / à seção / ao módulo.
 
 ### 8.5 Cache
@@ -194,8 +196,8 @@ Se o `<video>` falhar (codec/contêiner não suportado): mensagem clara + opçã
   1. arquivo com prefixo `X.Y` (ex. `4.2 - MCPs….pdf`, `3.2 Part1.png`) → aula de número `X.Y` dentro do nó cujo caminho casa com as pastas acima;
   2. pasta cujo número + título normalizado casa com um módulo/seção → material daquele nó (ex. `Cursos Adicionais/02 - Como usar LLMs…/03 - MCPs na prática…`);
   3. resto → “Materiais do curso”.
-- Abrir arquivo/pasta no Explorer; ligações editáveis manualmente (arrastar).
-- Exemplo real extraído em `.data/Cursos/09 - Doação/Asimov/…` serve de fixture de teste.
+- Abrir arquivo/pasta no gerenciador de arquivos do sistema; ligações editáveis manualmente (arrastar).
+- Exemplo real extraído em `.data/Cursos/09 - Doação/Asimov/…` serve de fixture de teste. A pasta não está no git nem na máquina Linux: precisa ser copiada antes do plano de materiais.
 
 ### 8.8 Sincronização
 - Botão “Sincronizar” por curso (e, opcional, ao abrir o curso).
@@ -216,7 +218,7 @@ Se o `<video>` falhar (codec/contêiner não suportado): mensagem clara + opçã
 - Verificação manual de ponta a ponta com os 3 cursos reais.
 
 ## 10. Empacotamento
-`electron-builder` gerando instalador NSIS para Windows. Sem auto-update e sem assinatura de código na v1.
+`electron-builder` gerando pacote `.deb` para Linux. O instalador NSIS para Windows é configurado e verificado quando o app for testado no Windows. Sem auto-update e sem assinatura de código na v1.
 
 ## 11. Deixado para quem construir
 - Visual e layout das telas (respeitando os fluxos acima), biblioteca de componentes, gerenciador de estado.

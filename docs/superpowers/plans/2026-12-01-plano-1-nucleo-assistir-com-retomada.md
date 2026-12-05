@@ -6,19 +6,21 @@
 
 **Architecture:** Electron (main em Node/TS) com GramJS por trás de uma interface `TelegramGateway`; SQLite via `node:sqlite`; servidor HTTP local com Range servindo blocos de 1 MB do cache ou do Telegram; renderer React isolado falando só por IPC tipado.
 
-**Tech Stack:** Electron + electron-vite (template react-ts), TypeScript, React, GramJS (`telegram`), `node:sqlite` (`DatabaseSync`), Vitest, electron-builder (NSIS).
+**Tech Stack:** Electron + electron-vite (template react-ts), TypeScript, React, GramJS (`telegram`), `node:sqlite` (`DatabaseSync`), Vitest, electron-builder (`.deb`).
 
 **Spec:** `docs/superpowers/specs/2026-12-01-plataforma-cursos-telegram-design.md`
 
 ### Onde este plano se encaixa
 O design foi dividido em 4 planos, cada um entregando software usável:
-1. **Este plano** — login, importação com prévia (resumo + confirmar), biblioteca, curso com progresso por módulo, player com retomada/velocidade/atalhos/avanço automático, cache em blocos com limite LRU, fallback “abrir no player do sistema”, instalador.
+1. **Este plano** — login, importação com prévia (resumo + confirmar), biblioteca, curso com progresso por módulo, player com retomada/velocidade/atalhos/avanço automático, cache em blocos com limite LRU, fallback “abrir no player do sistema”, pacote `.deb`.
 2. **Organização e sincronização** — tela de revisão editável (arrastar, renomear, promover/rebaixar, juntar/separar), “Organizar curso” depois, flags `title_locked`/`position_locked`, tombstones, padrões configuráveis (§7.4), sincronização (§8.8), estados de erro de canal (§8.9).
-3. **Player avançado e offline** — pré-carga da próxima aula, “Disponibilizar módulo offline”, mini player always-on-top, configurações de cache.
+3. **Player avançado e offline** — pré-carga da próxima aula, “Disponibilizar módulo offline”, mini player always-on-top (testar antes: não há suporte em Wayland), configurações de cache.
 4. **Materiais** — download sob demanda, junção de `.zip.NNN`, extração, ligação automática (§8.7).
 
 ## Global Constraints
-- Windows 11 é o alvo; nada de API exclusiva de Windows no código além do instalador.
+- Alvo deste plano: Linux (Ubuntu 24.04, GNOME/Wayland). Windows 11 vem depois com o mesmo código: caminhos sempre via `path.join`/`app.getPath`, nenhuma API exclusiva de um sistema fora do empacotamento.
+- Sem sincronização entre computadores.
+- Sessão nunca é gravada sem cofre real: no Linux, backend `basic_text` ou cifragem indisponível → erro `NO_SECRET_STORE`.
 - Usuário único; nada sai da máquina além das chamadas ao Telegram.
 - `api_id`/`api_hash` são informados pelo usuário no primeiro uso; nunca embutidos no código.
 - Sessão + credenciais gravadas criptografadas com Electron `safeStorage` em `userData/secrets.bin`.
@@ -32,7 +34,7 @@ O design foi dividido em 4 planos, cada um entregando software usável:
 - Meta de desempenho: vídeo começa a tocar em **< 3 s** em conexão doméstica.
 - Textos de UI em português do Brasil.
 - `.data/` é material privado do usuário: está no `.gitignore` e nunca é commitado.
-- Toda mensagem de commit termina com a linha `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Toda mensagem de commit termina com a linha `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 
 ## Review Focus
 1. **`FILE_REFERENCE_EXPIRED`** depois de o app ficar horas aberto: o download deve recarregar a mensagem e continuar sem erro visível — teste em Task 5 (`withFileRefRetry`).
@@ -84,11 +86,11 @@ tests/fixtures/messages.ts       textos reais dos dois cursos
 **Interfaces:**
 - Produces: `paths: { userData(): string; db(): string; cacheDir(): string; secrets(): string }` em `src/main/paths.ts`; scripts npm `dev`, `build`, `test`, `typecheck`, `dist`.
 
-- [ ] **Step 1:** `git init` na raiz `C:\Users\gabri\Documents\projetos\course-platform`. Scaffold com `npm create @quick-start/electron@latest` template `react-ts`; se recusar pasta não vazia, gere numa pasta irmã temporária e mova o conteúdo para a raiz (preservando `.prd/`, `.data/`, `docs/`).
-- [ ] **Step 2:** `.gitignore` com `node_modules/`, `out/`, `dist/`, `.data/`, `*.log`. Instale `telegram`, `vitest`. Script `"test": "vitest run"`.
+- [ ] **Step 1:** Na raiz do repositório (já é um repositório git), scaffold com `npm create @quick-start/electron@latest` template `react-ts`; se recusar pasta não vazia, gere numa pasta irmã temporária e mova o conteúdo para a raiz (preservando `.git/`, `.gitignore`, `.prd/`, `docs/` e `.data/`, se existir).
+- [ ] **Step 2:** Confira que o `.gitignore` mantém `node_modules/`, `out/`, `dist/`, `.data/`, `*.log`, `.superpowers/`. Instale `telegram`, `vitest`. Script `"test": "vitest run"`.
 - [ ] **Step 3:** Escreva `tests/smoke.test.ts`: `import { DatabaseSync } from 'node:sqlite'`; abre `:memory:`, `SELECT 1 AS x` → `expect(row.x).toBe(1)`.
 - [ ] **Step 4:** `npm test` → PASS.
-- [ ] **Step 5:** Em `src/main/index.ts`, no `app.whenReady`, log temporário `typeof require('node:sqlite').DatabaseSync`. `npm run dev` → janela abre e o console do main mostra `function`. Se mostrar erro, a versão de Electron não traz `node:sqlite`: atualize Electron para a mais recente; só se ainda falhar troque por `better-sqlite3` + `electron-builder install-app-deps` (e registre a troca no plano). Remova o log.
+- [ ] **Step 5:** Em `src/main/index.ts`, no `app.whenReady`, log temporário `typeof require('node:sqlite').DatabaseSync`. `npm run dev` → janela abre e o console do main mostra `function`. Se o Electron abortar com erro de sandbox (`chrome-sandbox` / user namespaces, restrição do AppArmor no Ubuntu 24.04), pare e consulte o autor: não desative o sandbox por conta própria. Se mostrar erro de `node:sqlite`, a versão de Electron não traz `node:sqlite`: atualize Electron para a mais recente; só se ainda falhar troque por `better-sqlite3` + `electron-builder install-app-deps` (e registre a troca no plano). Remova o log.
 - [ ] **Step 6:** Implemente `paths` usando `app.getPath('userData')` (`library.db`, `cache/`, `secrets.bin`).
 - [ ] **Step 7:** `npm run typecheck` e `npm test` → sem erros. Commit `chore: scaffold electron-vite app`.
 
@@ -224,7 +226,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 
 **Files:**
 - Create: `src/main/telegram/gateway.ts`, `src/main/telegram/retry.ts`, `src/main/telegram/gramjs-gateway.ts`, `src/main/telegram/secrets.ts`
-- Test: `tests/main/telegram/retry.test.ts`
+- Test: `tests/main/telegram/retry.test.ts`, `tests/main/telegram/secrets.test.ts`
 
 **Interfaces:**
 - Consumes: `RawMessage`, `PeerRef` (Tasks 3–4).
@@ -244,6 +246,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
   export function withFloodWait<T>(fn: () => Promise<T>, sleep?: (ms: number) => Promise<void>, onWait?: (sec: number) => void): Promise<T>
   export function withFileRefRetry<T>(fn: () => Promise<T>, refresh: () => Promise<void>): Promise<T>
   export function createGramjsGateway(creds: { apiId: number; apiHash: string; session: string }, onSession: (s: string) => void): Promise<TelegramGateway>
+  export function hasSecureStorage(platform: NodeJS.Platform, encryptionAvailable: boolean, linuxBackend: string): boolean
   export const secrets: { load(): { apiId: number; apiHash: string; session: string } | null; save(v: { apiId: number; apiHash: string; session: string }): void; clear(): void }
   ```
 
@@ -252,7 +255,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
   - `withFloodWait` com outro erro → rejeita com o mesmo erro, sem `sleep`.
   - `withFileRefRetry`: fn lança `{ errorMessage:'FILE_REFERENCE_EXPIRED' }` uma vez → `refresh` chamado 1×, resultado da 2ª chamada; se lançar de novo depois do refresh → rejeita (sem laço infinito).
 - [ ] **Step 2:** Rode → FAIL. **Step 3:** Implemente `retry.ts`. **Step 4:** Rode → PASS.
-- [ ] **Step 5:** Implemente `secrets.ts` com `safeStorage.encryptString/decryptString` e JSON em `paths.secrets()`.
+- [ ] **Step 5:** Teste em `secrets.test.ts`: `hasSecureStorage('linux', true, 'gnome_libsecret') === true`; `('linux', true, 'basic_text') === false`; `('linux', true, 'unknown') === false`; `('linux', false, 'gnome_libsecret') === false`; `('win32', true, '') === true`. Rode → FAIL. Implemente `secrets.ts` com `safeStorage.encryptString/decryptString` e JSON em `paths.secrets()`; `save` lança `Error('NO_SECRET_STORE')` sem gravar nada quando `hasSecureStorage` é falso (`getSelectedStorageBackend()` só existe no Linux e só após `ready`). O módulo não pode chamar `safeStorage` na carga, para o teste importá-lo. Rode → PASS.
 - [ ] **Step 6:** Implemente `gramjs-gateway.ts`:
   - `TelegramClient(new StringSession(session), apiId, apiHash, { connectionRetries: 5 })`; chama `onSession(client.session.save())` após login bem-sucedido.
   - Login: `client.sendCode({apiId, apiHash}, phone)` guarda `phoneCodeHash`; `signIn` faz `Api.auth.SignIn`; erro `SESSION_PASSWORD_NEEDED` → `'needs-password'`; `checkPassword` usa `client.signInWithPassword`.
@@ -377,7 +380,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
   }
   ```
 - O `resolve` passado ao `MediaServer` monta o `MediaHandle` com `sizeBytes`/`mimeType` vindos do banco (`getLessonPlayback`) e um `fetchBlock` que só chama `gw.openMedia` (memoizado) quando um bloco realmente falta no cache. Assim, trechos já em cache tocam sem internet.
-- `player.open` chama `cache.setActive(lessonId)` e `enforceLimit()`. `openExternally` baixa todos os blocos via `BlockCache` para `os.tmpdir()/<título>.<ext>` e `shell.openPath`. Erros viram `Error` com `message` = código (`NO_VIDEOS`, `PHONE_CODE_INVALID`, `PASSWORD_HASH_INVALID`, `AUTH_KEY_UNREGISTERED`…) para a UI traduzir.
+- `player.open` chama `cache.setActive(lessonId)` e `enforceLimit()`. `openExternally` baixa todos os blocos via `BlockCache` para `os.tmpdir()/<título>.<ext>` e `shell.openPath`. Erros viram `Error` com `message` = código (`NO_VIDEOS`, `PHONE_CODE_INVALID`, `PASSWORD_HASH_INVALID`, `AUTH_KEY_UNREGISTERED`, `NO_SECRET_STORE`…) para a UI traduzir.
 - No `index.ts`: cria `LibraryStore(paths.db())`, define `cache.limitBytes = 5368709120` se ausente, `BlockCache(paths.cacheDir())`, `MediaServer` iniciado antes da janela; gateway criado a partir de `secrets.load()` (ou após `setCredentials`).
 
 - [ ] **Step 1:** Implemente `api.ts`, `ipc.ts` (`ipcMain.handle` por método; progresso via `webContents.send('import:progress', n)`), preload com `contextBridge.exposeInMainWorld('api', …)`.
@@ -395,7 +398,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 - `App` decide a tela por `auth.status()`: `needs-credentials` → Setup; `needs-login` → Login; `ready` → Library (Task 12).
 
 - [ ] **Step 1:** Setup: campos `api_id` (número) e `api_hash`, link de texto explicando “crie em my.telegram.org › API development tools”, botão Salvar → `setCredentials`.
-- [ ] **Step 2:** Login: telefone (formato internacional) → `sendCode`; código → `signIn`; se `'needs-password'`, campo de senha 2FA → `checkPassword`. Erros traduzidos: código inválido, senha incorreta, número inválido; botão para tentar de novo.
+- [ ] **Step 2:** Login: telefone (formato internacional) → `sendCode`; código → `signIn`; se `'needs-password'`, campo de senha 2FA → `checkPassword`. Erros traduzidos: código inválido, senha incorreta, número inválido, e `NO_SECRET_STORE` (“Cofre de senhas do sistema indisponível. Desbloqueie o chaveiro e tente de novo; a sessão não foi salva.”); botão para tentar de novo.
 - [ ] **Step 3:** Verificação manual: `npm run dev`, preencher com suas credenciais reais → chega na biblioteca vazia; fechar e reabrir o app → vai direto para a biblioteca. Commit `feat: setup and login screens`.
 
 ---
@@ -446,12 +449,12 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 
 ---
 
-### Task 14: Instalador e verificação ponta a ponta
+### Task 14: Pacote Linux e verificação ponta a ponta
 
 **Files:**
 - Modify: `electron-builder.yml` (do template)
 
-- [ ] **Step 1:** Configure alvo `nsis` para Windows, `appId` `local.course-platform`, `productName` “Cursos do Telegram”; sem auto-update, sem assinatura.
-- [ ] **Step 2:** `npm run build && npm run dist` → instalador gerado em `dist/`. Instale e abra: setup/login funcionam a partir do instalado (`node:sqlite` e GramJS presentes no pacote).
+- [ ] **Step 1:** Configure alvo Linux `deb`, `appId` `local.course-platform`, `productName` “Cursos do Telegram”, `linux.executableName` `course-platform`, `linux.category` `Education`, `linux.maintainer` `Cursos do Telegram <noreply@localhost>` (nenhum e-mail pessoal); sem auto-update, sem assinatura. Não configure o alvo Windows agora.
+- [ ] **Step 2:** `npm run build && npm run dist` → `.deb` gerado em `dist/`. Peça ao autor para instalar (`sudo apt install ./dist/<arquivo>.deb`) e abra pelo menu de aplicativos: setup/login funcionam a partir do instalado (`node:sqlite` e GramJS presentes no pacote).
 - [ ] **Step 3:** Roteiro manual com os cursos reais: importar Asimov e Full Cycle (guia em 2 mensagens) e um 3º curso; conferir estrutura; assistir 2 aulas seguidas com avanço automático; fechar e retomar; desligar a internet e tocar trecho já em cache. Anote problemas encontrados como itens do Plano 2/3.
-- [ ] **Step 4:** Commit `build: windows installer`.
+- [ ] **Step 4:** Commit `build: linux deb package`.
