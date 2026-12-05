@@ -1,0 +1,180 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 28rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+form,
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+form {
+  gap: 1rem;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.chats {
+  list-style: none;
+  padding: 0;
+}
+
+.chats button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+progress {
+  width: 100%;
+}
+
+.error {
+  margin-top: 1rem;
+}
+
+.error p {
+  color: light-dark(#b00020, #ff8a95);
+}
+
+main.wide {
+  max-width: 44rem;
+  overflow-wrap: anywhere;
+}
+
+.courses,
+.lessons {
+  list-style: none;
+  padding: 0;
+}
+
+.courses > li {
+  margin-top: 2rem;
+}
+
+.courses h2,
+.module h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.4rem;
+}
+
+.module h2,
+.resume,
+.lessons li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+
+.module {
+  margin-top: 2rem;
+}
+
+.module h2 span,
+.lessons button {
+  flex: 1;
+}
+
+.lessons li {
+  padding: 0.2rem 0;
+}
+
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.section {
+  margin: 0.5rem 0 0 0.5rem;
+}
+
+.section > :not(summary) {
+  margin-left: 1rem;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  background: Canvas;
+}
+
+main.player {
+  max-width: 60rem;
+  margin: 1rem auto;
+  overflow-wrap: anywhere;
+}
+
+.player nav {
+  margin-top: 0;
+}
+
+.player h1 {
+  font-size: 1.2rem;
+}
+
+.screen {
+  position: relative;
+}
+
+.screen video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  background: black;
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 75%);
+  color: white;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.5rem 0;
+}
+
+.controls label {
+  flex-direction: row;
+  align-items: center;
+}
+
+main.player:fullscreen {
+  max-width: none;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  overflow: auto;
+  background: Canvas;
+}
