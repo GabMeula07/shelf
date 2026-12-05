@@ -253,7 +253,14 @@ function Video({ playback, stage, onOpenLesson }: VideoProps): React.JSX.Element
       <div className="controls">
         <label>
           Velocidade
-          <select value={speed} onChange={(event) => changeSpeed(Number(event.target.value))}>
+          <select
+            value={speed}
+            onChange={(event) => {
+              changeSpeed(Number(event.target.value))
+              // com o foco no seletor, setas e espaço mudariam a velocidade, não o vídeo
+              event.currentTarget.blur()
+            }}
+          >
             {SPEEDS.map((value) => (
               <option key={value} value={value}>
                 {value.toLocaleString('pt-BR')}×

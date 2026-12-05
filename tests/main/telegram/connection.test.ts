@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TelegramConnection, type Secrets } from '../../../src/main/telegram/connection'
-import type { TelegramGateway } from '../../../src/main/telegram/gateway'
+import type { MediaHandle, TelegramGateway } from '../../../src/main/telegram/gateway'
+import type { PeerRef, RawMessage } from '../../../src/shared/types'
 
 const saved: Secrets = { apiId: 1, apiHash: 'fake', session: 'fake-session' }
+const peer: PeerRef = { kind: 'channel', id: '1', accessHash: '2' }
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 function memory(initial: Secrets | null, keyring = true) {
@@ -198,5 +200,153 @@ describe('session that cannot be saved', () => {
     await expect(connection.gateway.signIn('0')).rejects.toThrow('PHONE_CODE_INVALID')
     expect(logOut).not.toHaveBeenCalled()
     expect(old.close).not.toHaveBeenCalled()
+  })
+})
+
+describe('watchdog', () => {
+  const never = <T>(): Promise<T> => new Promise<T>(() => {})
+  const block = Buffer.from('bloco')
+
+  it('rejects a call that never settles and connects again on the next one', async () => {
+    vi.useFakeTimers()
+    const dead = gateway({ listChats: never })
+    const connect = vi.fn().mockResolvedValueOnce(dead).mockResolvedValue(gateway())
+    const connection = new TelegramConnection(memory(saved), connect)
+    const call = expect(connection.gateway.listChats()).rejects.toThrow('TIMEOUT')
+    await vi.advanceTimersByTimeAsync(90_000)
+    await call
+    expect(dead.close).toHaveBeenCalled()
+    await expect(connection.gateway.listChats()).resolves.toEqual([])
+    expect(connect).toHaveBeenCalledTimes(2)
+  })
+
+  it('waits longer than the flood waits GramJS sleeps through by itself', async () => {
+    vi.useFakeTimers()
+    const slow = (): Promise<[]> => new Promise((resolve) => setTimeout(resolve, 70_000, []))
+    const connection = new TelegramConnection(memory(saved), async () =>
+      gateway({ listChats: slow })
+    )
+    const call = connection.gateway.listChats()
+    await vi.advanceTimersByTimeAsync(70_000)
+    await expect(call).resolves.toEqual([])
+  })
+
+  it('is suspended while a reported flood wait runs, and fails the other calls on that connection', async () => {
+    vi.useFakeTimers()
+    let reported: ((sec: number) => void) | undefined
+    const waiting = (): Promise<[]> => {
+      reported?.(300)
+      return new Promise((resolve) => setTimeout(resolve, 350_000, []))
+    }
+    const connect = vi.fn(async (_: Secrets, __: unknown, onFloodWait: (sec: number) => void) => {
+      reported = onFloodWait
+      return gateway({ listChats: waiting })
+    })
+    const connection = new TelegramConnection(memory(saved), connect)
+    const call = connection.gateway.listChats()
+    await vi.advanceTimersByTimeAsync(350_000)
+    await expect(call).resolves.toEqual([])
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
+
+  it('fails every pending call of a dead connection at once', async () => {
+    vi.useFakeTimers()
+    const connection = new TelegramConnection(memory(saved), async () =>
+      gateway({ listChats: never, isAuthorized: never })
+    )
+    const first = expect(connection.gateway.listChats()).rejects.toThrow('TIMEOUT')
+    await vi.advanceTimersByTimeAsync(60_000)
+    const second = expect(connection.gateway.isAuthorized()).rejects.toThrow('TIMEOUT')
+    await vi.advanceTimersByTimeAsync(30_000)
+    await first
+    await second
+  })
+
+  it('bounds each history item, not the whole reading', async () => {
+    vi.useFakeTimers()
+    const message = (id: number): RawMessage => ({ id, date: id, text: '', media: null })
+    const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 60_000))
+    const iterHistory = async function* (): AsyncIterable<RawMessage> {
+      for (const id of [1, 2, 3]) {
+        await tick()
+        yield message(id)
+      }
+      await never()
+    }
+    const connection = new TelegramConnection(memory(saved), async () => gateway({ iterHistory }))
+    const ids: number[] = []
+    const read = (async () => {
+      for await (const m of connection.gateway.iterHistory(peer, () => {})) ids.push(m.id)
+    })()
+    const failed = expect(read).rejects.toThrow('TIMEOUT')
+    await vi.advanceTimersByTimeAsync(180_000)
+    expect(ids).toEqual([1, 2, 3])
+    await vi.advanceTimersByTimeAsync(90_000)
+    await failed
+  })
+
+  it('passes the history flood waits to the caller and honors them', async () => {
+    vi.useFakeTimers()
+    const iterHistory = async function* (
+      _: PeerRef,
+      __: (n: number) => void,
+      onFloodWait?: (sec: number) => void
+    ): AsyncIterable<RawMessage> {
+      onFloodWait?.(200)
+      await new Promise((resolve) => setTimeout(resolve, 200_000))
+      yield { id: 1, date: 1, text: '', media: null }
+    }
+    const connection = new TelegramConnection(memory(saved), async () => gateway({ iterHistory }))
+    const waits: number[] = []
+    const read = (async () => {
+      const ids: number[] = []
+      for await (const m of connection.gateway.iterHistory(
+        peer,
+        () => {},
+        (s) => waits.push(s)
+      )) {
+        ids.push(m.id)
+      }
+      return ids
+    })()
+    await vi.advanceTimersByTimeAsync(200_000)
+    await expect(read).resolves.toEqual([1])
+    expect(waits).toEqual([200])
+  })
+
+  it('reopens a media handle on the new connection after a stuck block', async () => {
+    vi.useFakeTimers()
+    const media = (fetchBlock: () => Promise<Buffer>): (() => Promise<MediaHandle>) => {
+      return async () => ({ sizeBytes: 10, mimeType: 'video/mp4', fetchBlock })
+    }
+    const stuck = gateway({ openMedia: media(never) })
+    const fresh = gateway({ openMedia: media(async () => block) })
+    const connect = vi.fn().mockResolvedValueOnce(stuck).mockResolvedValue(fresh)
+    const connection = new TelegramConnection(memory(saved), connect)
+    const handle = await connection.gateway.openMedia(peer, 7)
+    const first = expect(handle.fetchBlock(0)).rejects.toThrow('TIMEOUT')
+    await vi.advanceTimersByTimeAsync(90_000)
+    await first
+    await expect(handle.fetchBlock(0)).resolves.toBe(block)
+    expect(connect).toHaveBeenCalledTimes(2)
+  })
+
+  it('reopens a media handle when the connection was replaced meanwhile', async () => {
+    const opened: number[] = []
+    let n = 0
+    const connect = vi.fn(async () => {
+      const id = ++n
+      return gateway({
+        openMedia: async () => {
+          opened.push(id)
+          return { sizeBytes: 10, mimeType: 'video/mp4', fetchBlock: async () => block }
+        }
+      })
+    })
+    const connection = new TelegramConnection(memory(saved), connect)
+    const handle = await connection.gateway.openMedia(peer, 7)
+    connection.close()
+    await expect(handle.fetchBlock(0)).resolves.toBe(block)
+    expect(opened).toEqual([1, 2])
   })
 })
