@@ -22,7 +22,11 @@ function setup(): {
     resolve = ok
     reject = no
   })
-  const api = { analyze: vi.fn(() => pending), discard: vi.fn(async () => {}) }
+  const api = {
+    analyze: vi.fn(() => pending),
+    cancelAnalyze: vi.fn(async () => {}),
+    discard: vi.fn(async () => {})
+  }
   const on = {
     done: vi.fn<(summary: ImportSummary) => void>(),
     failed: vi.fn<(error: unknown) => void>()
@@ -69,5 +73,27 @@ describe('startImport', () => {
     reject(new Error('NO_VIDEOS'))
     await settle()
     expect(on.failed).toHaveBeenCalledWith(new Error('NO_VIDEOS'))
+  })
+})
+
+describe('cancelAnalyze', () => {
+  it('is asked once when cancelling while the analysis runs', () => {
+    const { api, on } = setup()
+    const job = startImport(api, chat, on)
+    job.cancel()
+    job.cancel()
+    expect(api.cancelAnalyze).toHaveBeenCalledTimes(1)
+  })
+
+  it('is not asked after the analysis settled', async () => {
+    for (const finish of ['resolve', 'reject'] as const) {
+      const run = setup()
+      const job = startImport(run.api, chat, run.on)
+      if (finish === 'resolve') run.resolve(summary)
+      else run.reject(new Error('NO_VIDEOS'))
+      await settle()
+      job.cancel()
+      expect(run.api.cancelAnalyze).not.toHaveBeenCalled()
+    }
   })
 })

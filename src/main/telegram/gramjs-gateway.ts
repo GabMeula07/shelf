@@ -168,12 +168,12 @@ export async function createGramjsGateway(
       return dialogs.flatMap((dialog) => toChatSummary(dialog.entity) ?? [])
     },
 
-    async *iterHistory(peer, onProgress) {
+    async *iterHistory(peer, onProgress, onHistoryWait = onFloodWait) {
       const inputPeer = toInputPeer(peer)
       const history = resumeOnFloodWait<Api.Message>(
         (afterId) => client.iterMessages(inputPeer, { reverse: true, offsetId: afterId }),
         undefined,
-        onFloodWait
+        onHistoryWait
       )
       let fetched = 0
       for await (const message of history) {

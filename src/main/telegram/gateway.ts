@@ -15,8 +15,12 @@ export interface TelegramGateway {
   signIn(code: string): Promise<'ok' | 'needs-password'>
   checkPassword(password: string): Promise<void>
   listChats(): Promise<ChatSummary[]>
-  /** Do mais antigo ao mais novo. */
-  iterHistory(peer: PeerRef, onProgress: (fetched: number) => void): AsyncIterable<RawMessage>
+  /** Do mais antigo ao mais novo. `onFloodWait` substitui o aviso geral nesta leitura. */
+  iterHistory(
+    peer: PeerRef,
+    onProgress: (fetched: number) => void,
+    onFloodWait?: (seconds: number) => void
+  ): AsyncIterable<RawMessage>
   openMedia(peer: PeerRef, messageId: number): Promise<MediaHandle>
   /** Revoga no Telegram a autorização deste cliente. */
   logOut?(): Promise<void>

@@ -210,6 +210,26 @@ describe('onFloodWait', () => {
     expect(onFloodWait.mock.calls).toEqual([[90]])
   })
 
+  it('goes to the caller of iterHistory instead, when it gives one', async () => {
+    let opens = 0
+    vi.spyOn(TelegramClient.prototype, 'iterMessages').mockImplementation(
+      () =>
+        (async function* () {
+          if (opens++ === 0) throw flood()
+          yield videoMessage(1)
+        })() as never
+    )
+    const { g, onFloodWait } = await setup()
+    const own = vi.fn()
+    const read = async (): Promise<void> => {
+      const history = g.iterHistory(peer, () => undefined, own)
+      for await (const message of history) expect(message.id).toBe(1)
+    }
+    await afterWait(read())
+    expect(own.mock.calls).toEqual([[90]])
+    expect(onFloodWait).not.toHaveBeenCalled()
+  })
+
   it('is called by openMedia and fetchBlock', async () => {
     vi.spyOn(TelegramClient.prototype, 'getMessages')
       .mockRejectedValueOnce(flood())

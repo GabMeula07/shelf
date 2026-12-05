@@ -26,7 +26,7 @@ export class TelegramConnection {
     signIn: (code) => this.persisting((gw) => gw.signIn(code)),
     checkPassword: (password) => this.persisting((gw) => gw.checkPassword(password)),
     listChats: async () => (await this.connected()).listChats(),
-    iterHistory: (peer, onProgress) => this.history(peer, onProgress),
+    iterHistory: (...args) => this.history(...args),
     openMedia: async (peer, messageId) => (await this.connected()).openMedia(peer, messageId)
   }
 

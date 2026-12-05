@@ -17,6 +17,8 @@ export interface AppApi {
   chats: { list(): Promise<ChatSummary[]> }
   import: {
     analyze(chat: ChatSummary): Promise<ImportSummary>
+    /** A análise em andamento para de ler e rejeita com `CANCELLED`. */
+    cancelAnalyze(): Promise<void>
     save(draftId: string): Promise<string>
     discard(draftId: string): Promise<void>
     onProgress(cb: (fetched: number) => void): () => void

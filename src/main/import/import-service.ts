@@ -31,15 +31,28 @@ export class ImportService {
     private readonly store: LibraryStore
   ) {}
 
-  async analyze(chat: ChatSummary, onProgress: (fetched: number) => void): Promise<ImportSummary> {
+  /** Abortada, para na próxima mensagem, não guarda rascunho e rejeita com `CANCELLED`. */
+  async analyze(
+    chat: ChatSummary,
+    onProgress: (fetched: number) => void,
+    signal?: AbortSignal,
+    onFloodWait?: (seconds: number) => void
+  ): Promise<ImportSummary> {
+    const assertWanted = (): void => {
+      if (signal?.aborted) throw new Error('CANCELLED')
+    }
+    assertWanted()
     this.assertNotImported(chat.peer)
 
     const messages: RawMessage[] = []
     let lastMessageId = 0
-    for await (const message of this.gw.iterHistory(chat.peer, onProgress)) {
+    for await (const message of this.gw.iterHistory(chat.peer, onProgress, onFloodWait)) {
+      // sair do laço encerra o iterador: nenhuma página a mais é pedida
+      assertWanted()
       messages.push(message)
       lastMessageId = Math.max(lastMessageId, message.id)
     }
+    assertWanted()
 
     const course = classify(messages)
     const lessons = countLessons(course.modules) + course.unassigned.length

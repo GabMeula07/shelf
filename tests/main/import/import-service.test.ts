@@ -184,3 +184,68 @@ describe('discard', () => {
     expect(store.listCourses()).toEqual([])
   })
 })
+
+describe('cancelling an analysis', () => {
+  // histórico controlado: dá para abortar entre uma mensagem e outra
+  function slowGateway(onRead: (index: number) => void): {
+    gateway: TelegramGateway
+    read: number[]
+    closed: () => boolean
+    iterHistory: Mock
+  } {
+    const read: number[] = []
+    let closed = false
+    const iterHistory = vi.fn(async function* () {
+      try {
+        for (const [i, msg] of history.entries()) {
+          read.push(i)
+          onRead(i)
+          yield msg
+        }
+      } finally {
+        closed = true
+      }
+    })
+    const gateway = { iterHistory } as unknown as TelegramGateway
+    return { gateway, read, closed: () => closed, iterHistory }
+  }
+
+  it('stops reading at the next message, keeps no draft and rejects with CANCELLED', async () => {
+    const controller = new AbortController()
+    const fake = slowGateway((i) => i === 1 && controller.abort())
+    const imports = new ImportService(fake.gateway, store)
+    const drafts = (imports as unknown as { drafts: Map<string, unknown> }).drafts
+    await expect(imports.analyze(chat, () => {}, controller.signal)).rejects.toThrow(/^CANCELLED$/)
+    expect(fake.read).toEqual([0, 1])
+    expect(fake.closed()).toBe(true)
+    expect(drafts.size).toBe(0)
+  })
+
+  it('does not start reading when already cancelled', async () => {
+    const fake = slowGateway(() => {})
+    const imports = new ImportService(fake.gateway, store)
+    await expect(imports.analyze(chat, () => {}, AbortSignal.abort())).rejects.toThrow('CANCELLED')
+    expect(fake.iterHistory).not.toHaveBeenCalled()
+  })
+
+  it('keeps no draft when cancelled as the history ends', async () => {
+    const controller = new AbortController()
+    const gateway = {
+      iterHistory: async function* () {
+        yield* history
+        controller.abort()
+      }
+    } as unknown as TelegramGateway
+    const imports = new ImportService(gateway, store)
+    await expect(imports.analyze(chat, () => {}, controller.signal)).rejects.toThrow('CANCELLED')
+  })
+
+  it('hands the flood wait callback to the history read', async () => {
+    const fake = slowGateway(() => {})
+    const onFloodWait = vi.fn()
+    const onProgress = (): void => {}
+    const imports = new ImportService(fake.gateway, store)
+    await imports.analyze(chat, onProgress, undefined, onFloodWait)
+    expect(fake.iterHistory).toHaveBeenCalledWith(chat.peer, onProgress, onFloodWait)
+  })
+})
