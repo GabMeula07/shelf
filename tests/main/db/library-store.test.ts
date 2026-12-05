@@ -174,6 +174,21 @@ describe('durations', () => {
     expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
   })
 
+  it('completes against the stored duration when the reported one is unusable', () => {
+    for (const duration of [0, -1, NaN, Infinity]) {
+      const id = importOne(60)
+      expect(store.saveProgress(id, 55, duration)).toEqual({ completed: true })
+    }
+  })
+
+  it('restarts a finished lesson in both playback and the course card', () => {
+    const id = importOne(60)
+    store.saveProgress(id, 59.5, 60)
+    expect(store.getLessonPlayback(id).startAtSec).toBe(0)
+    const card = store.listCourses().find((c) => c.title === 'Sem duração')
+    expect(card?.resume).toMatchObject({ lessonId: id, positionSec: 0 })
+  })
+
   it('ignores a non-finite position', () => {
     const id = importOne(60)
     store.saveProgress(id, 10, 60)
