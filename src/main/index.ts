@@ -79,23 +79,39 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(async () => {
-  // F12 abre o DevTools em desenvolvimento.
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
+function focusWindow(): void {
+  const [window] = BrowserWindow.getAllWindows()
+  if (!window) return
+  if (window.isMinimized()) window.restore()
+  window.show()
+  window.focus()
+}
+
+// Antes de qualquer trabalho: uma segunda instância apagaria as exportações da primeira
+// e disputaria o banco e o cache com ela.
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', focusWindow)
+
+  app.whenReady().then(async () => {
+    // F12 abre o DevTools em desenvolvimento.
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
+
+    // o servidor de mídia e o IPC precisam existir antes da janela
+    await startServices()
+    createWindow()
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
   })
 
-  // o servidor de mídia e o IPC precisam existir antes da janela
-  await startServices()
-  createWindow()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      app.quit()
+    }
   })
-})
-
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
+}
