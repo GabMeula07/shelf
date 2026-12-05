@@ -331,6 +331,89 @@ describe('watchdog', () => {
     expect(connect).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps a slow call while its connection keeps receiving bytes', async () => {
+    vi.useFakeTimers()
+    const slow = (): Promise<[]> => new Promise((resolve) => setTimeout(resolve, 400_000, []))
+    const connect = vi.fn(async () =>
+      gateway({ listChats: slow, lastReceivedAt: () => Date.now() - 5_000 })
+    )
+    const connection = new TelegramConnection(memory(saved), connect)
+    const call = connection.gateway.listChats()
+    await vi.advanceTimersByTimeAsync(400_000)
+    await expect(call).resolves.toEqual([])
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops the connection once its bytes stop, counting from the last one', async () => {
+    vi.useFakeTimers()
+    const start = Date.now()
+    const dead = gateway({
+      listChats: never,
+      // os bytes chegam até 100 s e param
+      lastReceivedAt: () => Math.min(Date.now(), start + 100_000)
+    })
+    const connection = new TelegramConnection(memory(saved), async () => dead)
+    let failed = false
+    connection.gateway.listChats().catch(() => (failed = true))
+    await vi.advanceTimersByTimeAsync(189_000)
+    expect(failed).toBe(false)
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(failed).toBe(true)
+    expect(dead.close).toHaveBeenCalled()
+  })
+
+  it('keeps slow blocks while the download connection receives bytes', async () => {
+    vi.useFakeTimers()
+    // 5 blocos de 1 MiB a ~100 kbps: cada um leva minutos, mas os bytes não param
+    const slowBlock = (): Promise<Buffer> =>
+      new Promise((resolve) => setTimeout(resolve, 420_000, block))
+    const connect = vi.fn(async () =>
+      gateway({
+        lastReceivedAt: () => Date.now(),
+        openMedia: async () => ({
+          sizeBytes: 5 * 1024 * 1024,
+          mimeType: 'video/mp4',
+          fetchBlock: slowBlock,
+          lastReceivedAt: () => Date.now() - 1_000
+        })
+      })
+    )
+    const connection = new TelegramConnection(memory(saved), connect)
+    const handle = await connection.gateway.openMedia(peer, 7)
+    const blocks = Promise.all([0, 1, 2, 3, 4].map((i) => handle.fetchBlock(i)))
+    await vi.advanceTimersByTimeAsync(420_000)
+    await expect(blocks).resolves.toHaveLength(5)
+    expect(connect).toHaveBeenCalledTimes(1)
+  })
+
+  it('drops a stuck block whose download connection is silent, even if the main one answers', async () => {
+    vi.useFakeTimers()
+    const stuck = gateway({
+      lastReceivedAt: () => Date.now(),
+      openMedia: async () => ({
+        sizeBytes: 10,
+        mimeType: 'video/mp4',
+        fetchBlock: never,
+        lastReceivedAt: () => 0
+      })
+    })
+    const fresh = gateway({
+      openMedia: async () => ({
+        sizeBytes: 10,
+        mimeType: 'video/mp4',
+        fetchBlock: async () => block
+      })
+    })
+    const connect = vi.fn().mockResolvedValueOnce(stuck).mockResolvedValue(fresh)
+    const connection = new TelegramConnection(memory(saved), connect)
+    const handle = await connection.gateway.openMedia(peer, 7)
+    const first = expect(handle.fetchBlock(0)).rejects.toThrow('TIMEOUT')
+    await vi.advanceTimersByTimeAsync(90_000)
+    await first
+    expect(stuck.close).toHaveBeenCalled()
+    await expect(handle.fetchBlock(0)).resolves.toBe(block)
+  })
+
   it('reopens a media handle when the connection was replaced meanwhile', async () => {
     const opened: number[] = []
     let n = 0

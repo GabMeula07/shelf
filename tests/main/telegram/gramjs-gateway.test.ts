@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Api, TelegramClient, helpers } from 'telegram'
+import { AuthKey } from 'telegram/crypto/AuthKey'
+import { PromisedNetSockets } from 'telegram/extensions'
+import { MemorySession } from 'telegram/sessions'
 import { createGramjsGateway } from '../../../src/main/telegram/gramjs-gateway'
-import type { TelegramGateway } from '../../../src/main/telegram/gateway'
+import type { MediaHandle, TelegramGateway } from '../../../src/main/telegram/gateway'
 import type { PeerRef, RawMessage } from '../../../src/shared/types'
 
 // Nada aqui abre conexão: os métodos de rede do TelegramClient são substituídos.
@@ -293,5 +296,147 @@ describe('onFloodWait', () => {
     expect(onFloodWait.mock.calls).toEqual([[90]])
     await expect(afterWait(media.fetchBlock(2))).resolves.toHaveLength(10)
     expect(onFloodWait.mock.calls).toEqual([[90], [90]])
+  })
+})
+
+// Daqui para baixo o TelegramClient, os MTProtoSender e as conexões são os do GramJS de
+// verdade; só o socket TCP (sem rede) e a busca do endereço do DC são falsos.
+describe('real GramJS senders', () => {
+  type FakeSocket = {
+    closed: boolean
+    stream: Buffer
+    canRead?: Promise<boolean>
+    resolveRead?: (value: boolean) => void
+  }
+  type Sender = {
+    disconnect(): Promise<void>
+    isConnected(): boolean
+    _connection?: { socket: FakeSocket }
+  }
+  type Client = {
+    _sender?: unknown
+    _exportedSenderPromises: Map<number, Promise<Sender>>
+    _exportedSenderReleaseTimeouts: Map<number, NodeJS.Timeout>
+  }
+
+  let client: Client | undefined
+  const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function until(done: () => boolean): Promise<void> {
+    for (let i = 0; i < 200 && !done(); i++) await sleep(10)
+    expect(done()).toBe(true)
+  }
+
+  // O socket "conecta" sem rede e só recebe o que o teste empurra.
+  function offlineTcp(): ReturnType<typeof vi.spyOn> {
+    return vi.spyOn(PromisedNetSockets.prototype, 'connect').mockImplementation(async function (
+      this: PromisedNetSockets
+    ) {
+      const socket = this as unknown as FakeSocket
+      socket.closed = false
+      socket.stream = Buffer.alloc(0)
+      socket.canRead = new Promise((resolve) => (socket.resolveRead = resolve))
+      return this
+    })
+  }
+
+  function receive(socket: FakeSocket, bytes: Buffer): void {
+    socket.stream = Buffer.concat([socket.stream, bytes])
+    socket.resolveRead?.(true)
+  }
+
+  async function setup(): Promise<{ g: TelegramGateway; media: MediaHandle }> {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    vi.spyOn(TelegramClient.prototype, 'connect').mockImplementation(async function (
+      this: TelegramClient
+    ) {
+      client = this as unknown as Client
+      return true
+    })
+    // porta 1 em localhost: se algo escapasse do falso, seria recusado na hora
+    vi.spyOn(TelegramClient.prototype, 'getDC').mockResolvedValue({
+      id: 4,
+      ipAddress: '127.0.0.1',
+      port: 1
+    })
+    vi.spyOn(TelegramClient.prototype, 'getMessages').mockResolvedValue([videoMessage(7)] as never)
+    const key = new AuthKey()
+    await key.setKey(Buffer.alloc(256, 7))
+    vi.spyOn(MemorySession.prototype, 'getAuthKey').mockReturnValue(key)
+    const g = await gateway()
+    return { g, media: await g.openMedia(peer, 7) }
+  }
+
+  afterEach(() => {
+    client = undefined
+  })
+
+  it('reports the bytes of the download connection to the media handle, not to the main one', async () => {
+    offlineTcp()
+    const { g, media } = await setup()
+    void media.fetchBlock(0).catch(() => {})
+    await until(() => client?._exportedSenderPromises.has(4) ?? false)
+    const sender = await client!._exportedSenderPromises.get(4)!
+    expect(media.lastReceivedAt?.()).toBe(0)
+
+    const before = Date.now()
+    receive(sender._connection!.socket, Buffer.from([1, 2, 3]))
+    await until(() => (media.lastReceivedAt?.() ?? 0) >= before)
+    expect(g.lastReceivedAt?.()).toBe(0)
+    await g.close?.()
+  })
+
+  it('reports the bytes of the main connection to the gateway', async () => {
+    const { g } = await setup()
+    const Socket = (client as unknown as TelegramClient).networkSocket
+    const socket = new Socket() as unknown as FakeSocket
+    socket.closed = false
+    socket.stream = Buffer.alloc(0)
+    socket.canRead = new Promise((resolve) => (socket.resolveRead = resolve))
+    client!._sender = { _connection: { socket } }
+    expect(g.lastReceivedAt?.()).toBe(0)
+
+    const before = Date.now()
+    const read = (socket as unknown as PromisedNetSockets).read(3)
+    receive(socket, Buffer.from([1, 2, 3]))
+    await read
+    expect(g.lastReceivedAt?.()).toBeGreaterThanOrEqual(before)
+    client!._sender = undefined
+    await g.close?.()
+  })
+
+  it('ends the connect loop of an exported sender still pending at shutdown', async () => {
+    const attempts = vi
+      .spyOn(PromisedNetSockets.prototype, 'connect')
+      .mockRejectedValue(new Error('connect ECONNREFUSED'))
+    const { g, media } = await setup()
+    void media.fetchBlock(0).catch(() => {})
+    // o GramJS tenta de novo a cada segundo, sem limite
+    await until(() => attempts.mock.calls.length >= 1)
+    await g.close?.()
+    const after = attempts.mock.calls.length
+    await sleep(2_500)
+    expect(attempts.mock.calls.length).toBe(after)
+    expect(client!._exportedSenderPromises.size).toBe(0)
+  })
+
+  it('disconnects exported senders on shutdown and does not borrow them again', async () => {
+    offlineTcp()
+    const { g, media } = await setup()
+    void media.fetchBlock(0).catch(() => {})
+    await until(() => client?._exportedSenderPromises.has(4) ?? false)
+    const sender = await client!._exportedSenderPromises.get(4)!
+    await until(() => sender.isConnected())
+    const disconnect = vi.spyOn(sender, 'disconnect')
+    expect(client!._exportedSenderReleaseTimeouts.size).toBe(1)
+
+    await g.close?.()
+    await until(() => disconnect.mock.calls.length > 0)
+    expect(sender.isConnected()).toBe(false)
+    expect(client!._exportedSenderReleaseTimeouts.size).toBe(0)
+    // um pedido depois do fim não reconecta nada: falha
+    await expect((client as unknown as TelegramClient).getSender(4)).rejects.toThrow(
+      'CLIENT_CLOSED'
+    )
   })
 })
