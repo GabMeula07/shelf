@@ -18,4 +18,6 @@ export interface TelegramGateway {
   /** Do mais antigo ao mais novo. */
   iterHistory(peer: PeerRef, onProgress: (fetched: number) => void): AsyncIterable<RawMessage>
   openMedia(peer: PeerRef, messageId: number): Promise<MediaHandle>
+  /** Encerra a conexão. */
+  close?(): Promise<void>
 }

@@ -2,6 +2,46 @@ import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
+import { LibraryStore } from './db/library-store'
+import { ImportService } from './import/import-service'
+import { registerIpc } from './ipc'
+import { BlockCache } from './media/block-cache'
+import { lessonResolver } from './media/lesson-media'
+import { MediaServer } from './media/media-server'
+import { paths } from './paths'
+import { TelegramConnection } from './telegram/connection'
+import { createGramjsGateway } from './telegram/gramjs-gateway'
+import { secrets } from './telegram/secrets'
+
+const CACHE_LIMIT_BYTES = 5368709120
+
+function broadcastFloodWait(seconds: number): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send('import:floodWait', seconds)
+  }
+}
+
+// Nada aqui abre conexão com o Telegram: isso fica para o primeiro uso.
+async function startServices(): Promise<void> {
+  const store = new LibraryStore(paths.db())
+  if (store.getSetting('cache.limitBytes') === null) {
+    store.setSetting('cache.limitBytes', String(CACHE_LIMIT_BYTES))
+  }
+  const cache = new BlockCache(paths.cacheDir(), store)
+  const connection = new TelegramConnection(secrets, (creds, onSession) =>
+    createGramjsGateway(creds, onSession, { onFloodWait: broadcastFloodWait })
+  )
+  const server = new MediaServer(cache, lessonResolver(store, connection.gateway))
+  await server.start()
+  const imports = new ImportService(connection.gateway, store)
+  registerIpc({ store, cache, server, connection, imports })
+
+  app.on('will-quit', () => {
+    // stop() derruba as conexões na hora; não há o que esperar
+    void server.stop()
+    store.close()
+  })
+}
 
 function createWindow(): void {
   const mainWindow = new BrowserWindow({
@@ -35,12 +75,14 @@ function createWindow(): void {
   }
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   // F12 abre o DevTools em desenvolvimento.
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
 
+  // o servidor de mídia e o IPC precisam existir antes da janela
+  await startServices()
   createWindow()
 
   app.on('activate', () => {
