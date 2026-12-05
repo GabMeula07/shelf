@@ -13,13 +13,24 @@ export type GuideTree = { roots: GuideNode[]; materialCodes: string[] }
 
 const MIN_LESSON_TAGS = 3
 
-function isGuide({ media, text }: RawMessage): boolean {
-  if (media) return false
-  return (text.match(/#F\d+/g)?.length ?? 0) >= MIN_LESSON_TAGS && /^\s*=/m.test(text)
-}
+const countLessonTags = (text: string): number => text.match(/#F\d+/g)?.length ?? 0
+
+const hasHeading = (text: string): boolean => /^\s*=/m.test(text)
+
+const isOnlyHeadingsAndTags = (text: string): boolean =>
+  text.split(/\r?\n/).every((line) => /^\s*(=.*|(#\S+(\s+|$))*)$/.test(line))
+
+const establishesGuide = ({ text }: RawMessage): boolean =>
+  countLessonTags(text) >= MIN_LESSON_TAGS && hasHeading(text)
+
+const continuesGuide = ({ text }: RawMessage): boolean =>
+  countLessonTags(text) >= 1 && (hasHeading(text) || isOnlyHeadingsAndTags(text))
 
 export function findGuideMessages(msgs: RawMessage[]): RawMessage[] {
-  return msgs.filter(isGuide).sort((a, b) => a.id - b.id)
+  const texts = msgs.filter((msg) => !msg.media).sort((a, b) => a.id - b.id)
+  const first = texts.findIndex(establishesGuide)
+  if (first === -1) return []
+  return [texts[first], ...texts.slice(first + 1).filter(continuesGuide)]
 }
 
 export function parseGuide(texts: string[]): GuideTree {

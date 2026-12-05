@@ -4,13 +4,15 @@ import { splitNumber } from './normalize'
 type Heading = Omit<ParsedCaption, 'path'>
 
 function parseHeading(line: string): Heading {
-  const codeMatch = line.match(/^#F(\d+)\s+/)
-  if (!codeMatch) return { code: null, number: null, title: line }
-
-  const rest = line.slice(codeMatch[0].length)
+  const codeMatch = line.match(/^#F(\d+)(?:\s+|$)/)
+  const rest = codeMatch ? line.slice(codeMatch[0].length) : line
   const numbered = rest.match(/^(\d+(?:\.\d+)*)\s*-\s*(.*)$/)
   const title = (numbered ? numbered[2] : rest).replace(/\s*-\s*By\s+@\S+.*$/i, '').trim()
-  return { code: `F${codeMatch[1]}`, number: numbered ? numbered[1] : null, title }
+  return {
+    code: codeMatch ? `F${codeMatch[1]}` : null,
+    number: numbered ? numbered[1] : null,
+    title
+  }
 }
 
 function parseSegment(line: string): PathSegment {
