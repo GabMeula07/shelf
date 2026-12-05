@@ -2,13 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
 import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { classify } from '../../../src/main/modules/course-structure'
-import type {
-  CacheEntry,
-  CourseTree,
-  DraftLesson,
-  NodeView,
-  PeerRef
-} from '../../../src/shared/types'
+import type { CourseTree, DraftLesson, NodeView, PeerRef } from '../../../src/shared/types'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../fixtures/messages'
 
 const peer: PeerRef = { kind: 'channel', id: '123', accessHash: '456' }
@@ -272,29 +266,6 @@ describe('playback', () => {
   it('keeps the course speed', () => {
     store.setCourseSpeed(courseId, 1.5)
     expect(store.getLessonPlayback(f001).speed).toBe(1.5)
-  })
-})
-
-describe('cache entries and settings', () => {
-  const entry = (lesson: string, lastAccess: number): CacheEntry => ({
-    lessonId: lesson,
-    sizeBytes: 1000,
-    totalBlocks: 24,
-    present: new Uint8Array([0, 255, 128]),
-    bytesCached: 500,
-    lastAccess
-  })
-
-  it('stores, updates, lists and deletes cache entries', () => {
-    expect(store.getCacheEntry(f001)).toBeNull()
-    store.putCacheEntry(entry(f001, 20))
-    store.putCacheEntry(entry(f005, 10))
-    expect(store.getCacheEntry(f001)).toEqual(entry(f001, 20))
-    expect(store.listCacheEntriesByLastAccess().map((e) => e.lessonId)).toEqual([f005, f001])
-    store.putCacheEntry(entry(f005, 30))
-    expect(store.listCacheEntriesByLastAccess().map((e) => e.lessonId)).toEqual([f001, f005])
-    store.deleteCacheEntry(f001)
-    expect(store.getCacheEntry(f001)).toBeNull()
   })
 })
 

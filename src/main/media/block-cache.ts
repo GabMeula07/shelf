@@ -10,11 +10,15 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 import type { CacheEntry } from '../../shared/types'
-import type { LibraryStore } from '../db/library-store'
+import {
+  CACHE_LIMIT_DEFAULT_BYTES,
+  CACHE_LIMIT_SETTING,
+  type CacheIndex
+} from '../modules/playback'
 import type { MediaHandle } from '../modules/telegram'
+import type { Settings } from '../platform/settings'
 
 export const BLOCK = 1048576
-const DEFAULT_LIMIT = 5368709120
 
 const blockLength = (sizeBytes: number, index: number): number =>
   Math.min(BLOCK, sizeBytes - index * BLOCK)
@@ -28,7 +32,8 @@ export class BlockCache {
 
   constructor(
     private readonly dir: string,
-    private readonly store: LibraryStore
+    private readonly index: CacheIndex,
+    private readonly settings: Pick<Settings, 'get'>
   ) {
     mkdirSync(dir, { recursive: true })
   }
@@ -61,15 +66,15 @@ export class BlockCache {
   }
 
   enforceLimit(): void {
-    const setting = Number(this.store.getSetting('cache.limitBytes') ?? DEFAULT_LIMIT)
-    const limit = Number.isFinite(setting) ? setting : DEFAULT_LIMIT
-    const entries = this.store.listCacheEntriesByLastAccess()
+    const setting = Number(this.settings.get(CACHE_LIMIT_SETTING) ?? CACHE_LIMIT_DEFAULT_BYTES)
+    const limit = Number.isFinite(setting) ? setting : CACHE_LIMIT_DEFAULT_BYTES
+    const entries = this.index.listByLastAccess()
     let total = entries.reduce((sum, entry) => sum + entry.bytesCached, 0)
     for (const entry of entries) {
       if (total <= limit) return
       if (entry.lessonId === this.active) continue
       rmSync(this.path(entry.lessonId), { force: true })
-      this.store.deleteCacheEntry(entry.lessonId)
+      this.index.delete(entry.lessonId)
       total -= entry.bytesCached
     }
   }
@@ -82,7 +87,7 @@ export class BlockCache {
   // writing past a lost region would fill it with zeros that look like cached blocks.
   private load(lessonId: string, sizeBytes: number): CacheEntry {
     const totalBlocks = Math.ceil(sizeBytes / BLOCK)
-    const stored = this.store.getCacheEntry(lessonId)
+    const stored = this.index.get(lessonId)
     const present = new Uint8Array(totalBlocks)
     const onDisk = fileSize(this.path(lessonId))
     let bytesCached = 0
@@ -100,7 +105,7 @@ export class BlockCache {
       }
     }
     const entry = { lessonId, sizeBytes, totalBlocks, present, bytesCached, lastAccess: Date.now() }
-    if (lost) this.store.putCacheEntry(entry)
+    if (lost) this.index.put(entry)
     return entry
   }
 
@@ -114,7 +119,7 @@ export class BlockCache {
     } finally {
       closeSync(fd)
     }
-    this.store.putCacheEntry(entry)
+    this.index.put(entry)
     return data
   }
 
@@ -151,6 +156,6 @@ export class BlockCache {
       entry.present[index] = 1
       entry.bytesCached += length
     }
-    this.store.putCacheEntry(entry)
+    this.index.put(entry)
   }
 }

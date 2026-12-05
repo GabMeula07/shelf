@@ -13,10 +13,10 @@ import { LessonExports, lessonResolver } from './media/lesson-media'
 import { MediaServer } from './media/media-server'
 import { isAppUrl, isExternalUrlAllowed } from './platform/navigation'
 import { paths } from './platform/paths'
+import { Settings } from './platform/settings'
+import { CACHE_LIMIT_DEFAULT_BYTES, CACHE_LIMIT_SETTING, CacheIndex } from './modules/playback'
 import { startOrQuit } from './platform/startup'
 import { TelegramConnection, createGramjsGateway, secrets } from './modules/telegram'
-
-const CACHE_LIMIT_BYTES = 5368709120
 
 function broadcastFloodWait(seconds: number): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -28,10 +28,11 @@ function broadcastFloodWait(seconds: number): void {
 async function startServices(): Promise<void> {
   const db = openDatabase(paths.db())
   const store = new LibraryStore(db)
-  if (store.getSetting('cache.limitBytes') === null) {
-    store.setSetting('cache.limitBytes', String(CACHE_LIMIT_BYTES))
+  const settings = new Settings(db)
+  if (settings.get(CACHE_LIMIT_SETTING) === null) {
+    settings.set(CACHE_LIMIT_SETTING, String(CACHE_LIMIT_DEFAULT_BYTES))
   }
-  const cache = new BlockCache(paths.cacheDir(), store)
+  const cache = new BlockCache(paths.cacheDir(), new CacheIndex(db), settings)
   const connection = new TelegramConnection(secrets, (creds, onSession, onFloodWait) =>
     createGramjsGateway(creds, onSession, {
       onFloodWait: (seconds) => {
