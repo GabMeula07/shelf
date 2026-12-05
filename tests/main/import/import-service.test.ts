@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { ImportService } from '../../../src/main/import/import-service'
 import type { ChatSummary, TelegramGateway } from '../../../src/main/modules/telegram'
 import type { NodeView, RawMessage } from '../../../src/shared/types'
@@ -44,17 +45,19 @@ const titles = (nodes: NodeView[]): unknown[] => nodes.map((n) => [n.title, titl
 
 let dir: string
 let dbPath: string
+let db: Db
 let store: LibraryStore
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'import-'))
   dbPath = join(dir, 'library.db')
-  store = new LibraryStore(dbPath)
+  db = openDatabase(dbPath)
+  store = new LibraryStore(db)
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  store.close()
+  db.close()
   rmSync(dir, { recursive: true, force: true })
 })
 

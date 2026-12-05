@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { LibraryStore } from './db/library-store'
+import { openDatabase } from './platform/db/database'
 import { ImportService } from './import/import-service'
 import { registerIpc } from './ipc'
 import { BlockCache } from './media/block-cache'
@@ -25,7 +26,8 @@ function broadcastFloodWait(seconds: number): void {
 
 // Nada aqui abre conexão com o Telegram: isso fica para o primeiro uso.
 async function startServices(): Promise<void> {
-  const store = new LibraryStore(paths.db())
+  const db = openDatabase(paths.db())
+  const store = new LibraryStore(db)
   if (store.getSetting('cache.limitBytes') === null) {
     store.setSetting('cache.limitBytes', String(CACHE_LIMIT_BYTES))
   }
@@ -48,7 +50,7 @@ async function startServices(): Promise<void> {
   app.on('will-quit', () => {
     // stop() derruba as conexões na hora; não há o que esperar
     void server.stop()
-    store.close()
+    db.close()
     exports.dispose()
   })
 }
