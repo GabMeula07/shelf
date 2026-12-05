@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { STARTUP_FAILED, startOrQuit } from '../../src/main/startup'
+import { STARTUP_FAILED, startOrQuit } from '../../../src/main/platform/startup'
 
 describe('startOrQuit', () => {
   it('opens the window after the services start', async () => {

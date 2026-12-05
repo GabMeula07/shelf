@@ -1,7 +1,7 @@
 import { safeStorage } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { paths } from '../paths'
+import { paths } from '../platform/paths'
 import { hasSecureStorage } from './secure-storage'
 
 export { hasSecureStorage }

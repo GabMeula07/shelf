@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isAppUrl, isExternalUrlAllowed } from '../../src/main/navigation'
+import { isAppUrl, isExternalUrlAllowed } from '../../../src/main/platform/navigation'
 
 describe('isExternalUrlAllowed', () => {
   it('allows only https', () => {
