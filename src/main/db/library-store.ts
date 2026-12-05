@@ -12,7 +12,7 @@ import type {
   NodeView,
   PeerRef
 } from '../../shared/types'
-import { applyProgress, resumeAt } from '../progress'
+import { applyProgress, resumeAt } from '../modules/learning'
 import { migrate } from './migrations'
 
 type CourseRow = { id: string; peer_json: string; title: string; strategy: string; speed: number }
