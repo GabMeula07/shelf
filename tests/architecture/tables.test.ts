@@ -17,12 +17,7 @@ const TABLE_OWNERS: Record<string, Unit> = {
 }
 
 // Catraca: só se removem entradas daqui, nunca se adicionam.
-const KNOWN_TABLE_VIOLATIONS: string[] = [
-  'src/main/db/library-store.ts -> courses',
-  'src/main/db/library-store.ts -> lessons',
-  'src/main/db/library-store.ts -> nodes',
-  'src/main/db/library-store.ts -> progress'
-]
+const KNOWN_TABLE_VIOLATIONS: string[] = []
 
 // Arquivos de migração podem citar qualquer tabela (o caminho antigo e o novo).
 const MIGRATION_FILES = ['src/main/platform/db/migrations.ts', 'src/main/db/migrations.ts']

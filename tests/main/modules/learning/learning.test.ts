@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LibraryStore } from '../../../src/main/db/library-store'
-import { openDatabase, type Db } from '../../../src/main/platform/db/database'
-import { classify } from '../../../src/main/modules/course-structure'
-import type { CourseTree, DraftLesson, NodeView, PeerRef } from '../../../src/shared/types'
-import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../fixtures/messages'
+import { CatalogRepository } from '../../../../src/main/modules/catalog'
+import { Learning, ProgressRepository } from '../../../../src/main/modules/learning'
+import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
+import { classify } from '../../../../src/main/modules/course-structure'
+import type { CourseTree, DraftLesson, NodeView, PeerRef } from '../../../../src/shared/types'
+import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
 const peer: PeerRef = { kind: 'channel', id: '123', accessHash: '456' }
 const course = classify([
@@ -24,7 +25,9 @@ const lessonId = (tree: CourseTree, code: string): string => {
 }
 
 let db: Db
-let store: LibraryStore
+let catalog: CatalogRepository
+let progress: ProgressRepository
+let learning: Learning
 let courseId: string
 let f001: string
 let f005: string
@@ -33,9 +36,11 @@ let extra: string
 
 beforeEach(() => {
   db = openDatabase(':memory:')
-  store = new LibraryStore(db)
-  courseId = store.saveImportedCourse(peer, 'Asimov', course, 12)
-  const tree = store.getCourseTree(courseId)
+  catalog = new CatalogRepository(db)
+  progress = new ProgressRepository(db)
+  learning = new Learning(catalog, progress)
+  courseId = catalog.saveImportedCourse(peer, 'Asimov', course, 12)
+  const tree = learning.getCourseTree(courseId)
   f001 = lessonId(tree, 'F001')
   f005 = lessonId(tree, 'F005')
   f058 = lessonId(tree, 'F058')
@@ -49,7 +54,7 @@ afterEach(() => {
 
 describe('course tree', () => {
   it('reproduces modules, sections and lessons in order', () => {
-    const tree = store.getCourseTree(courseId)
+    const tree = learning.getCourseTree(courseId)
     expect(tree).toMatchObject({ id: courseId, title: 'Asimov', strategy: 'guide' })
     const shape = (n: NodeView): unknown => [
       n.kind,
@@ -81,21 +86,21 @@ describe('course tree', () => {
   })
 
   it('throws for unknown ids', () => {
-    expect(() => store.getCourseTree('nope')).toThrow('nope')
-    expect(() => store.getLessonPlayback('nope')).toThrow('nope')
+    expect(() => learning.getCourseTree('nope')).toThrow('nope')
+    expect(() => learning.getLessonPlayback('nope')).toThrow('nope')
   })
 })
 
 describe('progress', () => {
   it('completes a lesson and sets the resume point', () => {
-    expect(store.listCourses()).toEqual([
+    expect(learning.listCourses()).toEqual([
       { id: courseId, title: 'Asimov', total: 4, completed: 0, resume: null }
     ])
-    expect(store.saveProgress(f001, 95, 100)).toEqual({ completed: true })
-    const [first] = store.getCourseTree(courseId).modules
+    expect(learning.saveProgress(f001, 95, 100)).toEqual({ completed: true })
+    const [first] = learning.getCourseTree(courseId).modules
     expect(first.completed).toBe(1)
     expect(first.lessons[0]).toMatchObject({ positionSec: 95, completed: true })
-    expect(store.listCourses()[0]).toMatchObject({
+    expect(learning.listCourses()[0]).toMatchObject({
       completed: 1,
       resume: { lessonId: f001, title: 'Apresentação', positionSec: 95 }
     })
@@ -104,21 +109,21 @@ describe('progress', () => {
   it('resumes the most recently watched lesson and never uncompletes', () => {
     vi.useFakeTimers()
     vi.setSystemTime(1000)
-    store.saveProgress(f001, 95, 100)
+    learning.saveProgress(f001, 95, 100)
     vi.setSystemTime(2000)
-    store.saveProgress(f058, 20, 100)
-    expect(store.listCourses()[0].resume?.lessonId).toBe(f058)
+    learning.saveProgress(f058, 20, 100)
+    expect(learning.listCourses()[0].resume?.lessonId).toBe(f058)
     vi.setSystemTime(3000)
-    expect(store.saveProgress(f001, 10, 100)).toEqual({ completed: true })
-    expect(store.listCourses()[0].resume).toMatchObject({ lessonId: f001, positionSec: 10 })
+    expect(learning.saveProgress(f001, 10, 100)).toEqual({ completed: true })
+    expect(learning.listCourses()[0].resume).toMatchObject({ lessonId: f001, positionSec: 10 })
   })
 
   it('marks lessons by hand without changing the resume point', () => {
-    store.setCompleted(f001, true)
-    expect(store.getCourseTree(courseId).modules[0].completed).toBe(1)
-    expect(store.listCourses()[0].resume).toBeNull()
-    store.setCompleted(f001, false)
-    expect(store.getCourseTree(courseId).modules[0].completed).toBe(0)
+    learning.setCompleted(f001, true)
+    expect(learning.getCourseTree(courseId).modules[0].completed).toBe(1)
+    expect(learning.listCourses()[0].resume).toBeNull()
+    learning.setCompleted(f001, false)
+    expect(learning.getCourseTree(courseId).modules[0].completed).toBe(0)
   })
 })
 
@@ -135,7 +140,7 @@ describe('durations', () => {
   })
 
   const importOne = (durationSec: number): string => {
-    const id = store.saveImportedCourse(
+    const id = catalog.saveImportedCourse(
       peer,
       'Sem duração',
       {
@@ -146,47 +151,47 @@ describe('durations', () => {
       },
       1
     )
-    return store.getCourseTree(id).unassigned[0].id
+    return learning.getCourseTree(id).unassigned[0].id
   }
 
   it('learns the duration from playback so completion and resume agree', () => {
     const id = importOne(0)
-    expect(store.saveProgress(id, 99, 100)).toEqual({ completed: true })
-    expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 100, startAtSec: 0 })
+    expect(learning.saveProgress(id, 99, 100)).toEqual({ completed: true })
+    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 100, startAtSec: 0 })
   })
 
   it('keeps the stored duration when the reported one is unusable', () => {
     const id = importOne(60)
-    for (const duration of [0, -1, NaN, Infinity]) store.saveProgress(id, 10, duration)
-    expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
+    for (const duration of [0, -1, NaN, Infinity]) learning.saveProgress(id, 10, duration)
+    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
   })
 
   it('completes against the stored duration when the reported one is unusable', () => {
     for (const duration of [0, -1, NaN, Infinity]) {
       const id = importOne(60)
-      expect(store.saveProgress(id, 55, duration)).toEqual({ completed: true })
+      expect(learning.saveProgress(id, 55, duration)).toEqual({ completed: true })
     }
   })
 
   it('restarts a finished lesson in both playback and the course card', () => {
     const id = importOne(60)
-    store.saveProgress(id, 59.5, 60)
-    expect(store.getLessonPlayback(id).startAtSec).toBe(0)
-    const card = store.listCourses().find((c) => c.title === 'Sem duração')
+    learning.saveProgress(id, 59.5, 60)
+    expect(learning.getLessonPlayback(id).startAtSec).toBe(0)
+    const card = learning.listCourses().find((c) => c.title === 'Sem duração')
     expect(card?.resume).toMatchObject({ lessonId: id, positionSec: 0 })
   })
 
   it('ignores a non-finite position', () => {
     const id = importOne(60)
-    store.saveProgress(id, 10, 60)
+    learning.saveProgress(id, 10, 60)
     for (const position of [NaN, Infinity, -Infinity]) {
-      expect(store.saveProgress(id, position, 100)).toEqual({ completed: false })
+      expect(learning.saveProgress(id, position, 100)).toEqual({ completed: false })
     }
-    expect(store.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
+    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
   })
 
   it('keeps the order inside nodes and chains the whole course', () => {
-    const id = store.saveImportedCourse(
+    const id = catalog.saveImportedCourse(
       peer,
       'Ordem',
       {
@@ -214,7 +219,7 @@ describe('durations', () => {
       },
       30
     )
-    const tree = store.getCourseTree(id)
+    const tree = learning.getCourseTree(id)
     const titles = (lessons: { title: string }[]): string[] => lessons.map((l) => l.title)
     expect(tree.modules.map((m) => m.title)).toEqual(['M1', 'M2'])
     expect(titles(tree.modules[0].lessons)).toEqual(['A', 'B', 'C'])
@@ -224,7 +229,7 @@ describe('durations', () => {
     const chain: string[] = []
     let next: string | null = tree.modules[0].lessons[0].id
     while (next && chain.length < 20) {
-      const playback = store.getLessonPlayback(next)
+      const playback = learning.getLessonPlayback(next)
       chain.push(playback.title)
       next = playback.nextLessonId
     }
@@ -234,8 +239,8 @@ describe('durations', () => {
 
 describe('playback', () => {
   it('describes how to play a lesson', () => {
-    store.saveProgress(f001, 42, 100)
-    expect(store.getLessonPlayback(f001)).toEqual({
+    learning.saveProgress(f001, 42, 100)
+    expect(learning.getLessonPlayback(f001)).toEqual({
       lessonId: f001,
       courseId,
       peer,
@@ -251,13 +256,26 @@ describe('playback', () => {
   })
 
   it('chains lessons in pre-order, with unassigned last', () => {
-    expect(store.getLessonPlayback(f005).nextLessonId).toBe(f058)
-    expect(store.getLessonPlayback(f058).nextLessonId).toBe(extra)
-    expect(store.getLessonPlayback(extra).nextLessonId).toBeNull()
+    expect(learning.getLessonPlayback(f005).nextLessonId).toBe(f058)
+    expect(learning.getLessonPlayback(f058).nextLessonId).toBe(extra)
+    expect(learning.getLessonPlayback(extra).nextLessonId).toBeNull()
   })
 
   it('keeps the course speed', () => {
-    store.setCourseSpeed(courseId, 1.5)
-    expect(store.getLessonPlayback(f001).speed).toBe(1.5)
+    catalog.setCourseSpeed(courseId, 1.5)
+    expect(learning.getLessonPlayback(f001).speed).toBe(1.5)
+  })
+})
+
+describe('ProgressRepository', () => {
+  it('returns only lessons that have a progress row', () => {
+    expect(progress.forLessons(['nada'])).toEqual(new Map())
+    expect(progress.forLessons([])).toEqual(new Map())
+    learning.saveProgress(f001, 42, 100)
+    expect(progress.forLessons([f001, f005]).get(f001)).toMatchObject({
+      positionSec: 42,
+      completed: false
+    })
+    expect(progress.forLessons([f001, f005]).has(f005)).toBe(false)
   })
 })
