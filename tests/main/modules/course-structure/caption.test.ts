@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { parseCaption } from '../../../../src/main/modules/course-structure/caption'
-import { normalizeTitle, sameNode, splitNumber } from '../../../../src/main/modules/course-structure/normalize'
+import {
+  normalizeTitle,
+  sameNode,
+  splitNumber
+} from '../../../../src/main/modules/course-structure/normalize'
 import { CAP_F001, CAP_F058, CAP_FC_F002 } from '../../../fixtures/messages'
 
 const F001 = {
