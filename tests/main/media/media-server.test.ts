@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { MediaServer } from '../../../src/main/media/media-server'
 import type { MediaHandle } from '../../../src/main/modules/telegram'
@@ -23,6 +24,7 @@ const media = (size = SIZE): FakeMedia => ({
 })
 
 let dir: string
+let db: Db
 let store: LibraryStore
 let cache: BlockCache
 let server: MediaServer
@@ -31,7 +33,8 @@ let resolve: ReturnType<typeof vi.fn<(id: string) => Promise<MediaHandle>>>
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'media-'))
-  store = new LibraryStore(':memory:')
+  db = openDatabase(':memory:')
+  store = new LibraryStore(db)
   cache = new BlockCache(dir, store)
   src = media()
   resolve = vi.fn<(id: string) => Promise<MediaHandle>>(async () => src)
@@ -42,7 +45,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await server.stop()
   vi.restoreAllMocks()
-  store.close()
+  db.close()
   rmSync(dir, { recursive: true, force: true })
 })
 

@@ -1,8 +1,6 @@
-import { mkdtempSync, rmSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { classify } from '../../../src/main/modules/course-structure'
 import type {
   CacheEntry,
@@ -31,6 +29,7 @@ const lessonId = (tree: CourseTree, code: string): string => {
   return found.id
 }
 
+let db: Db
 let store: LibraryStore
 let courseId: string
 let f001: string
@@ -39,7 +38,8 @@ let f058: string
 let extra: string
 
 beforeEach(() => {
-  store = new LibraryStore(':memory:')
+  db = openDatabase(':memory:')
+  store = new LibraryStore(db)
   courseId = store.saveImportedCourse(peer, 'Asimov', course, 12)
   const tree = store.getCourseTree(courseId)
   f001 = lessonId(tree, 'F001')
@@ -50,7 +50,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
-  store.close()
+  db.close()
 })
 
 describe('course tree', () => {
@@ -295,29 +295,6 @@ describe('cache entries and settings', () => {
     expect(store.listCacheEntriesByLastAccess().map((e) => e.lessonId)).toEqual([f001, f005])
     store.deleteCacheEntry(f001)
     expect(store.getCacheEntry(f001)).toBeNull()
-  })
-
-  it('stores settings', () => {
-    expect(store.getSetting('k')).toBeNull()
-    store.setSetting('k', 'a')
-    store.setSetting('k', 'b')
-    expect(store.getSetting('k')).toBe('b')
-  })
-
-  it('reopens an existing database file', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'library-'))
-    try {
-      const path = join(dir, 'library.db')
-      const first = new LibraryStore(path)
-      first.setSetting('k', 'v')
-      first.close()
-      expect(() => first.getSetting('k')).toThrow()
-      const second = new LibraryStore(path)
-      expect(second.getSetting('k')).toBe('v')
-      second.close()
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
   })
 })
 

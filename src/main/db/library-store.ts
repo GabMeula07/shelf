@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
 import type {
   CacheEntry,
   ClassifiedCourse,
@@ -13,7 +12,8 @@ import type {
   PeerRef
 } from '../../shared/types'
 import { applyProgress, resumeAt } from '../modules/learning'
-import { migrate } from './migrations'
+import type { Db } from '../platform/db/database'
+import { Settings } from '../platform/settings'
 
 type CourseRow = { id: string; peer_json: string; title: string; strategy: string; speed: number }
 
@@ -77,15 +77,10 @@ const readingOrder = (nodes: NodeView[]): LessonView[] =>
   nodes.flatMap((node) => [...node.lessons, ...readingOrder(node.children)])
 
 export class LibraryStore {
-  private readonly db: DatabaseSync
+  private readonly settings: Settings
 
-  constructor(dbPath: string) {
-    this.db = new DatabaseSync(dbPath)
-    migrate(this.db)
-  }
-
-  close(): void {
-    this.db.close()
+  constructor(private readonly db: Db) {
+    this.settings = new Settings(db)
   }
 
   saveImportedCourse(
@@ -97,7 +92,7 @@ export class LibraryStore {
     const courseId = randomUUID()
 
     const insertLesson = (lesson: DraftLesson, nodeId: string | null, ord: number): void => {
-      this.run(
+      this.db.run(
         `INSERT INTO lessons (id, course_id, node_id, message_id, code, number, title,
            duration_sec, size_bytes, mime_type, ord, classified_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -118,7 +113,7 @@ export class LibraryStore {
 
     const insertNode = (node: DraftNode, parentId: string | null, ord: number): void => {
       const nodeId = randomUUID()
-      this.run(
+      this.db.run(
         `INSERT INTO nodes (id, course_id, parent_id, kind, number, title, ord)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
         nodeId,
@@ -133,8 +128,8 @@ export class LibraryStore {
       node.children.forEach((child, i) => insertNode(child, nodeId, i))
     }
 
-    this.transaction(() => {
-      this.run(
+    this.db.transaction(() => {
+      this.db.run(
         `INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at)
          VALUES (?, ?, ?, ?, ?, ?)`,
         courseId,
@@ -147,7 +142,7 @@ export class LibraryStore {
       c.modules.forEach((node, i) => insertNode(node, null, i))
       c.unassigned.forEach((lesson, i) => insertLesson(lesson, null, i))
       for (const material of c.materials) {
-        this.run(
+        this.db.run(
           `INSERT INTO materials (id, course_id, message_id, code, file_name, size_bytes)
            VALUES (?, ?, ?, ?, ?, ?)`,
           randomUUID(),
@@ -164,7 +159,7 @@ export class LibraryStore {
 
   // the access hash is not part of a chat's identity
   findCourseByPeer({ kind, id }: PeerRef): string | null {
-    const row = this.get<{ id: string }>(
+    const row = this.db.get<{ id: string }>(
       `SELECT id FROM courses
        WHERE json_extract(peer_json, '$.kind') = ? AND json_extract(peer_json, '$.id') = ?`,
       kind,
@@ -174,7 +169,7 @@ export class LibraryStore {
   }
 
   listCourses(): CourseCard[] {
-    const courses = this.all<{ id: string; title: string; total: number; completed: number }>(
+    const courses = this.db.all<{ id: string; title: string; total: number; completed: number }>(
       `SELECT c.id, c.title, COUNT(l.id) AS total, COALESCE(SUM(p.completed), 0) AS completed
        FROM courses c
        LEFT JOIN lessons l ON l.course_id = c.id
@@ -183,7 +178,7 @@ export class LibraryStore {
        ORDER BY c.imported_at, c.rowid`
     )
     return courses.map(({ id, title, total, completed }) => {
-      const last = this.get<LessonRow>(
+      const last = this.db.get<LessonRow>(
         `${SELECT_LESSONS}
          WHERE l.course_id = ? AND p.last_watched_at IS NOT NULL
          ORDER BY p.last_watched_at DESC LIMIT 1`,
@@ -202,11 +197,11 @@ export class LibraryStore {
 
   getCourseTree(courseId: string): CourseTree {
     const course = this.courseRow(courseId)
-    const nodeRows = this.all<NodeRow>(
+    const nodeRows = this.db.all<NodeRow>(
       'SELECT * FROM nodes WHERE course_id = ? ORDER BY ord',
       courseId
     )
-    const lessonRows = this.all<LessonRow>(
+    const lessonRows = this.db.all<LessonRow>(
       `${SELECT_LESSONS} WHERE l.course_id = ? ORDER BY l.ord`,
       courseId
     )
@@ -270,10 +265,10 @@ export class LibraryStore {
     // the player knows the real duration; Telegram's can be 0 or wrong, and resume reads this one
     const reported = Number.isFinite(durationSec) && durationSec > 0
     const duration = reported ? durationSec : lesson.duration_sec
-    this.run('UPDATE lessons SET duration_sec = ? WHERE id = ?', duration, lessonId)
+    this.db.run('UPDATE lessons SET duration_sec = ? WHERE id = ?', duration, lessonId)
     const next = applyProgress(prevCompleted, positionSec, duration)
     const now = Date.now()
-    this.run(
+    this.db.run(
       `INSERT INTO progress (lesson_id, position_sec, completed, completed_at, last_watched_at)
        VALUES (?, ?, ?, ?, ?)
        ON CONFLICT (lesson_id) DO UPDATE SET
@@ -293,7 +288,7 @@ export class LibraryStore {
   // marking by hand is not watching: last_watched_at stays as it is
   setCompleted(lessonId: string, completed: boolean): void {
     this.lessonRow(lessonId)
-    this.run(
+    this.db.run(
       `INSERT INTO progress (lesson_id, position_sec, completed, completed_at)
        VALUES (?, 0, ?, ?)
        ON CONFLICT (lesson_id) DO UPDATE SET
@@ -306,16 +301,16 @@ export class LibraryStore {
   }
 
   setCourseSpeed(courseId: string, speed: number): void {
-    this.run('UPDATE courses SET speed = ? WHERE id = ?', speed, courseId)
+    this.db.run('UPDATE courses SET speed = ? WHERE id = ?', speed, courseId)
   }
 
   getCacheEntry(lessonId: string): CacheEntry | null {
-    const row = this.get<CacheRow>('SELECT * FROM cache_entries WHERE lesson_id = ?', lessonId)
+    const row = this.db.get<CacheRow>('SELECT * FROM cache_entries WHERE lesson_id = ?', lessonId)
     return row ? toCacheEntry(row) : null
   }
 
   putCacheEntry(e: CacheEntry): void {
-    this.run(
+    this.db.run(
       `INSERT OR REPLACE INTO cache_entries
          (lesson_id, size_bytes, total_blocks, present, bytes_cached, last_access)
        VALUES (?, ?, ?, ?, ?, ?)`,
@@ -329,54 +324,32 @@ export class LibraryStore {
   }
 
   deleteCacheEntry(lessonId: string): void {
-    this.run('DELETE FROM cache_entries WHERE lesson_id = ?', lessonId)
+    this.db.run('DELETE FROM cache_entries WHERE lesson_id = ?', lessonId)
   }
 
   listCacheEntriesByLastAccess(): CacheEntry[] {
-    return this.all<CacheRow>('SELECT * FROM cache_entries ORDER BY last_access').map(toCacheEntry)
+    return this.db
+      .all<CacheRow>('SELECT * FROM cache_entries ORDER BY last_access')
+      .map(toCacheEntry)
   }
 
   getSetting(key: string): string | null {
-    const row = this.get<{ value: string }>('SELECT value FROM settings WHERE key = ?', key)
-    return row?.value ?? null
+    return this.settings.get(key)
   }
 
   setSetting(key: string, value: string): void {
-    this.run('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', key, value)
+    this.settings.set(key, value)
   }
 
   private courseRow(courseId: string): CourseRow {
-    const row = this.get<CourseRow>('SELECT * FROM courses WHERE id = ?', courseId)
+    const row = this.db.get<CourseRow>('SELECT * FROM courses WHERE id = ?', courseId)
     if (!row) throw new Error(`course not found: ${courseId}`)
     return row
   }
 
   private lessonRow(lessonId: string): LessonRow {
-    const row = this.get<LessonRow>(`${SELECT_LESSONS} WHERE l.id = ?`, lessonId)
+    const row = this.db.get<LessonRow>(`${SELECT_LESSONS} WHERE l.id = ?`, lessonId)
     if (!row) throw new Error(`lesson not found: ${lessonId}`)
     return row
-  }
-
-  private transaction(work: () => void): void {
-    this.db.exec('BEGIN')
-    try {
-      work()
-      this.db.exec('COMMIT')
-    } catch (error) {
-      this.db.exec('ROLLBACK')
-      throw error
-    }
-  }
-
-  private run(sql: string, ...params: SQLInputValue[]): void {
-    this.db.prepare(sql).run(...params)
-  }
-
-  private get<T>(sql: string, ...params: SQLInputValue[]): T | undefined {
-    return this.db.prepare(sql).get(...params) as T | undefined
-  }
-
-  private all<T>(sql: string, ...params: SQLInputValue[]): T[] {
-    return this.db.prepare(sql).all(...params) as T[]
   }
 }

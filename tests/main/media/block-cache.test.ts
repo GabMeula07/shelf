@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import type { MediaHandle } from '../../../src/main/modules/telegram'
 
@@ -18,13 +19,15 @@ const media = (): MediaHandle & { fetchBlock: ReturnType<typeof vi.fn> } => ({
 })
 
 let dir: string
+let db: Db
 let store: LibraryStore
 let cache: BlockCache
 let clock: number
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'blocks-'))
-  store = new LibraryStore(':memory:')
+  db = openDatabase(':memory:')
+  store = new LibraryStore(db)
   cache = new BlockCache(dir, store)
   clock = 1000
   vi.spyOn(Date, 'now').mockImplementation(() => ++clock)
@@ -32,7 +35,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
-  store.close()
+  db.close()
   rmSync(dir, { recursive: true, force: true })
 })
 

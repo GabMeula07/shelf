@@ -14,9 +14,11 @@ import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { LibraryStore } from '../../../src/main/db/library-store'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { LessonExports, lessonFileName, lessonResolver } from '../../../src/main/media/lesson-media'
 
 let root: string
+let db: Db
 let store: LibraryStore
 let cache: BlockCache
 let lessonId: string
@@ -24,7 +26,8 @@ const content = Buffer.alloc(BLOCK + 5, 7)
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'lesson-media-'))
-  store = new LibraryStore(join(root, 'library.db'))
+  db = openDatabase(join(root, 'library.db'))
+  store = new LibraryStore(db)
   cache = new BlockCache(join(root, 'cache'), store)
   const courseId = store.saveImportedCourse(
     { kind: 'chat', id: '1', accessHash: null },
@@ -52,7 +55,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  store.close()
+  db.close()
   rmSync(root, { recursive: true, force: true })
 })
 

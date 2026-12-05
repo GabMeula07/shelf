@@ -23,14 +23,13 @@ const KNOWN_TABLE_VIOLATIONS: string[] = [
   'src/main/db/library-store.ts -> lessons',
   'src/main/db/library-store.ts -> materials',
   'src/main/db/library-store.ts -> nodes',
-  'src/main/db/library-store.ts -> progress',
-  'src/main/db/library-store.ts -> settings'
+  'src/main/db/library-store.ts -> progress'
 ]
 
 // Arquivos de migração podem citar qualquer tabela (o caminho antigo e o novo).
 const MIGRATION_FILES = ['src/main/platform/db/migrations.ts', 'src/main/db/migrations.ts']
 
-const OLD_MIGRATIONS = 'src/main/db/migrations.ts'
+const OLD_MIGRATIONS = 'src/main/platform/db/migrations.ts'
 
 export function tableRefs(source: string): string[] {
   const names = [...source.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+([a-z_]+)/gi)].map((m) =>
