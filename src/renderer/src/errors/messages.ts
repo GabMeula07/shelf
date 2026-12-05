@@ -2,9 +2,9 @@
 
 /**
  * O que a tela oferece além da mensagem: repetir o pedido, recomeçar o login,
- * voltar às credenciais ou nada (basta corrigir o campo).
+ * voltar às credenciais, entrar de novo (sessão caída) ou nada.
  */
-export type ErrorAction = 'retry' | 'restart' | 'setup' | 'none'
+export type ErrorAction = 'retry' | 'restart' | 'setup' | 'login' | 'none'
 
 export type ErrorInfo = { message: string; action: ErrorAction }
 
@@ -23,6 +23,11 @@ const GENERIC: ErrorInfo = {
   action: 'retry'
 }
 
+const SESSION_LOST: ErrorInfo = {
+  message: 'Sua sessão do Telegram expirou. Entre de novo; seus cursos continuam neste computador.',
+  action: 'login'
+}
+
 const MESSAGES = new Map<string, ErrorInfo>([
   [
     'NO_SECRET_STORE',
@@ -34,6 +39,23 @@ const MESSAGES = new Map<string, ErrorInfo>([
   ],
   ['TELEGRAM_CONNECT_FAILED', OFFLINE],
   ['TIMEOUT', OFFLINE],
+  ['AUTH_KEY_UNREGISTERED', SESSION_LOST],
+  ['SESSION_REVOKED', SESSION_LOST],
+  ['SESSION_EXPIRED', SESSION_LOST],
+  ['USER_DEACTIVATED', SESSION_LOST],
+  ['AUTH_KEY_DUPLICATED', SESSION_LOST],
+  ['NO_VIDEOS', { message: 'Nenhum vídeo encontrado neste chat', action: 'none' }],
+  [
+    'ALREADY_IMPORTED',
+    {
+      message: 'Este curso já está na biblioteca. A sincronização de aulas novas chega depois.',
+      action: 'none'
+    }
+  ],
+  [
+    'DRAFT_NOT_FOUND',
+    { message: 'A prévia não está mais disponível. Escolha o chat de novo.', action: 'none' }
+  ],
   ['PHONE_CODE_INVALID', { message: 'Código inválido. Confira e digite de novo.', action: 'none' }],
   ['PHONE_CODE_EMPTY', { message: 'Código inválido. Confira e digite de novo.', action: 'none' }],
   ['PHONE_CODE_EXPIRED', EXPIRED],

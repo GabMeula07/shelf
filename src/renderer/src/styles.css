@@ -32,6 +32,25 @@ nav {
   margin-top: 1.5rem;
 }
 
+.chats {
+  list-style: none;
+  padding: 0;
+}
+
+.chats button {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  margin-bottom: 0.25rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+progress {
+  width: 100%;
+}
+
 .error {
   margin-top: 1rem;
 }
