@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
-import { classify } from '../../../src/main/structure/classify'
+import { classify } from '../../../src/main/modules/course-structure'
 import type {
   CacheEntry,
   CourseTree,
