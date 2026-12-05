@@ -124,8 +124,18 @@ export class BlockCache {
     if (data.length !== length) {
       throw new Error(`block ${index}: expected ${length} bytes, got ${data.length}`)
     }
+    try {
+      this.write(lessonId, src.sizeBytes, index, data)
+    } catch {
+      // disk full or unwritable: the block still plays, it just stays uncached
+    }
+    return data
+  }
+
+  private write(lessonId: string, sizeBytes: number, index: number, data: Buffer): void {
+    const length = data.length
     // loaded after the await: other blocks or an eviction may have changed the entry
-    const entry = this.load(lessonId, src.sizeBytes)
+    const entry = this.load(lessonId, sizeBytes)
     // not 'a+': in append mode Linux ignores the write position
     const fd = openSync(this.path(lessonId), constants.O_WRONLY | constants.O_CREAT)
     try {
@@ -136,11 +146,11 @@ export class BlockCache {
     } finally {
       closeSync(fd)
     }
+    // marked only after every byte is on disk
     if (!entry.present[index]) {
       entry.present[index] = 1
       entry.bytesCached += length
     }
     this.store.putCacheEntry(entry)
-    return data
   }
 }

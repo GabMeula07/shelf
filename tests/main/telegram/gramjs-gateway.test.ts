@@ -163,6 +163,56 @@ describe('isAuthorized', () => {
   })
 })
 
+describe('connection', () => {
+  type Internals = { _connectionRetries: number; _sender?: { _retries: number } }
+
+  it('keeps reconnecting without limit once connected', async () => {
+    let client: Internals | undefined
+    vi.spyOn(TelegramClient.prototype, 'connect').mockImplementation(async function (
+      this: TelegramClient
+    ) {
+      client = this as unknown as Internals
+      return true
+    })
+    await gateway()
+    expect(client?._connectionRetries).toBe(Infinity)
+  })
+
+  it('gives up on the first connection after a while and destroys the client', async () => {
+    vi.useFakeTimers()
+    let client: Internals | undefined
+    vi.spyOn(TelegramClient.prototype, 'connect').mockImplementation(function (
+      this: TelegramClient
+    ) {
+      client = this as unknown as Internals
+      client._sender = { _retries: Infinity }
+      return new Promise(() => {})
+    })
+    const destroy = vi.spyOn(TelegramClient.prototype, 'destroy').mockResolvedValue()
+    const created = expect(gateway()).rejects.toThrow('TELEGRAM_CONNECT_FAILED')
+    await vi.advanceTimersByTimeAsync(30_000)
+    await created
+    expect(destroy).toHaveBeenCalled()
+    // o laço de tentativas do GramJS para na próxima volta
+    expect(client?._sender?._retries).toBe(0)
+  })
+
+  it('stops reconnecting when closed', async () => {
+    let client: Internals | undefined
+    vi.spyOn(TelegramClient.prototype, 'connect').mockImplementation(async function (
+      this: TelegramClient
+    ) {
+      client = this as unknown as Internals
+      client._sender = { _retries: Infinity }
+      return true
+    })
+    const destroy = vi.spyOn(TelegramClient.prototype, 'destroy').mockResolvedValue()
+    await (await gateway()).close?.()
+    expect(destroy).toHaveBeenCalled()
+    expect(client?._sender?._retries).toBe(0)
+  })
+})
+
 describe('onFloodWait', () => {
   const flood = (): Error => Object.assign(new Error(), { errorMessage: 'FLOOD', seconds: 90 })
 

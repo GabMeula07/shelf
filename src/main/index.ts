@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow } from 'electron'
+import { app, dialog, shell, BrowserWindow } from 'electron'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -12,6 +12,7 @@ import { LessonExports, lessonResolver } from './media/lesson-media'
 import { MediaServer } from './media/media-server'
 import { isAppUrl, isExternalUrlAllowed } from './navigation'
 import { paths } from './paths'
+import { startOrQuit } from './startup'
 import { TelegramConnection } from './telegram/connection'
 import { createGramjsGateway } from './telegram/gramjs-gateway'
 import { secrets } from './telegram/secrets'
@@ -31,8 +32,13 @@ async function startServices(): Promise<void> {
     store.setSetting('cache.limitBytes', String(CACHE_LIMIT_BYTES))
   }
   const cache = new BlockCache(paths.cacheDir(), store)
-  const connection = new TelegramConnection(secrets, (creds, onSession) =>
-    createGramjsGateway(creds, onSession, { onFloodWait: broadcastFloodWait })
+  const connection = new TelegramConnection(secrets, (creds, onSession, onFloodWait) =>
+    createGramjsGateway(creds, onSession, {
+      onFloodWait: (seconds) => {
+        onFloodWait(seconds)
+        broadcastFloodWait(seconds)
+      }
+    })
   )
   const server = new MediaServer(cache, lessonResolver(store, connection.gateway))
   await server.start()
@@ -112,8 +118,11 @@ if (!app.requestSingleInstanceLock()) {
     })
 
     // o servidor de mídia e o IPC precisam existir antes da janela
-    await startServices()
-    createWindow()
+    await startOrQuit(startServices, {
+      openWindow: createWindow,
+      showError: (title, message) => dialog.showErrorBox(title, message),
+      quit: () => app.quit()
+    })
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow()

@@ -97,10 +97,20 @@ describe('BlockCache.getBlock', () => {
     expect(src.fetchBlock).not.toHaveBeenCalled()
   })
 
-  it('does not mark a block that could not be written', async () => {
+  it('serves a block that could not be written (disk full) without marking it', async () => {
     mkdirSync(file('a')) // a directory where the cache file should go
-    await expect(cache.getBlock('a', media(), 0)).rejects.toThrow('EISDIR')
+    const src = media()
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
     expect(store.getCacheEntry('a')).toBeNull()
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
+    expect(src.fetchBlock).toHaveBeenCalledTimes(2)
+  })
+
+  it('serves a downloaded block when the index cannot be saved', async () => {
+    vi.spyOn(store, 'putCacheEntry').mockImplementation(() => {
+      throw new Error('SQLITE_FULL')
+    })
+    expect((await cache.getBlock('a', media(), 1)).equals(block(1))).toBe(true)
   })
 
   it('reuses blocks after reopening', async () => {

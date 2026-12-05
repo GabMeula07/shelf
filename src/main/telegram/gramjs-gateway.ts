@@ -71,8 +71,52 @@ const LOGGED_OUT_ERRORS = [
   'AUTH_KEY_DUPLICATED'
 ]
 
+const CONNECT_TIMEOUT_MS = 30_000
+
+type RetryingSender = { _retries: number }
+
 /**
- * Conecta antes de devolver o gateway: sem rede, rejeita com `TELEGRAM_CONNECT_FAILED`.
+ * Com tentativas sem limite, o laço de conexão do GramJS não olha se o cliente foi
+ * destruído: continuaria tentando (e reconectaria um cliente morto quando a rede voltasse).
+ * Zerar as tentativas restantes faz o laço parar na próxima volta.
+ */
+async function shutdown(client: TelegramClient): Promise<void> {
+  const internals = client as unknown as {
+    _sender?: RetryingSender
+    _exportedSenderPromises?: Map<number, Promise<RetryingSender | undefined>>
+  }
+  if (internals._sender) internals._sender._retries = 0
+  for (const sender of internals._exportedSenderPromises?.values() ?? []) {
+    sender
+      .then((s) => {
+        if (s) s._retries = 0
+      })
+      .catch(() => {})
+  }
+  await client.destroy().catch(() => {})
+}
+
+/** Só a primeira conexão tem prazo; uma que termine depois dele é encerrada. */
+async function connectWithin(client: TelegramClient, ms: number): Promise<boolean> {
+  const connecting = client.connect()
+  let timer: NodeJS.Timeout | undefined
+  const result = await Promise.race([
+    connecting,
+    new Promise<'late'>((resolve) => {
+      timer = setTimeout(resolve, ms, 'late')
+    })
+  ]).catch(() => false as const)
+  clearTimeout(timer)
+  if (result === 'late') {
+    connecting.then(() => shutdown(client)).catch(() => {})
+    return false
+  }
+  return result
+}
+
+/**
+ * Conecta antes de devolver o gateway: sem rede (ou sem resposta em 30 s), rejeita com
+ * `TELEGRAM_CONNECT_FAILED`.
  * `onFloodWait` avisa as esperas que o GramJS não cumpre sozinho (acima de 60 s).
  */
 export async function createGramjsGateway(
@@ -85,10 +129,12 @@ export async function createGramjsGateway(
   const session = new StringSession(creds.session)
   // Esperas curtas (até floodSleepThreshold, 60 s) o próprio GramJS cumpre;
   // as maiores chegam como erro e são tratadas por retry.ts.
-  const client = new TelegramClient(session, apiId, apiHash, { connectionRetries: 5 })
+  // Tentativas sem limite: com limite, depois de uma queda longa (ou do notebook dormir)
+  // o GramJS desiste de reconectar e todo pedido fica pendurado para sempre.
+  const client = new TelegramClient(session, apiId, apiHash, { connectionRetries: Infinity })
   client.setLogLevel(LogLevel.ERROR)
-  if (!(await client.connect())) {
-    await client.destroy()
+  if (!(await connectWithin(client, CONNECT_TIMEOUT_MS))) {
+    await shutdown(client)
     throw new Error('TELEGRAM_CONNECT_FAILED')
   }
 
@@ -188,7 +234,7 @@ export async function createGramjsGateway(
       await client.invoke(new Api.auth.LogOut())
     },
 
-    close: () => client.destroy(),
+    close: () => shutdown(client),
 
     async openMedia(peer, messageId): Promise<MediaHandle> {
       let doc = await withFloodWait(() => fetchDocument(peer, messageId), undefined, onFloodWait)
