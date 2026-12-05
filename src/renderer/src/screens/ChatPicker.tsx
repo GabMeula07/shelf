@@ -6,6 +6,7 @@ import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { FloodNotice } from '../FloodNotice'
 import { startImport, type ImportJob } from '../import-job'
 import { filterByTitle } from '../search'
+import { watchStall, type StallWatch } from '../stall-watch'
 import { ImportPreview } from './ImportPreview'
 
 type Props = {
@@ -27,6 +28,8 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   const [step, setStep] = useState<Step>({ name: 'list' })
   const [wait, setWait] = useState<number | null>(null)
   const job = useRef<ImportJob | null>(null)
+  const [stalled, setStalled] = useState(false)
+  const stall = useRef<StallWatch | null>(null)
 
   useEffect(() => {
     let current = true
@@ -50,12 +53,14 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   useEffect(() => {
     const offProgress = window.api.import.onProgress((fetched) => {
       setWait(null)
+      stall.current?.progress()
       setStep((now) => (now.name === 'analyzing' ? { ...now, fetched } : now))
     })
     const offFloodWait = window.api.import.onFloodWait(setWait)
     return () => {
       offProgress()
       offFloodWait()
+      stall.current?.stop()
       // saída por qualquer caminho: o rascunho (ou o que ainda vier) é descartado
       job.current?.cancel()
     }
@@ -65,13 +70,17 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   function analyze(chat: ChatSummary): void {
     job.current?.cancel()
     setWait(null)
+    stall.current?.stop()
+    stall.current = watchStall(setStalled)
     setStep({ name: 'analyzing', chat, fetched: 0, error: null })
     job.current = startImport(window.api.import, chat, {
       done: (summary) => {
+        stall.current?.stop()
         setWait(null)
         setStep({ name: 'preview', summary })
       },
       failed: (failure) => {
+        stall.current?.stop()
         setWait(null)
         const error = describeError(errorCode(failure))
         setStep((now) => (now.name === 'analyzing' ? { ...now, error } : now))
@@ -82,6 +91,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   function toList(): void {
     job.current?.cancel()
     job.current = null
+    stall.current?.stop()
     setWait(null)
     setStep({ name: 'list' })
   }
@@ -129,7 +139,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
             {/* o total de mensagens não é conhecido: barra indeterminada */}
             <progress aria-label="Lendo o histórico" />
             <p>{fetched} mensagens lidas</p>
-            <FloodNotice seconds={wait} />
+            <FloodNotice seconds={wait} stalled={stalled} />
             <nav>
               <button type="button" onClick={toList}>
                 Cancelar
