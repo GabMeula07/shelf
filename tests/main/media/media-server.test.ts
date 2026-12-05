@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { MediaServer } from '../../../src/main/media/media-server'
-import type { MediaHandle } from '../../../src/main/telegram/gateway'
+import type { MediaHandle } from '../../../src/main/modules/telegram'
 
 const SIZE = 2.5 * BLOCK
 const source = Buffer.alloc(SIZE)

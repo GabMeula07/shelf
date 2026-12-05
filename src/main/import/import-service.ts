@@ -8,7 +8,7 @@ import type {
 } from '../../shared/types'
 import type { LibraryStore } from '../db/library-store'
 import { classify } from '../modules/course-structure'
-import type { ChatSummary, TelegramGateway } from '../telegram/gateway'
+import type { ChatSummary, TelegramGateway } from '../modules/telegram'
 
 export type { ImportSummary }
 

@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync, statSync } fro
 import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { LibraryStore } from '../db/library-store'
-import type { MediaHandle, TelegramGateway } from '../telegram/gateway'
+import type { MediaHandle, TelegramGateway } from '../modules/telegram'
 import { BLOCK, type BlockCache } from './block-cache'
 
 const MAX_NAME_BYTES = 200

@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { LibraryStore } from '../../../src/main/db/library-store'
 import { ImportService } from '../../../src/main/import/import-service'
-import type { ChatSummary, TelegramGateway } from '../../../src/main/telegram/gateway'
+import type { ChatSummary, TelegramGateway } from '../../../src/main/modules/telegram'
 import type { NodeView, RawMessage } from '../../../src/shared/types'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../fixtures/messages'
 

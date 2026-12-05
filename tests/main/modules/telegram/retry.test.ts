@@ -4,7 +4,7 @@ import {
   resumeOnFloodWait,
   withFileRefRetry,
   withFloodWait
-} from '../../../src/main/telegram/retry'
+} from '../../../../src/main/modules/telegram/retry'
 
 const flood = (seconds: number): unknown => ({ errorMessage: 'FLOOD_WAIT', seconds })
 const noSleep = (): Promise<void> => Promise.resolve()
