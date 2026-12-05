@@ -84,6 +84,10 @@ export class LibraryStore {
     migrate(this.db)
   }
 
+  close(): void {
+    this.db.close()
+  }
+
   saveImportedCourse(
     peer: PeerRef,
     title: string,
@@ -250,6 +254,11 @@ export class LibraryStore {
 
   saveProgress(lessonId: string, positionSec: number, durationSec: number): { completed: boolean } {
     const prevCompleted = this.lessonRow(lessonId).completed === 1
+    if (!Number.isFinite(positionSec)) return { completed: prevCompleted }
+    // the player knows the real duration; Telegram's can be 0 or wrong, and resume reads this one
+    if (Number.isFinite(durationSec) && durationSec > 0) {
+      this.run('UPDATE lessons SET duration_sec = ? WHERE id = ?', durationSec, lessonId)
+    }
     const next = applyProgress(prevCompleted, positionSec, durationSec)
     const now = Date.now()
     this.run(
