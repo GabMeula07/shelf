@@ -1,0 +1,201 @@
+import { existsSync, mkdirSync, mkdtempSync, rmSync, truncateSync, unlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { LibraryStore } from '../../../src/main/db/library-store'
+import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
+import type { MediaHandle } from '../../../src/main/telegram/gateway'
+
+const SIZE = 2.5 * BLOCK
+const source = Buffer.alloc(SIZE)
+for (let i = 0; i < SIZE; i++) source[i] = i % 251
+const block = (i: number): Buffer => source.subarray(i * BLOCK, (i + 1) * BLOCK)
+
+const media = (): MediaHandle & { fetchBlock: ReturnType<typeof vi.fn> } => ({
+  sizeBytes: SIZE,
+  mimeType: 'video/mp4',
+  fetchBlock: vi.fn(async (i: number) => Buffer.from(block(i)))
+})
+
+let dir: string
+let store: LibraryStore
+let cache: BlockCache
+let clock: number
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'blocks-'))
+  store = new LibraryStore(':memory:')
+  cache = new BlockCache(dir, store)
+  clock = 1000
+  vi.spyOn(Date, 'now').mockImplementation(() => ++clock)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  store.close()
+  rmSync(dir, { recursive: true, force: true })
+})
+
+const file = (id: string): string => join(dir, `${id}.bin`)
+const present = (id: string): number[] => [...(store.getCacheEntry(id)?.present ?? [])]
+
+describe('BlockCache.getBlock', () => {
+  it('downloads once and serves the same bytes from disk', async () => {
+    const src = media()
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
+    expect(src.fetchBlock).toHaveBeenCalledTimes(1)
+  })
+
+  it('shares one download between concurrent requests', async () => {
+    const src = media()
+    const got = await Promise.all([1, 1, 1].map((i) => cache.getBlock('a', src, i)))
+    expect(src.fetchBlock).toHaveBeenCalledTimes(1)
+    expect(got.every((b) => b.equals(block(1)))).toBe(true)
+  })
+
+  it('keeps the last block short and tracks cached bytes', async () => {
+    const src = media()
+    expect((await cache.getBlock('a', src, 2)).length).toBe(524288)
+    expect((await cache.getBlock('a', src, 2)).length).toBe(524288)
+    expect(store.getCacheEntry('a')).toMatchObject({ totalBlocks: 3, bytesCached: 524288 })
+    expect(present('a')).toEqual([0, 0, 1])
+  })
+
+  it('keeps every block when different ones download concurrently', async () => {
+    const src = media()
+    await Promise.all([2, 0, 1].map((i) => cache.getBlock('a', src, i)))
+    expect(present('a')).toEqual([1, 1, 1])
+    expect(store.getCacheEntry('a')?.bytesCached).toBe(SIZE)
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
+    expect(src.fetchBlock).toHaveBeenCalledTimes(3)
+  })
+
+  it('does not mark a failed download and retries it next time', async () => {
+    const src = media()
+    src.fetchBlock.mockRejectedValueOnce(new Error('offline'))
+    const results = await Promise.allSettled([
+      cache.getBlock('a', src, 0),
+      cache.getBlock('a', src, 0)
+    ])
+    expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected'])
+    expect(store.getCacheEntry('a')).toBeNull()
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
+    expect(src.fetchBlock).toHaveBeenCalledTimes(2)
+  })
+
+  it('rejects a short download without caching it', async () => {
+    const src = media()
+    src.fetchBlock.mockResolvedValueOnce(Buffer.alloc(10))
+    await expect(cache.getBlock('a', src, 0)).rejects.toThrow('block 0')
+    expect(store.getCacheEntry('a')).toBeNull()
+  })
+
+  it('rejects an index outside the media', async () => {
+    const src = media()
+    await expect(cache.getBlock('a', src, 3)).rejects.toThrow(RangeError)
+    expect(src.fetchBlock).not.toHaveBeenCalled()
+  })
+
+  it('does not mark a block that could not be written', async () => {
+    mkdirSync(file('a')) // a directory where the cache file should go
+    await expect(cache.getBlock('a', media(), 0)).rejects.toThrow('EISDIR')
+    expect(store.getCacheEntry('a')).toBeNull()
+  })
+
+  it('reuses blocks after reopening', async () => {
+    await cache.getBlock('a', media(), 1)
+    const src = media()
+    const got = await new BlockCache(dir, store).getBlock('a', src, 1)
+    expect(got.equals(block(1))).toBe(true)
+    expect(src.fetchBlock).not.toHaveBeenCalled()
+  })
+
+  it('refetches when the file is gone, trusting no other block', async () => {
+    const src = media()
+    await cache.getBlock('a', src, 0)
+    await cache.getBlock('a', src, 1)
+    unlinkSync(file('a'))
+    // writing block 2 recreates the file with zeros where 0 and 1 were
+    await cache.getBlock('a', src, 2)
+    expect(present('a')).toEqual([0, 0, 1])
+    expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
+    expect(src.fetchBlock).toHaveBeenCalledTimes(4)
+  })
+
+  it('refetches a truncated block and keeps the intact one', async () => {
+    const src = media()
+    await cache.getBlock('a', src, 0)
+    await cache.getBlock('a', src, 1)
+    truncateSync(file('a'), BLOCK + 100)
+    expect((await cache.getBlock('a', src, 1)).equals(block(1))).toBe(true)
+    await cache.getBlock('a', src, 0)
+    expect(src.fetchBlock).toHaveBeenCalledTimes(3)
+  })
+})
+
+describe('BlockCache.prefetch', () => {
+  it('downloads the following blocks, stopping at the end', async () => {
+    const src = media()
+    cache.prefetch('a', src, 1, 4)
+    await vi.waitFor(() => expect(present('a')).toEqual([0, 1, 1]))
+    expect(src.fetchBlock).toHaveBeenCalledTimes(2)
+  })
+
+  it('swallows download errors', async () => {
+    const src = media()
+    src.fetchBlock.mockRejectedValue(new Error('offline'))
+    // an unhandled rejection would fail the vitest run
+    cache.prefetch('a', src, 0, 2)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(store.getCacheEntry('a')).toBeNull()
+  })
+})
+
+describe('BlockCache.enforceLimit', () => {
+  const fill = async (): Promise<void> => {
+    for (const id of ['a', 'b']) {
+      await cache.getBlock(id, media(), 0)
+      await cache.getBlock(id, media(), 1)
+    }
+  }
+  const kept = (): string[] => store.listCacheEntriesByLastAccess().map((e) => e.lessonId)
+
+  it('removes the least recently used lesson', async () => {
+    store.setSetting('cache.limitBytes', String(2 * BLOCK))
+    await fill()
+    cache.enforceLimit()
+    expect(kept()).toEqual(['b'])
+    expect(existsSync(file('a'))).toBe(false)
+    expect(existsSync(file('b'))).toBe(true)
+  })
+
+  it('never removes the active lesson', async () => {
+    store.setSetting('cache.limitBytes', String(2 * BLOCK))
+    await fill()
+    cache.setActive('a')
+    cache.enforceLimit()
+    expect(kept()).toEqual(['a'])
+    expect(existsSync(file('b'))).toBe(false)
+  })
+
+  it('defaults to 5 GiB', async () => {
+    await fill()
+    cache.enforceLimit()
+    expect(kept()).toEqual(['a', 'b'])
+    const entry = store.getCacheEntry('a')!
+    store.putCacheEntry({ ...entry, bytesCached: 5368709120 - 2 * BLOCK + 1 })
+    cache.enforceLimit()
+    expect(kept()).toEqual(['b'])
+  })
+
+  it('stays consistent when a lesson is evicted during a download', async () => {
+    store.setSetting('cache.limitBytes', '0')
+    await cache.getBlock('a', media(), 0)
+    const pending = cache.getBlock('a', media(), 1)
+    cache.enforceLimit()
+    expect((await pending).equals(block(1))).toBe(true)
+    expect(present('a')).toEqual([0, 1, 0])
+    expect(store.getCacheEntry('a')?.bytesCached).toBe(BLOCK)
+  })
+})
