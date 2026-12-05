@@ -19,17 +19,25 @@ const TABLE_OWNERS: Record<string, Unit> = {
 // Catraca: só se removem entradas daqui, nunca se adicionam.
 const KNOWN_TABLE_VIOLATIONS: string[] = []
 
-// Arquivos de migração podem citar qualquer tabela (o caminho antigo e o novo).
-const MIGRATION_FILES = ['src/main/platform/db/migrations.ts']
-
-const OLD_MIGRATIONS = 'src/main/platform/db/migrations.ts'
+// O arquivo de migrações pode citar qualquer tabela.
+const MIGRATIONS_FILE = 'src/main/platform/db/migrations.ts'
 
 export function tableRefs(source: string): string[] {
-  const names = [...source.matchAll(/\b(?:FROM|JOIN|INTO|UPDATE)\s+([a-z_]+)/gi)].map((m) =>
-    m[1].toLowerCase()
-  )
+  const names = [
+    ...source.matchAll(
+      /\b(?:(?:FROM|JOIN|INTO|UPDATE)|(?:ALTER|DROP)\s+TABLE|CREATE\s+(?:UNIQUE\s+)?INDEX\s+\w+\s+ON)\s+([a-z_]+)/gi
+    )
+  ].map((m) => m[1].toLowerCase())
   return [...new Set(names)]
 }
+
+// T4: SQL com nome de tabela dinâmico, entre aspas, entre colchetes ou
+// qualificado por schema escapa da leitura de tableRefs.
+export const hasOpaqueTableRef = (source: string): boolean =>
+  /\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:\$\{|["`'[]|[a-z_]\w*\.)/i.test(
+    // `import x from 'y'` e `export * from 'y'` não são SQL.
+    source.replace(/^\s*(?:import|export)\b[^;]*?\bfrom\s+['"][^'"]*['"]/gm, '')
+  )
 
 export type TableRef = { file: string; table: string }
 
@@ -39,7 +47,7 @@ const isOwned = (table: string): boolean => Object.hasOwn(TABLE_OWNERS, table)
 export const isT1 = (r: TableRef): boolean =>
   r.file.startsWith('src/main/') &&
   r.file.endsWith('.ts') &&
-  !MIGRATION_FILES.includes(r.file) &&
+  r.file !== MIGRATIONS_FILE &&
   isOwned(r.table) &&
   unitOf(r.file) !== TABLE_OWNERS[r.table]
 
@@ -99,8 +107,20 @@ describe('posse das tabelas do SQLite', () => {
     ).toEqual([])
   })
 
+  it('T4: nenhum SQL em src/main usa nome de tabela opaco', () => {
+    const offenders = listSourceFiles(ROOT)
+      .map((abs) => ({ abs, file: relative(ROOT, abs).split('\\').join('/') }))
+      .filter(
+        ({ file }) =>
+          file.startsWith('src/main/') && file.endsWith('.ts') && file !== MIGRATIONS_FILE
+      )
+      .filter(({ abs }) => hasOpaqueTableRef(readFileSync(abs, 'utf8')))
+      .map(({ file }) => file)
+    expect(offenders).toEqual([])
+  })
+
   it('T3: toda tabela criada em MIGRATIONS tem dono em TABLE_OWNERS', () => {
-    const source = readFileSync(resolve(ROOT, OLD_MIGRATIONS), 'utf8')
+    const source = readFileSync(resolve(ROOT, MIGRATIONS_FILE), 'utf8')
     expect(unownedTables(source, TABLE_OWNERS)).toEqual([])
   })
 
@@ -120,6 +140,25 @@ describe('posse das tabelas do SQLite', () => {
       expect(staleTableViolations(r, ['src/main/import/y.ts -> courses'])).toEqual([
         'src/main/import/y.ts -> courses'
       ])
+    })
+
+    it('tableRefs: ALTER, DROP e CREATE INDEX', () => {
+      expect(tableRefs('ALTER TABLE courses ADD COLUMN x')).toEqual(['courses'])
+      expect(tableRefs('DROP TABLE progress')).toEqual(['progress'])
+      expect(tableRefs('CREATE INDEX idx_a ON lessons (x)')).toEqual(['lessons'])
+      expect(tableRefs('CREATE UNIQUE INDEX idx_b ON nodes (x)')).toEqual(['nodes'])
+    })
+
+    it('T4', () => {
+      expect(hasOpaqueTableRef('SELECT * FROM ${table}')).toBe(true)
+      expect(hasOpaqueTableRef('SELECT * FROM "courses"')).toBe(true)
+      expect(hasOpaqueTableRef('SELECT * FROM `courses`')).toBe(true)
+      expect(hasOpaqueTableRef("SELECT * FROM 'courses'")).toBe(true)
+      expect(hasOpaqueTableRef('SELECT * FROM [courses]')).toBe(true)
+      expect(hasOpaqueTableRef('SELECT * FROM main.courses')).toBe(true)
+      expect(hasOpaqueTableRef('UPDATE ${t} SET x = 1')).toBe(true)
+      expect(hasOpaqueTableRef('SELECT * FROM courses c JOIN lessons l')).toBe(false)
+      expect(hasOpaqueTableRef("import { a } from './x'\nexport * from '../y'")).toBe(false)
     })
 
     it('T3', () => {
