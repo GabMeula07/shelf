@@ -59,3 +59,26 @@ describe('normalizePhone', () => {
     expect(normalizePhone('+')).toBeNull()
   })
 })
+
+describe('import errors', () => {
+  it('translates each code', () => {
+    expect(describeError('NO_VIDEOS').message).toBe('Nenhum vídeo encontrado neste chat')
+    expect(describeError('ALREADY_IMPORTED').message).toMatch(/já está na biblioteca.*depois/)
+    expect(describeError('DRAFT_NOT_FOUND').message).toMatch(/prévia/)
+    for (const code of ['NO_VIDEOS', 'ALREADY_IMPORTED', 'DRAFT_NOT_FOUND']) {
+      expect(describeError(code).action).toBe('none')
+    }
+  })
+
+  it('sends an expired session to the login', () => {
+    for (const code of [
+      'AUTH_KEY_UNREGISTERED',
+      'SESSION_REVOKED',
+      'SESSION_EXPIRED',
+      'USER_DEACTIVATED',
+      'AUTH_KEY_DUPLICATED'
+    ]) {
+      expect(describeError(code).action).toBe('login')
+    }
+  })
+})

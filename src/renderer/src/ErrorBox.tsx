@@ -1,18 +1,33 @@
 import type { Request } from './useRequest'
 
 type Props = {
-  request: Request
+  request: Pick<Request, 'error' | 'busy'>
   /** Formulário que "tentar de novo" reenvia, com os valores atuais. */
-  formId: string
+  formId?: string
+  /** "Tentar de novo" fora de um formulário. */
+  onRetry?: () => void
+  onLogin?: () => void
   onRestart?: () => void
   onSetup?: () => void
 }
 
-export function ErrorBox({ request, formId, onRestart, onSetup }: Props): React.JSX.Element | null {
+export function ErrorBox(props: Props): React.JSX.Element | null {
+  const { request, formId, onRetry, onLogin, onRestart, onSetup } = props
   const { error, busy } = request
   if (!error) return null
   const button = {
-    retry: { label: 'Tentar de novo', type: 'submit' as const, form: formId, onClick: undefined },
+    retry: {
+      label: 'Tentar de novo',
+      type: onRetry ? ('button' as const) : ('submit' as const),
+      form: formId,
+      onClick: onRetry
+    },
+    login: onLogin && {
+      label: 'Entrar de novo',
+      type: 'button' as const,
+      form: undefined,
+      onClick: onLogin
+    },
     restart: onRestart && {
       label: 'Recomeçar',
       type: 'button' as const,

@@ -1,0 +1,193 @@
+import { useEffect, useRef, useState } from 'react'
+import type { ChatSummary } from '../../../shared/api'
+import type { ImportSummary } from '../../../shared/types'
+import { ErrorBox } from '../ErrorBox'
+import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
+import { FloodNotice } from '../FloodNotice'
+import { startImport, type ImportJob } from '../import-job'
+import { filterByTitle } from '../search'
+import { ImportPreview } from './ImportPreview'
+
+type Props = {
+  onBack: () => void
+  onImported: (courseId: string) => void
+  onSessionExpired: () => void
+}
+
+type Step =
+  | { name: 'list' }
+  | { name: 'analyzing'; chat: ChatSummary; fetched: number; error: ErrorInfo | null }
+  | { name: 'preview'; summary: ImportSummary }
+
+export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): React.JSX.Element {
+  const [chats, setChats] = useState<ChatSummary[] | null>(null)
+  const [listError, setListError] = useState<ErrorInfo | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [query, setQuery] = useState('')
+  const [step, setStep] = useState<Step>({ name: 'list' })
+  const [wait, setWait] = useState<number | null>(null)
+  const job = useRef<ImportJob | null>(null)
+
+  useEffect(() => {
+    let current = true
+    window.api.chats.list().then(
+      (list) => {
+        if (!current) return
+        setChats(list)
+        setWait(null)
+      },
+      (error) => {
+        if (!current) return
+        setListError(describeError(errorCode(error)))
+        setWait(null)
+      }
+    )
+    return () => {
+      current = false
+    }
+  }, [attempt])
+
+  useEffect(() => {
+    const offProgress = window.api.import.onProgress((fetched) => {
+      setWait(null)
+      setStep((now) => (now.name === 'analyzing' ? { ...now, fetched } : now))
+    })
+    const offFloodWait = window.api.import.onFloodWait(setWait)
+    return () => {
+      offProgress()
+      offFloodWait()
+      // saída por qualquer caminho: o rascunho (ou o que ainda vier) é descartado
+      job.current?.cancel()
+    }
+  }, [])
+
+  // Começa no clique, não num efeito: o StrictMode analisaria o chat duas vezes.
+  function analyze(chat: ChatSummary): void {
+    job.current?.cancel()
+    setWait(null)
+    setStep({ name: 'analyzing', chat, fetched: 0, error: null })
+    job.current = startImport(window.api.import, chat, {
+      done: (summary) => {
+        setWait(null)
+        setStep({ name: 'preview', summary })
+      },
+      failed: (failure) => {
+        setWait(null)
+        const error = describeError(errorCode(failure))
+        setStep((now) => (now.name === 'analyzing' ? { ...now, error } : now))
+      }
+    })
+  }
+
+  function toList(): void {
+    job.current?.cancel()
+    job.current = null
+    setWait(null)
+    setStep({ name: 'list' })
+  }
+
+  function reload(): void {
+    setListError(null)
+    setAttempt((n) => n + 1)
+  }
+
+  if (step.name === 'preview') {
+    return (
+      <ImportPreview
+        summary={step.summary}
+        notice={<FloodNotice seconds={wait} />}
+        onSaved={(courseId) => {
+          job.current?.release()
+          onImported(courseId)
+        }}
+        onCancel={toList}
+        onSessionExpired={onSessionExpired}
+      />
+    )
+  }
+
+  if (step.name === 'analyzing') {
+    const { chat, fetched, error } = step
+    return (
+      <main>
+        <h1>{chat.title}</h1>
+        {error ? (
+          <>
+            <ErrorBox
+              request={{ error, busy: false }}
+              onRetry={() => analyze(chat)}
+              onLogin={onSessionExpired}
+            />
+            <nav>
+              <button type="button" onClick={toList}>
+                Voltar à lista
+              </button>
+            </nav>
+          </>
+        ) : (
+          <>
+            {/* o total de mensagens não é conhecido: barra indeterminada */}
+            <progress aria-label="Lendo o histórico" />
+            <p>{fetched} mensagens lidas</p>
+            <FloodNotice seconds={wait} />
+            <nav>
+              <button type="button" onClick={toList}>
+                Cancelar
+              </button>
+            </nav>
+          </>
+        )}
+      </main>
+    )
+  }
+
+  const found = chats && filterByTitle(chats, query)
+
+  return (
+    <main>
+      <h1>Importar curso</h1>
+      <nav>
+        <button type="button" onClick={onBack}>
+          Voltar à biblioteca
+        </button>
+      </nav>
+      {listError ? (
+        <ErrorBox
+          request={{ error: listError, busy: false }}
+          onRetry={reload}
+          onLogin={onSessionExpired}
+        />
+      ) : !found ? (
+        <>
+          <p>Carregando conversas…</p>
+          <FloodNotice seconds={wait} />
+        </>
+      ) : (
+        <>
+          <label>
+            Buscar por nome
+            <input
+              type="search"
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          {found.length === 0 && (
+            <p>{query.trim() ? 'Nenhum chat com esse nome.' : 'Nenhum canal ou grupo.'}</p>
+          )}
+          <ul className="chats">
+            {found.map((chat) => (
+              <li key={`${chat.peer.kind}:${chat.peer.id}`}>
+                <button type="button" onClick={() => analyze(chat)}>
+                  <span>{chat.title}</span>
+                  <small>{chat.kind === 'channel' ? 'canal' : 'grupo'}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </main>
+  )
+}
