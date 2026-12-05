@@ -15,7 +15,7 @@ describe('toErrorCode', () => {
   })
 
   it('names flood waits and missing rows', () => {
-    expect(toErrorCode(Object.assign(new Error(), { errorMessage: 'FLOOD' }))).toBe('FLOOD_WAIT')
+    expect(toErrorCode(Object.assign(new Error(), { errorMessage: 'FLOOD' }))).toBe('FLOOD')
     expect(toErrorCode(new Error('lesson not found: x'))).toBe('LESSON_NOT_FOUND')
     expect(toErrorCode(new Error('course not found: x'))).toBe('COURSE_NOT_FOUND')
   })

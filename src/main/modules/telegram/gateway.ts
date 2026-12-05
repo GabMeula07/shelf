@@ -1,6 +1,6 @@
-import type { PeerRef, RawMessage } from '../../../shared/types'
+import type { ChatSummary, PeerRef, RawMessage } from '../../../shared/types'
 
-export type ChatSummary = { peer: PeerRef; title: string; kind: 'channel' | 'group' }
+export type { ChatSummary }
 
 export type MediaHandle = {
   sizeBytes: number
