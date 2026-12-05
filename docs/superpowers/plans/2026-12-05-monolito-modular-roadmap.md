@@ -83,3 +83,4 @@ Fases 2 e 5 são independentes entre si. Todas as outras dependem da anterior.
   - um especificador com `$`.
 - Fase 3: aguardar `server.stop()` antes de `db.close()` no `will-quit`.
 - Fase 3: `Learning.listCourses` consulta o progresso uma vez por curso; pode ser uma consulta só.
+- Fase 3: em `tables.test.ts`, a regra T4 remove imports com `[^;]*?`, e isso atravessa linhas. Num código sem ponto e vírgula, SQL em minúsculas depois de uma linha `export` pode escapar. A remoção precisa se limitar a uma linha, ou exigir `}` antes de `from`, e ganhar um teste sintético.
