@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyProgress, resumeAt } from '../../src/main/progress'
+import { applyProgress, resumeAt } from '../../../../src/main/modules/learning'
 
 describe('applyProgress', () => {
   it('completes at 90% of the duration', () => {
