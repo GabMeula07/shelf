@@ -184,6 +184,8 @@ export async function createGramjsGateway(
       }
     },
 
+    close: () => client.destroy(),
+
     async openMedia(peer, messageId): Promise<MediaHandle> {
       let doc = await withFloodWait(() => fetchDocument(peer, messageId), undefined, onFloodWait)
       const sizeBytes = doc.size.toJSNumber()
