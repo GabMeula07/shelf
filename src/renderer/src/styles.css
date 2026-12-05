@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 28rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+form,
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+form {
+  gap: 1rem;
+}
+
+input,
+button {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+}
+
+nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+
+.error {
+  margin-top: 1rem;
+}
+
+.error p {
+  color: light-dark(#b00020, #ff8a95);
+}
