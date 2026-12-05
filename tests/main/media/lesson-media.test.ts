@@ -1,10 +1,20 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { LibraryStore } from '../../../src/main/db/library-store'
-import { exportLesson, lessonFileName, lessonResolver } from '../../../src/main/media/lesson-media'
+import { LessonExports, lessonFileName, lessonResolver } from '../../../src/main/media/lesson-media'
 
 let root: string
 let store: LibraryStore
@@ -94,19 +104,39 @@ describe('lessonResolver', () => {
   })
 })
 
-describe('exportLesson', () => {
+describe('LessonExports', () => {
   const handle = { sizeBytes: content.length, mimeType: 'video/mp4', fetchBlock }
+  const exportDirs = (): string[] =>
+    readdirSync(root).filter((name) => name.startsWith('cursos-telegram-export-'))
+  const run = (exports: LessonExports, src = handle, id = lessonId): Promise<string> =>
+    exports.export(cache, id, src, '../../a/b')
 
-  it('writes every block into a private folder and then enforces the limit', async () => {
+  it('creates one private folder per run, only when needed', async () => {
+    const exports = new LessonExports(root)
+    expect(exportDirs()).toEqual([])
     const enforce = vi.spyOn(cache, 'enforceLimit')
-    const path = await exportLesson(cache, lessonId, handle, '../../a/b', root)
-    expect(dirname(dirname(path))).toBe(root)
-    expect(basename(path)).toBe('_.._a_b.mp4')
-    expect(readFileSync(path).equals(content)).toBe(true)
+    const first = await run(exports)
+    const second = await run(exports, handle, 'other')
+    expect(exportDirs()).toHaveLength(1)
+    expect(dirname(dirname(first))).toBe(join(root, exportDirs()[0]))
+    expect(statSync(join(root, exportDirs()[0])).mode & 0o777).toBe(0o700)
+    expect(second).not.toBe(first)
+    expect(basename(first)).toBe('_.._a_b.mp4')
+    expect(readFileSync(first).equals(content)).toBe(true)
     expect(enforce).toHaveBeenCalled()
   })
 
-  it('leaves no partial file behind', async () => {
+  it('reuses a complete export, also for simultaneous requests', async () => {
+    const exports = new LessonExports(root)
+    const getBlock = vi.spyOn(cache, 'getBlock')
+    const [a, b] = await Promise.all([run(exports), run(exports)])
+    expect(await run(exports)).toBe(a)
+    expect(b).toBe(a)
+    expect(getBlock).toHaveBeenCalledTimes(2)
+  })
+
+  it('never leaves or reuses a partial file', async () => {
+    const exports = new LessonExports(root)
     const failing = {
       ...handle,
       fetchBlock: async (index: number) => {
@@ -114,7 +144,63 @@ describe('exportLesson', () => {
         return fetchBlock(index)
       }
     }
-    await expect(exportLesson(cache, lessonId, failing, 'a', root)).rejects.toThrow('boom')
-    expect(readdirSync(root).filter((name) => name.startsWith('curso-'))).toEqual([])
+    await expect(run(exports, failing)).rejects.toThrow('boom')
+    const lessonDir = join(root, exportDirs()[0], lessonId)
+    expect(readdirSync(lessonDir)).toEqual([])
+    const path = await run(exports)
+    truncateSync(path, 3)
+    expect(readFileSync(await run(exports)).equals(content)).toBe(true)
+  })
+
+  it('starts a new folder if the old one vanished', async () => {
+    const exports = new LessonExports(root)
+    const first = await run(exports)
+    rmSync(join(root, exportDirs()[0]), { recursive: true })
+    const second = await run(exports)
+    expect(second).not.toBe(first)
+    expect(readFileSync(second).equals(content)).toBe(true)
+  })
+
+  it('removes its folder on dispose', async () => {
+    const exports = new LessonExports(root)
+    exports.dispose()
+    await run(exports)
+    exports.dispose()
+    expect(exportDirs()).toEqual([])
+  })
+
+  it('removes only its own leftovers: exact name, real folder, same user', () => {
+    const keep = [
+      'curso-abc123',
+      'cursos-telegram-export-',
+      'cursos-telegram-export-abc1234',
+      'cursos-telegram-export-ab.123',
+      'x-cursos-telegram-export-abc123',
+      'target'
+    ]
+    for (const name of keep) mkdirSync(join(root, name))
+    writeFileSync(join(root, 'target', 'file'), 'x')
+    writeFileSync(join(root, 'cursos-telegram-export-file01'), 'x')
+    symlinkSync(join(root, 'target'), join(root, 'cursos-telegram-export-link01'))
+    mkdirSync(join(root, 'cursos-telegram-export-Old123', 'lesson'), { recursive: true })
+
+    LessonExports.removeLeftovers(root, process.getuid!() + 1)
+    expect(readdirSync(root)).toContain('cursos-telegram-export-Old123')
+    LessonExports.removeLeftovers(root)
+
+    const left = readdirSync(root)
+    expect(left).not.toContain('cursos-telegram-export-Old123')
+    expect(left).toEqual(
+      expect.arrayContaining([
+        ...keep,
+        'cursos-telegram-export-file01',
+        'cursos-telegram-export-link01'
+      ])
+    )
+    expect(readdirSync(join(root, 'target'))).toEqual(['file'])
+  })
+
+  it('ignores a temporary folder it cannot read', () => {
+    expect(() => LessonExports.removeLeftovers(join(root, 'missing'))).not.toThrow()
   })
 })

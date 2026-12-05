@@ -1,4 +1,5 @@
 import { app, shell, BrowserWindow } from 'electron'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
@@ -6,7 +7,7 @@ import { LibraryStore } from './db/library-store'
 import { ImportService } from './import/import-service'
 import { registerIpc } from './ipc'
 import { BlockCache } from './media/block-cache'
-import { lessonResolver } from './media/lesson-media'
+import { LessonExports, lessonResolver } from './media/lesson-media'
 import { MediaServer } from './media/media-server'
 import { paths } from './paths'
 import { TelegramConnection } from './telegram/connection'
@@ -34,12 +35,15 @@ async function startServices(): Promise<void> {
   const server = new MediaServer(cache, lessonResolver(store, connection.gateway))
   await server.start()
   const imports = new ImportService(connection.gateway, store)
-  registerIpc({ store, cache, server, connection, imports })
+  LessonExports.removeLeftovers(tmpdir())
+  const exports = new LessonExports(tmpdir())
+  registerIpc({ store, cache, server, connection, imports, exports })
 
   app.on('will-quit', () => {
     // stop() derruba as conexões na hora; não há o que esperar
     void server.stop()
     store.close()
+    exports.dispose()
   })
 }
 
