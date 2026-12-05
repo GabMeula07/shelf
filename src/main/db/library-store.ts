@@ -162,6 +162,17 @@ export class LibraryStore {
     return courseId
   }
 
+  // the access hash is not part of a chat's identity
+  findCourseByPeer({ kind, id }: PeerRef): string | null {
+    const row = this.get<{ id: string }>(
+      `SELECT id FROM courses
+       WHERE json_extract(peer_json, '$.kind') = ? AND json_extract(peer_json, '$.id') = ?`,
+      kind,
+      id
+    )
+    return row?.id ?? null
+  }
+
   listCourses(): CourseCard[] {
     const courses = this.all<{ id: string; title: string; total: number; completed: number }>(
       `SELECT c.id, c.title, COUNT(l.id) AS total, COALESCE(SUM(p.completed), 0) AS completed
