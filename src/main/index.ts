@@ -1,6 +1,7 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { LibraryStore } from './db/library-store'
@@ -9,6 +10,7 @@ import { registerIpc } from './ipc'
 import { BlockCache } from './media/block-cache'
 import { LessonExports, lessonResolver } from './media/lesson-media'
 import { MediaServer } from './media/media-server'
+import { isAppUrl, isExternalUrlAllowed } from './navigation'
 import { paths } from './paths'
 import { TelegramConnection } from './telegram/connection'
 import { createGramjsGateway } from './telegram/gramjs-gateway'
@@ -66,16 +68,25 @@ function createWindow(): void {
     mainWindow.show()
   })
 
-  mainWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url)
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (isExternalUrlAllowed(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })
 
   // HMR em desenvolvimento; arquivo local em produção.
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+  const devUrl = is.dev ? process.env['ELECTRON_RENDERER_URL'] : undefined
+  const page = join(__dirname, '../renderer/index.html')
+  const appUrl = devUrl ?? pathToFileURL(page).href
+
+  // A janela nunca sai do app: o preload daria window.api a qualquer página.
+  mainWindow.webContents.on('will-navigate', (event) => {
+    if (!isAppUrl(event.url, appUrl)) event.preventDefault()
+  })
+
+  if (devUrl) {
+    mainWindow.loadURL(devUrl)
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    mainWindow.loadFile(page)
   }
 }
 
