@@ -1,11 +1,10 @@
 import { ipcMain, shell } from 'electron'
-import { tmpdir } from 'node:os'
 import type { AppApi } from '../shared/api'
 import { toErrorCode } from '../shared/errors'
 import type { LibraryStore } from './db/library-store'
 import type { ImportService } from './import/import-service'
 import type { BlockCache } from './media/block-cache'
-import { exportLesson, lessonResolver } from './media/lesson-media'
+import { lessonResolver, type LessonExports } from './media/lesson-media'
 import type { MediaServer } from './media/media-server'
 import type { TelegramConnection } from './telegram/connection'
 
@@ -15,6 +14,7 @@ type Services = {
   server: MediaServer
   connection: TelegramConnection
   imports: ImportService
+  exports: LessonExports
 }
 
 function handle<A extends unknown[]>(
@@ -42,7 +42,8 @@ function handle(channel: string, fn: (...args: never[]) => unknown, withSender =
 
 type Args<F> = F extends (...args: infer A) => unknown ? A : never
 
-export function registerIpc({ store, cache, server, connection, imports }: Services): void {
+export function registerIpc(services: Services): void {
+  const { store, cache, server, connection, imports, exports } = services
   const gw = connection.gateway
   const resolve = lessonResolver(store, gw)
 
@@ -90,7 +91,7 @@ export function registerIpc({ store, cache, server, connection, imports }: Servi
   handle('player:openExternally', async (lessonId: string) => {
     const { title } = store.getLessonPlayback(lessonId)
     const src = await resolve(lessonId)
-    const path = await exportLesson(cache, lessonId, src, title, tmpdir())
+    const path = await exports.export(cache, lessonId, src, title)
     // openPath não rejeita: devolve a mensagem de erro
     if (await shell.openPath(path)) throw new Error('OPEN_FAILED')
   })

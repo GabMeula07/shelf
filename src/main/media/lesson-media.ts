@@ -1,4 +1,5 @@
-import { mkdtemp, open, rm } from 'node:fs/promises'
+import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { LibraryStore } from '../db/library-store'
 import type { MediaHandle, TelegramGateway } from '../telegram/gateway'
@@ -54,31 +55,91 @@ export function lessonResolver(
   }
 }
 
-/** Baixa a aula inteira (pelo cache) para uma pasta nova e privada dentro de `tmpRoot`. */
-export async function exportLesson(
-  cache: BlockCache,
-  lessonId: string,
-  src: MediaHandle,
-  title: string,
-  tmpRoot: string
-): Promise<string> {
-  // pasta imprevisível: no Linux o /tmp é compartilhado entre usuários
-  const dir = await mkdtemp(join(tmpRoot, 'curso-'))
-  const path = join(dir, lessonFileName(title, src.mimeType))
+// Específico o bastante para a limpeza não atingir pastas de outros programas.
+const EXPORT_PREFIX = 'cursos-telegram-export-'
+// o mkdtemp acrescenta exatamente seis letras ou dígitos
+const EXPORT_DIR = new RegExp(`^${EXPORT_PREFIX}[A-Za-z0-9]{6}$`)
+
+function removeDir(path: string): void {
   try {
-    const file = await open(path, 'wx', 0o600)
-    try {
-      for (let index = 0; index * BLOCK < src.sizeBytes; index++) {
-        await file.writeFile(await cache.getBlock(lessonId, src, index))
-      }
-    } finally {
-      await file.close()
-    }
-  } catch (error) {
-    await rm(dir, { recursive: true, force: true })
-    throw error
-  } finally {
-    cache.enforceLimit()
+    rmSync(path, { recursive: true, force: true })
+  } catch {
+    // limpeza é melhor esforço: a próxima abertura do app tenta de novo
   }
-  return path
+}
+
+/** Cópias inteiras para o player externo: uma pasta privada por execução do app. */
+export class LessonExports {
+  private dir: string | null = null
+  private readonly pending = new Map<string, Promise<string>>()
+
+  constructor(private readonly tmpRoot: string) {}
+
+  /** Apaga as pastas que execuções anteriores não conseguiram remover. */
+  static removeLeftovers(tmpRoot: string, uid = process.getuid?.()): void {
+    let names: string[]
+    try {
+      names = readdirSync(tmpRoot)
+    } catch {
+      return
+    }
+    for (const name of names.filter((entry) => EXPORT_DIR.test(entry))) {
+      const path = join(tmpRoot, name)
+      // lstat: um link simbólico com esse nome não é seguido nem apagado
+      const info = lstatSync(path, { throwIfNoEntry: false })
+      // sem getuid (Windows) a pasta temporária já é de um só usuário
+      if (info?.isDirectory() && (uid === undefined || info.uid === uid)) removeDir(path)
+    }
+  }
+
+  /** Devolve o caminho da cópia completa, baixando (pelo cache) só se ela não existir. */
+  export(cache: BlockCache, lessonId: string, src: MediaHandle, title: string): Promise<string> {
+    let request = this.pending.get(lessonId)
+    if (!request) {
+      request = this.copy(cache, lessonId, src, title).finally(() => this.pending.delete(lessonId))
+      this.pending.set(lessonId, request)
+    }
+    return request
+  }
+
+  dispose(): void {
+    if (this.dir) removeDir(this.dir)
+    this.dir = null
+  }
+
+  private async copy(
+    cache: BlockCache,
+    lessonId: string,
+    src: MediaHandle,
+    title: string
+  ): Promise<string> {
+    // pasta imprevisível: no Linux o /tmp é compartilhado entre usuários
+    if (!this.dir || !existsSync(this.dir)) {
+      this.dir = mkdtempSync(join(this.tmpRoot, EXPORT_PREFIX))
+    }
+    const dir = join(this.dir, lessonId)
+    const path = join(dir, lessonFileName(title, src.mimeType))
+    if (statSync(path, { throwIfNoEntry: false })?.size === src.sizeBytes) return path
+
+    const partial = `${path}.part`
+    try {
+      await mkdir(dir, { recursive: true, mode: 0o700 })
+      const file = await open(partial, 'w', 0o600)
+      try {
+        for (let index = 0; index * BLOCK < src.sizeBytes; index++) {
+          await file.writeFile(await cache.getBlock(lessonId, src, index))
+        }
+      } finally {
+        await file.close()
+      }
+      // só um arquivo completo ganha o nome final
+      await rename(partial, path)
+    } catch (error) {
+      await rm(partial, { force: true })
+      throw error
+    } finally {
+      cache.enforceLimit()
+    }
+    return path
+  }
 }
