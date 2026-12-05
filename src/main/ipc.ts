@@ -3,6 +3,7 @@ import type { AppApi } from '../shared/api'
 import { toErrorCode } from '../shared/errors'
 import type { LibraryStore } from './db/library-store'
 import type { ImportService } from './import/import-service'
+import { LatestOnly, whileCurrent } from './import/latest-only'
 import type { BlockCache } from './media/block-cache'
 import { lessonResolver, type LessonExports } from './media/lesson-media'
 import type { MediaServer } from './media/media-server'
@@ -57,14 +58,20 @@ export function registerIpc(services: Services): void {
 
   handle('chats:list', () => gw.listChats())
 
+  const analyses = new LatestOnly()
   handle(
     'import:analyze',
-    (sender, ...[chat]: Args<AppApi['import']['analyze']>) =>
-      imports.analyze(chat, (fetched) => {
-        if (!sender.isDestroyed()) sender.send('import:progress', fetched)
-      }),
+    (sender, ...[chat]: Args<AppApi['import']['analyze']>) => {
+      const signal = analyses.next()
+      const emit = (channel: string): ((value: number) => void) =>
+        whileCurrent(signal, (value: number) => {
+          if (!sender.isDestroyed()) sender.send(channel, value)
+        })
+      return imports.analyze(chat, emit('import:progress'), signal, emit('import:floodWait'))
+    },
     true
   )
+  handle('import:cancelAnalyze', () => analyses.cancel())
   handle('import:save', (draftId: string) => imports.save(draftId))
   handle('import:discard', (draftId: string) => imports.discard(draftId))
 
