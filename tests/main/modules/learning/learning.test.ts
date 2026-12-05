@@ -262,8 +262,28 @@ describe('playback', () => {
   })
 
   it('keeps the course speed', () => {
-    catalog.setCourseSpeed(courseId, 1.5)
+    learning.setCourseSpeed(courseId, 1.5)
     expect(learning.getLessonPlayback(f001).speed).toBe(1.5)
+  })
+})
+
+describe('lesson and course must exist', () => {
+  it('setCompleted rejects an unknown lesson without writing', () => {
+    expect(() => learning.setCompleted('nope', true)).toThrow('lesson not found: nope')
+    expect(progress.forLessons(['nope'])).toEqual(new Map())
+  })
+
+  it('saveProgress rejects an unknown lesson without writing', () => {
+    expect(() => learning.saveProgress('nope', 1, 1)).toThrow('lesson not found: nope')
+    expect(progress.forLessons(['nope'])).toEqual(new Map())
+  })
+
+  it('getCourseTree rejects an unknown course', () => {
+    expect(() => learning.getCourseTree('nope')).toThrow('course not found: nope')
+  })
+
+  it('getLessonPlayback rejects an unknown lesson', () => {
+    expect(() => learning.getLessonPlayback('nope')).toThrow('lesson not found: nope')
   })
 })
 
