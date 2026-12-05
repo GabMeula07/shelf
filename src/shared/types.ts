@@ -116,3 +116,14 @@ export type CacheEntry = {
   bytesCached: number
   lastAccess: number
 }
+
+export type ImportSummary = {
+  draftId: string
+  title: string
+  strategy: ClassifiedCourse['strategy']
+  modules: number
+  /** Todas as aulas, inclusive as sem módulo. */
+  lessons: number
+  unassigned: number
+  materials: number
+}

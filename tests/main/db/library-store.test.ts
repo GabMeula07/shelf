@@ -320,3 +320,14 @@ describe('cache entries and settings', () => {
     }
   })
 })
+
+describe('find course by peer', () => {
+  it('matches kind and id, ignoring the access hash', () => {
+    expect(store.findCourseByPeer({ ...peer, accessHash: null })).toBe(courseId)
+  })
+
+  it('returns null for another id or kind', () => {
+    expect(store.findCourseByPeer({ ...peer, id: '999' })).toBeNull()
+    expect(store.findCourseByPeer({ ...peer, kind: 'chat' })).toBeNull()
+  })
+})
