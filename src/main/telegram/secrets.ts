@@ -1,5 +1,5 @@
 import { safeStorage } from 'electron'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { paths } from '../paths'
 import { hasSecureStorage } from './secure-storage'
@@ -27,9 +27,15 @@ export const secrets = {
       throw new Error('NO_SECRET_STORE')
     }
     mkdirSync(dirname(paths.secrets()), { recursive: true })
-    writeFileSync(paths.secrets(), safeStorage.encryptString(JSON.stringify(value)), {
-      mode: 0o600
+    // Escrita atômica: uma queda no meio não deixa o arquivo pela metade.
+    const temp = `${paths.secrets()}.tmp`
+    // `mode` só vale na criação, então uma sobra anterior é removida antes.
+    rmSync(temp, { force: true })
+    writeFileSync(temp, safeStorage.encryptString(JSON.stringify(value)), {
+      mode: 0o600,
+      flag: 'wx'
     })
+    renameSync(temp, paths.secrets())
   },
 
   clear(): void {
