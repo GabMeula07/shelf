@@ -1,4 +1,13 @@
-export function FloodNotice({ seconds }: { seconds: number | null }): React.JSX.Element | null {
-  if (seconds === null) return null
-  return <p role="status">O Telegram pediu uma pausa: aguardando o Telegram… ({seconds} s)</p>
+type Props = {
+  /** Pausa informada pelo Telegram; tem precedência sobre `stalled`. */
+  seconds: number | null
+  /** O progresso parou sem aviso. */
+  stalled?: boolean
+}
+
+export function FloodNotice({ seconds, stalled }: Props): React.JSX.Element | null {
+  if (seconds !== null) {
+    return <p role="status">O Telegram pediu uma pausa: aguardando o Telegram… ({seconds} s)</p>
+  }
+  return stalled ? <p role="status">aguardando o Telegram…</p> : null
 }
