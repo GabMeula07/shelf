@@ -21,14 +21,20 @@ type Connect = (
 const STATUS_TIMEOUT_MS = 8000
 const LOGOUT_TIMEOUT_MS = 5000
 /**
- * Sem resposta nesse prazo, a conexão é tida como morta. Passa dos 60 s que o GramJS
- * dorme sozinho num FLOOD_WAIT curto; as esperas maiores, avisadas, suspendem o prazo.
+ * Uma chamada pendente cuja conexão passa esse tempo sem receber nenhum byte é tida como
+ * morta. O prazo conta do último byte, não do início da chamada: num link lento os bytes
+ * continuam chegando e nada cai. Passa dos 60 s que o GramJS dorme sozinho num FLOOD_WAIT
+ * curto; as esperas maiores, avisadas, suspendem o prazo.
  */
 export const CALL_TIMEOUT_MS = 90_000
+
+/** Quando chegou o último byte pela conexão que serve uma chamada (0 se não se sabe). */
+type ReceivedAt = () => number
 
 /** Uma conexão e o sinal que derruba de uma vez tudo o que ainda espera por ela. */
 type Link = {
   gateway: Promise<TelegramGateway>
+  gw?: TelegramGateway
   dead: Promise<never>
   kill(error: Error): void
 }
@@ -108,11 +114,16 @@ export class TelegramConnection {
       (session) => this.secrets.save({ ...creds, session }),
       (seconds) => this.floodWait(seconds)
     )
-    const link = { gateway, dead, kill }
+    const link: Link = { gateway, dead, kill }
     this.current = link
-    gateway.catch(() => {
-      if (this.current === link) this.current = null
-    })
+    gateway.then(
+      (gw) => {
+        link.gw = gw
+      },
+      () => {
+        if (this.current === link) this.current = null
+      }
+    )
     return link
   }
 
@@ -127,15 +138,22 @@ export class TelegramConnection {
     this.waitingUntil = Math.max(this.waitingUntil, Date.now() + seconds * 1000)
   }
 
+  // Bytes da conexão principal: a das chamadas que não são blocos.
+  private mainReceivedAt(link: Link): ReceivedAt {
+    return () => link.gw?.lastReceivedAt?.() ?? 0
+  }
+
   /**
-   * Sem resposta em CALL_TIMEOUT_MS (fora as esperas avisadas), rejeita com `TIMEOUT` e
-   * descarta a conexão: a próxima chamada conecta de novo.
+   * Se a conexão que serve a chamada passa CALL_TIMEOUT_MS sem receber nenhum byte (fora as
+   * esperas avisadas), rejeita com `TIMEOUT` e descarta a conexão: a próxima chamada conecta
+   * de novo. Enquanto chegam bytes, a chamada pode levar o tempo que for.
    */
-  private guard<T>(link: Link, work: Promise<T>): Promise<T> {
+  private guard<T>(link: Link, work: Promise<T>, receivedAt: ReceivedAt): Promise<T> {
     const started = Date.now()
     let timer: NodeJS.Timeout | undefined
     const check = (): void => {
-      const left = Math.max(started, this.waitingUntil) + CALL_TIMEOUT_MS - Date.now()
+      const since = Math.max(started, this.waitingUntil, receivedAt())
+      const left = since + CALL_TIMEOUT_MS - Date.now()
       if (left > 0) timer = setTimeout(check, left)
       else this.drop(link)
     }
@@ -145,16 +163,17 @@ export class TelegramConnection {
 
   private call<T>(use: (gw: TelegramGateway) => Promise<T>): Promise<T> {
     const link = this.link()
-    return this.guard(link, link.gateway.then(use))
+    return this.guard(link, link.gateway.then(use), this.mainReceivedAt(link))
   }
 
   // Sem cofre, o cliente fica autorizado só em memória e não serve para outra tentativa:
   // revoga essa autorização (se der) e descarta o cliente.
   private async persisting<T>(login: (gw: TelegramGateway) => Promise<T>): Promise<T> {
     const link = this.link()
-    const gw = await this.guard(link, link.gateway)
+    const receivedAt = this.mainReceivedAt(link)
+    const gw = await this.guard(link, link.gateway, receivedAt)
     try {
-      return await this.guard(link, login(gw))
+      return await this.guard(link, login(gw), receivedAt)
     } catch (error) {
       if ((error as Error).message === 'NO_SECRET_STORE') {
         let timer: NodeJS.Timeout | undefined
@@ -178,7 +197,8 @@ export class TelegramConnection {
     onFloodWait?: (seconds: number) => void
   ): AsyncIterable<RawMessage> {
     const link = this.link()
-    const gw = await this.guard(link, link.gateway)
+    const receivedAt = this.mainReceivedAt(link)
+    const gw = await this.guard(link, link.gateway, receivedAt)
     // sem aviso próprio, o gateway usa o geral, que já passa por floodWait()
     const onWait =
       onFloodWait &&
@@ -189,7 +209,7 @@ export class TelegramConnection {
     const messages = gw.iterHistory(peer, onProgress, onWait)[Symbol.asyncIterator]()
     try {
       for (;;) {
-        const step = await this.guard(link, messages.next())
+        const step = await this.guard(link, messages.next(), receivedAt)
         if (step.done) return
         yield step.value
       }
@@ -206,12 +226,14 @@ export class TelegramConnection {
     const link = this.link()
     const handle = await this.guard(
       link,
-      link.gateway.then((gw) => gw.openMedia(peer, messageId))
+      link.gateway.then((gw) => gw.openMedia(peer, messageId)),
+      this.mainReceivedAt(link)
     )
     return { link, handle }
   }
 
-  // Um handle aberto numa conexão que já caiu é reaberto na atual.
+  // Um handle aberto numa conexão que já caiu é reaberto na atual. O bloco vale-se só dos
+  // bytes da conexão de download: a principal pode responder enquanto essa está morta.
   private async media(peer: PeerRef, messageId: number): Promise<MediaHandle> {
     let opened = this.openOn(peer, messageId)
     const { handle } = await opened
@@ -224,7 +246,12 @@ export class TelegramConnection {
           opened = this.openOn(peer, messageId)
           media = await opened
         }
-        return this.guard(media.link, media.handle.fetchBlock(index))
+        const source = media.handle
+        return this.guard(
+          media.link,
+          source.fetchBlock(index),
+          () => source.lastReceivedAt?.() ?? 0
+        )
       }
     }
   }

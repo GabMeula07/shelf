@@ -7,6 +7,11 @@ export type MediaHandle = {
   mimeType: string
   /** Bloco de 1 MiB de índice `index`; o último pode ser menor. */
   fetchBlock(index: number): Promise<Buffer>
+  /**
+   * `Date.now()` do último byte recebido pela conexão que traz os blocos (0 se nenhum).
+   * É o sinal de vida de `fetchBlock`: um bloco lento mas que avança não é tido como travado.
+   */
+  lastReceivedAt?(): number
 }
 
 export interface TelegramGateway {
@@ -26,4 +31,9 @@ export interface TelegramGateway {
   logOut?(): Promise<void>
   /** Encerra a conexão. */
   close?(): Promise<void>
+  /**
+   * `Date.now()` do último byte recebido pela conexão principal (0 se nenhum), a dos
+   * pedidos que não são blocos. O GramJS manda ping nela a cada 9 s.
+   */
+  lastReceivedAt?(): number
 }

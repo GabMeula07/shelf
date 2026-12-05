@@ -1,4 +1,5 @@
 import { Api, TelegramClient, helpers } from 'telegram'
+import { PromisedNetSockets } from 'telegram/extensions'
 import { LogLevel } from 'telegram/extensions/Logger'
 import { StringSession } from 'telegram/sessions'
 import type { PeerRef, RawMessage } from '../../shared/types'
@@ -73,31 +74,127 @@ const LOGGED_OUT_ERRORS = [
 
 const CONNECT_TIMEOUT_MS = 30_000
 
-type RetryingSender = { _retries: number }
+/** Os sockets TCP de um cliente: anotam quando chega cada byte e somem com ele. */
+type Sockets = { closed: boolean; open: Set<PromisedNetSockets> }
+
+type TrackedSocket = PromisedNetSockets & { lastReceivedAt: number }
 
 /**
- * Com tentativas sem limite, o laço de conexão do GramJS não olha se o cliente foi
- * destruído: continuaria tentando (e reconectaria um cliente morto quando a rede voltasse).
- * Zerar as tentativas restantes faz o laço parar na próxima volta.
+ * Socket do GramJS (parâmetro público `networkSocket`) que anota quando chega cada byte.
+ * Depois do fim do cliente, conectar nunca termina: qualquer laço do GramJS que ainda
+ * tente reconectar fica parado ali, sem rede, sem timer e sem rejeição solta.
  */
-async function shutdown(client: TelegramClient): Promise<void> {
-  const internals = client as unknown as {
-    _sender?: RetryingSender
-    _exportedSenderPromises?: Map<number, Promise<RetryingSender | undefined>>
+function trackingSocket(sockets: Sockets): typeof PromisedNetSockets {
+  return class TrackingSocket extends PromisedNetSockets {
+    lastReceivedAt = 0
+
+    override async connect(port: number, ip: string): Promise<unknown> {
+      if (sockets.closed) return new Promise(() => {})
+      sockets.open.add(this)
+      try {
+        return await super.connect(port, ip)
+      } catch (error) {
+        sockets.open.delete(this)
+        throw error
+      }
+    }
+
+    override async read(number: number): Promise<Buffer> {
+      const data = await super.read(number)
+      if (data.length > 0) this.lastReceivedAt = Date.now()
+      return data
+    }
+
+    override async close(): Promise<void> {
+      sockets.open.delete(this)
+      await super.close()
+    }
+  }
+}
+
+type Sender = {
+  _retries: number
+  _connection?: { socket?: unknown }
+  disconnect(): Promise<void>
+}
+
+// Campos privados do GramJS 2.26.22 usados aqui; os testes os exercitam de verdade.
+type ClientInternals = {
+  _sender?: Sender
+  _exportedSenderPromises?: Map<number, Promise<Sender | undefined>>
+  _exportedSenderReleaseTimeouts?: Map<number, NodeJS.Timeout>
+  _errorHandler?: (error: Error) => Promise<void>
+  _connectSender?: (...args: unknown[]) => Promise<Sender>
+}
+
+/** Quando chegou o último byte pela conexão atual do sender (0 se nenhum). */
+function receivedAt(sender: unknown): number {
+  const socket = (sender as Sender | undefined)?._connection?.socket
+  return (socket as TrackedSocket | undefined)?.lastReceivedAt ?? 0
+}
+
+const CLIENT_CLOSED = 'CLIENT_CLOSED'
+
+/**
+ * Lugar dos timers que soltam um sender de outro DC 30 s depois do último uso. Depois do
+ * fim, cancela todo timer novo: um pedido que já estava a caminho armaria um, e ele
+ * reconectaria o sender e o pegaria de novo sem que ninguém esperasse o resultado.
+ */
+class NoReleaseTimers extends Map<number, NodeJS.Timeout> {
+  override set(_: number, timer: NodeJS.Timeout): this {
+    clearTimeout(timer)
+    return this
+  }
+}
+
+/**
+ * Encerra o cliente de modo que nenhum laço de conexão do GramJS siga vivo. Com tentativas
+ * sem limite, esses laços não olham se o cliente foi destruído:
+ * - o do sender principal para na próxima volta com as tentativas zeradas;
+ * - o de um sender de outro DC ainda conectando (`_connectSender`) não está ao nosso
+ *   alcance: ele para na próxima conexão, que nunca termina (ver trackingSocket);
+ * - pegar um sender de novo (`_borrowExportedSender`) passa a falhar com CLIENT_CLOSED, que
+ *   o tratador de erros repassa: o laço que o espera termina em vez de tentar outra vez;
+ * - o `disconnect()` do GramJS não desconecta os senders de outros DCs (usa Object.values
+ *   num Map), nem cancela os timers deles: isso é feito aqui;
+ * - os sockets ainda abertos (de senders que conectavam) são fechados.
+ */
+async function shutdown(client: TelegramClient, sockets: Sockets): Promise<void> {
+  const internals = client as unknown as ClientInternals
+  sockets.closed = true
+  // Só CLIENT_CLOSED é repassado: o laço de ping e a reconexão do GramJS também chamam o
+  // tratador, de promessas que ninguém espera, e lá um erro viraria rejeição solta.
+  internals._errorHandler = async (error) => {
+    if (error?.message === CLIENT_CLOSED) throw error
+  }
+  internals._connectSender = async () => {
+    throw new Error(CLIENT_CLOSED)
   }
   if (internals._sender) internals._sender._retries = 0
-  for (const sender of internals._exportedSenderPromises?.values() ?? []) {
-    sender
-      .then((s) => {
-        if (s) s._retries = 0
+  for (const timer of internals._exportedSenderReleaseTimeouts?.values() ?? []) {
+    clearTimeout(timer)
+  }
+  internals._exportedSenderReleaseTimeouts = new NoReleaseTimers()
+  for (const pending of internals._exportedSenderPromises?.values() ?? []) {
+    pending
+      .then((sender) => {
+        if (!sender) return
+        sender._retries = 0
+        return sender.disconnect()
       })
       .catch(() => {})
   }
   await client.destroy().catch(() => {})
+  // inclusive os de senders que ainda conectavam
+  await Promise.all([...sockets.open].map((socket) => socket.close().catch(() => {})))
 }
 
 /** Só a primeira conexão tem prazo; uma que termine depois dele é encerrada. */
-async function connectWithin(client: TelegramClient, ms: number): Promise<boolean> {
+async function connectWithin(
+  client: TelegramClient,
+  sockets: Sockets,
+  ms: number
+): Promise<boolean> {
   const connecting = client.connect()
   let timer: NodeJS.Timeout | undefined
   const result = await Promise.race([
@@ -108,7 +205,7 @@ async function connectWithin(client: TelegramClient, ms: number): Promise<boolea
   ]).catch(() => false as const)
   clearTimeout(timer)
   if (result === 'late') {
-    connecting.then(() => shutdown(client)).catch(() => {})
+    connecting.then(() => shutdown(client, sockets)).catch(() => {})
     return false
   }
   return result
@@ -131,10 +228,14 @@ export async function createGramjsGateway(
   // as maiores chegam como erro e são tratadas por retry.ts.
   // Tentativas sem limite: com limite, depois de uma queda longa (ou do notebook dormir)
   // o GramJS desiste de reconectar e todo pedido fica pendurado para sempre.
-  const client = new TelegramClient(session, apiId, apiHash, { connectionRetries: Infinity })
+  const sockets: Sockets = { closed: false, open: new Set() }
+  const client = new TelegramClient(session, apiId, apiHash, {
+    connectionRetries: Infinity,
+    networkSocket: trackingSocket(sockets)
+  })
   client.setLogLevel(LogLevel.ERROR)
-  if (!(await connectWithin(client, CONNECT_TIMEOUT_MS))) {
-    await shutdown(client)
+  if (!(await connectWithin(client, sockets, CONNECT_TIMEOUT_MS))) {
+    await shutdown(client, sockets)
     throw new Error('TELEGRAM_CONNECT_FAILED')
   }
 
@@ -234,13 +335,18 @@ export async function createGramjsGateway(
       await client.invoke(new Api.auth.LogOut())
     },
 
-    close: () => shutdown(client),
+    close: () => shutdown(client, sockets),
+
+    lastReceivedAt: () => receivedAt((client as unknown as ClientInternals)._sender),
 
     async openMedia(peer, messageId): Promise<MediaHandle> {
       let doc = await withFloodWait(() => fetchDocument(peer, messageId), undefined, onFloodWait)
       const sizeBytes = doc.size.toJSNumber()
+      // O sender (conexão própria, mesmo no DC da conta) que traz os blocos.
+      let downloads: unknown
 
       async function download(index: number): Promise<Buffer> {
+        downloads = await client.getSender(doc.dcId)
         const blocks = client.iterDownload({
           file: new Api.InputDocumentFileLocation({
             id: doc.id,
@@ -266,6 +372,7 @@ export async function createGramjsGateway(
       return {
         sizeBytes,
         mimeType: doc.mimeType,
+        lastReceivedAt: () => receivedAt(downloads),
         async fetchBlock(index) {
           if (!Number.isInteger(index) || index < 0 || index * BLOCK_BYTES >= sizeBytes) {
             throw new RangeError(`block ${index} out of range`)
