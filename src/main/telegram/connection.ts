@@ -13,6 +13,7 @@ type SecretStore = {
 type Connect = (creds: Secrets, onSession: (session: string) => void) => Promise<TelegramGateway>
 
 const STATUS_TIMEOUT_MS = 8000
+const LOGOUT_TIMEOUT_MS = 5000
 
 /** Dono do gateway: conecta só quando alguém precisa e tenta de novo depois de uma falha. */
 export class TelegramConnection {
@@ -22,8 +23,8 @@ export class TelegramConnection {
   readonly gateway: TelegramGateway = {
     isAuthorized: async () => (await this.connected()).isAuthorized(),
     sendCode: async (phone) => (await this.connected()).sendCode(phone),
-    signIn: async (code) => (await this.connected()).signIn(code),
-    checkPassword: async (password) => (await this.connected()).checkPassword(password),
+    signIn: (code) => this.persisting((gw) => gw.signIn(code)),
+    checkPassword: (password) => this.persisting((gw) => gw.checkPassword(password)),
     listChats: async () => (await this.connected()).listChats(),
     iterHistory: (peer, onProgress) => this.history(peer, onProgress),
     openMedia: async (peer, messageId) => (await this.connected()).openMedia(peer, messageId)
@@ -83,6 +84,28 @@ export class TelegramConnection {
       if (this.current === attempt) this.current = null
     })
     return attempt
+  }
+
+  // Sem cofre, o cliente fica autorizado só em memória e não serve para outra tentativa:
+  // revoga essa autorização (se der) e descarta o cliente.
+  private async persisting<T>(login: (gw: TelegramGateway) => Promise<T>): Promise<T> {
+    const gw = await this.connected()
+    try {
+      return await login(gw)
+    } catch (error) {
+      if ((error as Error).message === 'NO_SECRET_STORE') {
+        let timer: NodeJS.Timeout | undefined
+        await Promise.race([
+          gw.logOut?.().catch(() => {}),
+          new Promise<void>((resolve) => {
+            timer = setTimeout(resolve, LOGOUT_TIMEOUT_MS)
+          })
+        ])
+        clearTimeout(timer)
+        this.close()
+      }
+      throw error
+    }
   }
 
   private async *history(
