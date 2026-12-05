@@ -134,3 +134,69 @@ describe('credentials and login', () => {
     await expect(connection.gateway.listChats()).rejects.toThrow('NOT_CONFIGURED')
   })
 })
+
+describe('session that cannot be saved', () => {
+  // Como no gramjs-gateway: o Telegram autoriza e só então `onSession` falha.
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+  function setup(logOut: () => Promise<void>) {
+    const made: TelegramGateway[] = []
+    const connect = vi.fn(async (_: Secrets, onSession: (s: string) => void) => {
+      const gw = gateway({
+        signIn: async () => {
+          onSession('new-session')
+          return 'ok'
+        },
+        checkPassword: async () => onSession('new-session'),
+        logOut: vi.fn(logOut)
+      })
+      made.push(gw)
+      return gw
+    })
+    const store = memory({ ...saved, session: '' }, false)
+    return { made, connect, connection: new TelegramConnection(store, connect) }
+  }
+
+  const attempts = {
+    signIn: (c: TelegramConnection) => c.gateway.signIn('0'),
+    checkPassword: (c: TelegramConnection) => c.gateway.checkPassword('fake')
+  }
+
+  for (const [name, attempt] of Object.entries(attempts)) {
+    it(`${name}: logs out, closes and uses a fresh client next time`, async () => {
+      const { made, connect, connection } = setup(async () => {})
+      await expect(attempt(connection)).rejects.toThrow('NO_SECRET_STORE')
+      expect(made[0].logOut).toHaveBeenCalledTimes(1)
+      await vi.waitFor(() => expect(made[0].close).toHaveBeenCalled())
+      await connection.gateway.sendCode('0')
+      expect(connect).toHaveBeenCalledTimes(2)
+    })
+  }
+
+  it('still closes and reports the keyring when logging out fails or hangs', async () => {
+    vi.useFakeTimers()
+    for (const logOut of [
+      () => Promise.reject(new Error('TIMEOUT')),
+      () => new Promise<void>(() => {})
+    ]) {
+      const { made, connection } = setup(logOut)
+      const result = expect(connection.gateway.signIn('0')).rejects.toThrow('NO_SECRET_STORE')
+      await vi.advanceTimersByTimeAsync(5000)
+      await result
+      expect(made[0].close).toHaveBeenCalled()
+    }
+  })
+
+  it('keeps the client on other login errors', async () => {
+    const logOut = vi.fn(async () => {})
+    const old = gateway({
+      logOut,
+      signIn: async () => {
+        throw new Error('PHONE_CODE_INVALID')
+      }
+    })
+    const connection = new TelegramConnection(memory(saved), async () => old)
+    await expect(connection.gateway.signIn('0')).rejects.toThrow('PHONE_CODE_INVALID')
+    expect(logOut).not.toHaveBeenCalled()
+    expect(old.close).not.toHaveBeenCalled()
+  })
+})

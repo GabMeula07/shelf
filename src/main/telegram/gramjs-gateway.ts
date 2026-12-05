@@ -184,6 +184,10 @@ export async function createGramjsGateway(
       }
     },
 
+    async logOut() {
+      await client.invoke(new Api.auth.LogOut())
+    },
+
     close: () => client.destroy(),
 
     async openMedia(peer, messageId): Promise<MediaHandle> {

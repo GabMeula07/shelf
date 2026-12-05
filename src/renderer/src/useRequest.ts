@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { describeError, errorCode, type ErrorInfo } from './errors/messages'
 
 type Task = () => Promise<void>
@@ -7,7 +7,6 @@ export type Request = {
   busy: boolean
   error: ErrorInfo | null
   run(task: Task): Promise<void>
-  retry(): void
   clear(): void
 }
 
@@ -16,12 +15,10 @@ export function useRequest(): Request {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ErrorInfo | null>(null)
   const running = useRef(false)
-  const last = useRef<Task | null>(null)
 
   async function run(task: Task): Promise<void> {
     if (running.current) return
     running.current = true
-    last.current = task
     setBusy(true)
     setError(null)
     try {
@@ -38,9 +35,15 @@ export function useRequest(): Request {
     busy,
     error,
     run,
-    retry: () => {
-      if (last.current) void run(last.current)
-    },
     clear: () => setError(null)
   }
+}
+
+/** Devolve o foco ao campo depois de um erro: ele o perde ao ser desabilitado. */
+export function useRefocus({ busy, error }: Request): RefObject<HTMLInputElement | null> {
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (error && !busy) input.current?.focus()
+  }, [busy, error])
+  return input
 }

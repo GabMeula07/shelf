@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { ErrorBox } from '../ErrorBox'
-import { useRequest } from '../useRequest'
+import { useRefocus, useRequest } from '../useRequest'
 
 export function Setup({ onDone }: { onDone: () => void }): React.JSX.Element {
   const [apiId, setApiId] = useState('')
   const [apiHash, setApiHash] = useState('')
   const request = useRequest()
+  const input = useRefocus(request)
 
   function submit(event: FormEvent): void {
     event.preventDefault()
@@ -25,10 +26,11 @@ export function Setup({ onDone }: { onDone: () => void }): React.JSX.Element {
         </a>
         .
       </p>
-      <form onSubmit={submit}>
+      <form id="setup" onSubmit={submit}>
         <label>
           api_id
           <input
+            ref={input}
             type="number"
             min="1"
             step="1"
@@ -54,7 +56,7 @@ export function Setup({ onDone }: { onDone: () => void }): React.JSX.Element {
           {request.busy ? 'Salvando…' : 'Salvar'}
         </button>
       </form>
-      <ErrorBox request={request} />
+      <ErrorBox request={request} formId="setup" />
     </main>
   )
 }

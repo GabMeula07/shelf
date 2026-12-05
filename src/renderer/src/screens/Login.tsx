@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, normalizePhone } from '../errors/messages'
-import { useRequest } from '../useRequest'
+import { useRefocus, useRequest } from '../useRequest'
 
 type Step = 'phone' | 'code' | 'password'
 
@@ -34,6 +34,7 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
   const [secret, setSecret] = useState('') // código ou senha: nunca é guardado
   const [invalidPhone, setInvalidPhone] = useState(false)
   const request = useRequest()
+  const input = useRefocus(request)
   const field = FIELDS[step]
 
   function goTo(next: Step): void {
@@ -46,8 +47,8 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
     goTo('phone')
   }
 
-  // O gateway descarta o login pendente quando não consegue salvar a sessão:
-  // repetir o mesmo código falharia. Volta-se ao telefone, e "tentar de novo" pede outro.
+  // Sem cofre, o processo principal descarta o login: volta-se ao telefone,
+  // e "tentar de novo" pede outro código.
   async function finishing<T>(attempt: Promise<T>): Promise<T> {
     try {
       return await attempt
@@ -57,21 +58,17 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
     }
   }
 
-  function sendCode(): void {
-    const number = normalizePhone(phone)
-    setInvalidPhone(!number)
-    request.clear()
-    if (!number) return
-    void request.run(async () => {
-      await window.api.auth.sendCode(number)
-      goTo('code')
-    })
-  }
-
   function submit(event: FormEvent): void {
     event.preventDefault()
     if (step === 'phone') {
-      sendCode()
+      const number = normalizePhone(phone)
+      setInvalidPhone(!number)
+      request.clear()
+      if (!number) return
+      void request.run(async () => {
+        await window.api.auth.sendCode(number)
+        goTo('code')
+      })
     } else if (step === 'code') {
       void request.run(async () => {
         const result = await finishing(window.api.auth.signIn(secret.trim()))
@@ -89,10 +86,11 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
   return (
     <main>
       <h1>Entrar no Telegram</h1>
-      <form onSubmit={submit}>
+      <form id="login" onSubmit={submit}>
         <label key={step}>
           {field.label}
           <input
+            ref={input}
             type={field.type}
             placeholder={field.placeholder}
             inputMode={step === 'code' ? 'numeric' : undefined}
@@ -114,12 +112,7 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
           <p>{describeError('PHONE_NUMBER_INVALID').message}</p>
         </div>
       )}
-      <ErrorBox
-        request={request}
-        onRestart={restart}
-        onSetup={onSetup}
-        onRetry={step === 'phone' ? sendCode : undefined}
-      />
+      <ErrorBox request={request} formId="login" onRestart={restart} onSetup={onSetup} />
 
       <nav>
         {step !== 'phone' && (
