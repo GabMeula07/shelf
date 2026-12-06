@@ -16,10 +16,12 @@ export interface AppApi {
   chats: { list(): Promise<ChatSummary[]> }
   import: {
     analyze(chat: ChatSummary): Promise<ImportSummary>
-    /** A análise em andamento para de ler e rejeita com `CANCELLED`. */
-    cancelAnalyze(): Promise<void>
+    /**
+     * Interrompe a análise em curso (que rejeita com `CANCELLED`) e descarta o rascunho que
+     * houver. Sem nada em curso, não faz nada. Começar outra análise faz o mesmo.
+     */
+    cancel(): Promise<void>
     save(draftId: string): Promise<string>
-    discard(draftId: string): Promise<void>
     onProgress(cb: (fetched: number) => void): () => void
     /** O Telegram pediu uma pausa de `seconds` segundos; a operação segue depois dela. */
     onFloodWait(cb: (seconds: number) => void): () => void

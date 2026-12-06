@@ -4,10 +4,17 @@ import type { ImportSummary } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { FloodNotice } from '../FloodNotice'
-import { startImport, type ImportJob } from '../import-job'
+import { latest, type Latest } from '../latest'
 import { filterByTitle } from '../search'
 import { watchStall, type StallWatch } from '../stall-watch'
 import { ImportPreview } from './ImportPreview'
+
+// Sai da importação: nada do que ainda vier chega à tela, e o main descarta o rascunho.
+function leaveImport(picks: Latest): void {
+  picks.invalidate()
+  // sem tela para avisar; o rascunho só vive na memória do processo principal
+  window.api.import.cancel().catch(() => {})
+}
 
 type Props = {
   onBack: () => void
@@ -27,7 +34,8 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   const [query, setQuery] = useState('')
   const [step, setStep] = useState<Step>({ name: 'list' })
   const [wait, setWait] = useState<number | null>(null)
-  const job = useRef<ImportJob | null>(null)
+  // só a análise mais recente chega à tela
+  const picks = useRef(latest())
   const [stalled, setStalled] = useState(false)
   const stall = useRef<StallWatch | null>(null)
 
@@ -51,6 +59,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   }, [attempt])
 
   useEffect(() => {
+    const own = picks.current
     const offProgress = window.api.import.onProgress((fetched) => {
       setWait(null)
       stall.current?.progress()
@@ -62,35 +71,38 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
       offFloodWait()
       stall.current?.stop()
       // saída por qualquer caminho: o rascunho (ou o que ainda vier) é descartado
-      job.current?.cancel()
+      leaveImport(own)
     }
   }, [])
 
   // Começa no clique, não num efeito: o StrictMode analisaria o chat duas vezes.
   function analyze(chat: ChatSummary): void {
-    job.current?.cancel()
+    // o main cancela a análise anterior e descarta o rascunho dela
+    const isCurrent = picks.current.begin()
     setWait(null)
     stall.current?.stop()
     stall.current = watchStall(setStalled)
     setStep({ name: 'analyzing', chat, fetched: 0, error: null })
-    job.current = startImport(window.api.import, chat, {
-      done: (summary) => {
+    window.api.import.analyze(chat).then(
+      (summary) => {
+        if (!isCurrent()) return
         stall.current?.stop()
         setWait(null)
         setStep({ name: 'preview', summary })
       },
-      failed: (failure) => {
+      (failure) => {
+        // CANCELLED: a análise foi trocada por outra ou abandonada, não é um erro
+        if (!isCurrent() || errorCode(failure) === 'CANCELLED') return
         stall.current?.stop()
         setWait(null)
         const error = describeError(errorCode(failure))
         setStep((now) => (now.name === 'analyzing' ? { ...now, error } : now))
       }
-    })
+    )
   }
 
   function toList(): void {
-    job.current?.cancel()
-    job.current = null
+    leaveImport(picks.current)
     stall.current?.stop()
     setWait(null)
     setStep({ name: 'list' })
@@ -106,10 +118,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
       <ImportPreview
         summary={step.summary}
         notice={<FloodNotice seconds={wait} />}
-        onSaved={(courseId) => {
-          job.current?.release()
-          onImported(courseId)
-        }}
+        onSaved={onImported}
         onCancel={toList}
         onSessionExpired={onSessionExpired}
       />

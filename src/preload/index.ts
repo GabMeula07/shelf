@@ -31,9 +31,8 @@ const api: AppApi = {
   chats: { list: () => invoke('chats:list') },
   import: {
     analyze: (chat) => invoke('import:analyze', chat),
-    cancelAnalyze: () => invoke('import:cancelAnalyze'),
+    cancel: () => invoke('import:cancel'),
     save: (draftId) => invoke('import:save', draftId),
-    discard: (draftId) => invoke('import:discard', draftId),
     onProgress: (cb) => subscribe('import:progress', cb),
     onFloodWait: (cb) => subscribe('import:floodWait', cb)
   },
