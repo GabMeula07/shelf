@@ -1,0 +1,168 @@
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.2;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(168px, auto);
+  gap: 16px;
+  grid-auto-flow: dense;
+}
+.b2 {
+  grid-column: span 2;
+}
+.b22 {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+.b1r {
+  grid-row: span 2;
+}
+@media (max-width: 900px) {
+  .bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .b22,
+  .b1r {
+    grid-row: auto;
+  }
+}
+@media (max-width: 560px) {
+  .bento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .b2,
+  .b22 {
+    grid-column: auto;
+  }
+}
+
+.fill {
+  animation: grow 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes grow {
+  from {
+    width: 0;
+  }
+}
+
+.cc {
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s;
+}
+@media (hover: hover) {
+  .cc:hover {
+    transform: translateY(-4px);
+  }
+}
+
+.track {
+  scrollbar-width: none;
+}
+.track::-webkit-scrollbar {
+  display: none;
+}
+.track:focus-visible {
+  outline: 2px solid var(--text);
+}
+
+/* borda que gira + brilho que segue o ponteiro (--mx/--my vêm do Shell) */
+@property --a {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.gb {
+  position: relative;
+}
+.gb::before,
+.gb::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.gb::before {
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--a),
+    transparent 0 58%,
+    var(--acc, var(--accent)) 80%,
+    rgba(255, 255, 255, 0.9) 84%,
+    transparent 90%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: spin 6s linear infinite;
+}
+.gb::after {
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.08),
+    transparent 70%
+  );
+}
+.gb:nth-child(2n)::before {
+  animation-duration: 8s;
+  animation-delay: -3s;
+}
+.gb:nth-child(3n)::before {
+  animation-duration: 7s;
+  animation-delay: -5s;
+}
+@keyframes spin {
+  to {
+    --a: 360deg;
+  }
+}
+@media (hover: hover) {
+  .gb:hover::before,
+  .gb:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    animation: none;
+  }
+  .cc {
+    transition: none;
+  }
+  .cc:hover {
+    transform: none;
+  }
+  .track {
+    scroll-behavior: auto;
+  }
+  .gb::before {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .orb {
+    display: none;
+  }
+  .glass,
+  [style*='backdrop-filter'] {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface-1) !important;
+  }
+}
