@@ -1,12 +1,14 @@
 import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
+import type { Identity } from './modules/identity'
 import type { ImportService } from './modules/import'
 import type { Playback } from './modules/playback'
 import type { Learning } from './modules/learning'
 import type { TelegramConnection } from './modules/telegram'
 
 type Services = {
+  identity: Identity
   learning: Learning
   playback: Playback
   connection: TelegramConnection
@@ -46,16 +48,16 @@ const toSender =
   }
 
 export function registerIpc(services: Services): void {
-  const { learning, playback, connection, imports } = services
+  const { identity, learning, playback, connection, imports } = services
   const gw = connection.gateway
 
-  handle('auth:status', () => connection.status())
+  handle('auth:status', () => identity.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
-    connection.setCredentials(id, hash)
+    identity.setCredentials(id, hash)
   )
-  handle('auth:sendCode', (phone: string) => gw.sendCode(phone))
-  handle('auth:signIn', (code: string) => gw.signIn(code))
-  handle('auth:checkPassword', (password: string) => gw.checkPassword(password))
+  handle('auth:sendCode', (phone: string) => identity.sendCode(phone))
+  handle('auth:signIn', (code: string) => identity.signIn(code))
+  handle('auth:checkPassword', (password: string) => identity.checkPassword(password))
 
   handle('chats:list', () => gw.listChats())
 

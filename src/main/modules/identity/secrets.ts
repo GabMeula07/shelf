@@ -3,24 +3,23 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { dirname } from 'node:path'
 import { paths } from '../../platform/paths'
 import { hasSecureStorage } from './secure-storage'
+import type { SecretStore } from './types'
 
 export { hasSecureStorage }
 
-type Secrets = { apiId: number; apiHash: string; session: string }
-
 // Só usar depois de `app.whenReady()`: antes disso o backend do Linux é "unknown".
-export const secrets = {
-  load(): Secrets | null {
+export const secrets: SecretStore = {
+  load() {
     if (!existsSync(paths.secrets())) return null
     try {
-      return JSON.parse(safeStorage.decryptString(readFileSync(paths.secrets()))) as Secrets
+      return JSON.parse(safeStorage.decryptString(readFileSync(paths.secrets())))
     } catch {
       // Arquivo corrompido ou chave do cofre trocada: é preciso entrar de novo.
       return null
     }
   },
 
-  save(value: Secrets): void {
+  save(value) {
     // getSelectedStorageBackend() só existe no Linux.
     const backend = process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : ''
     if (!hasSecureStorage(process.platform, safeStorage.isEncryptionAvailable(), backend)) {
@@ -38,7 +37,7 @@ export const secrets = {
     renameSync(temp, paths.secrets())
   },
 
-  clear(): void {
+  clear() {
     rmSync(paths.secrets(), { force: true })
   }
 }

@@ -15,7 +15,8 @@ import { Learning, ProgressRepository } from './modules/learning'
 import { Playback } from './modules/playback'
 import { quitAfter } from './platform/shutdown'
 import { startOrQuit } from './platform/startup'
-import { TelegramConnection, createGramjsGateway, secrets } from './modules/telegram'
+import { Identity, secrets } from './modules/identity'
+import { TelegramConnection, createGramjsGateway } from './modules/telegram'
 
 function broadcastFloodWait(seconds: number): void {
   for (const window of BrowserWindow.getAllWindows()) {
@@ -46,7 +47,15 @@ async function startServices(): Promise<void> {
     tmpRoot: tmpdir()
   })
   const imports = new ImportService(connection.gateway, catalog)
-  registerIpc({ learning, playback, connection, imports })
+  const gw = connection.gateway
+  const identity = new Identity(secrets, {
+    isAuthorized: () => gw.isAuthorized(),
+    sendCode: (phone) => gw.sendCode(phone),
+    signIn: (code) => gw.signIn(code),
+    checkPassword: (password) => gw.checkPassword(password),
+    reset: () => connection.close()
+  })
+  registerIpc({ identity, learning, playback, connection, imports })
 
   // o banco só fecha depois que o servidor de mídia parou de ler dele
   app.on(
