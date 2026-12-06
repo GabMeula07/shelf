@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import type { CourseCard } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
-import { percentOf } from '../progress-view'
 
 type Props = {
   onImport: () => void
@@ -57,12 +56,11 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                 </h2>
                 <progress
                   aria-label={`Progresso de ${course.title}`}
-                  value={course.completed}
+                  value={course.completedCount}
                   max={course.total || 1}
                 />
                 <p>
-                  {course.completed}/{course.total} aulas ·{' '}
-                  {percentOf(course.completed, course.total)}%
+                  {course.completedCount}/{course.total} aulas · {course.percent}%
                 </p>
                 {resume && (
                   <div className="resume">

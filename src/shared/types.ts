@@ -57,14 +57,17 @@ export type ClassifiedCourse = {
 
 export type PeerRef = { kind: 'channel' | 'chat'; id: string; accessHash: string | null }
 
+export type LessonStatus = 'not-started' | 'in-progress' | 'completed'
+
 export type LessonView = {
   id: string
   code: string | null
   number: string | null
   title: string
   durationSec: number
-  positionSec: number
-  completed: boolean
+  status: LessonStatus
+  /** De 1 a 99, só para aula em andamento com duração conhecida. */
+  watchedPercent: number | null
 }
 
 export type NodeView = {
@@ -73,7 +76,7 @@ export type NodeView = {
   number: string | null
   title: string
   total: number
-  completed: number
+  completedCount: number
   children: NodeView[]
   lessons: LessonView[]
 }
@@ -82,6 +85,10 @@ export type CourseTree = {
   id: string
   title: string
   strategy: string
+  /** O curso inteiro, aulas sem módulo incluídas. */
+  total: number
+  completedCount: number
+  percent: number
   modules: NodeView[]
   unassigned: LessonView[]
 }
@@ -90,7 +97,8 @@ export type CourseCard = {
   id: string
   title: string
   total: number
-  completed: number
+  completedCount: number
+  percent: number
   resume: { lessonId: string; title: string; resumeAtSec: number } | null
 }
 
