@@ -106,10 +106,12 @@ describe('IPC', () => {
   })
 
   it('player:setSpeed refuses invalid speeds', async () => {
-    for (const speed of [NaN, 0, -1, Infinity]) {
-      await expect(invoke('player:setSpeed', 'c1', speed)).rejects.toThrow(/^INVALID_SPEED$/)
-    }
-    expect(services.learning.setCourseSpeed).not.toHaveBeenCalled()
+    // a regra é do learning; aqui só se garante que o código atravessa o IPC
+    services.learning.setCourseSpeed.mockImplementation(() => {
+      throw new Error('INVALID_SPEED')
+    })
+    await expect(invoke('player:setSpeed', 'c1', NaN)).rejects.toThrow(/^INVALID_SPEED$/)
+    expect(services.learning.setCourseSpeed).toHaveBeenCalledWith('c1', NaN)
   })
 
   it('player:openExternally fails when the system cannot open the file', async () => {

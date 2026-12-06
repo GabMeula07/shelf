@@ -299,3 +299,51 @@ describe('ProgressRepository', () => {
     expect(progress.forLessons([f001, f005]).has(f005)).toBe(false)
   })
 })
+
+describe('course speed', () => {
+  it('refuses invalid speeds without writing', () => {
+    learning.setCourseSpeed(courseId, 1.25)
+    for (const speed of [NaN, 0, -1, Infinity]) {
+      expect(() => learning.setCourseSpeed(courseId, speed)).toThrow(/^INVALID_SPEED$/)
+    }
+    expect(learning.getLessonPlayback(f001).speed).toBe(1.25)
+  })
+
+  it('ignores a valid speed for an unknown course', () => {
+    expect(() => learning.setCourseSpeed('nope', 1.5)).not.toThrow()
+  })
+})
+
+describe('library', () => {
+  it('reads the progress of every course at once', () => {
+    const otherId = catalog.saveImportedCourse(
+      { kind: 'channel', id: '999', accessHash: null },
+      'Outro',
+      classify([video(1, 'Primeira'), video(2, 'Segunda')]),
+      2
+    )
+    const other = learning.getCourseTree(otherId).modules[0].lessons
+    learning.saveProgress(f001, 100, 100)
+    learning.saveProgress(other[1].id, 30, 100)
+
+    const forLessons = vi.spyOn(progress, 'forLessons')
+    const cards = learning.listCourses()
+    expect(forLessons).toHaveBeenCalledOnce()
+    expect(cards).toEqual([
+      {
+        id: courseId,
+        title: 'Asimov',
+        total: 4,
+        completed: 1,
+        resume: { lessonId: f001, title: 'Apresentação', positionSec: 0 }
+      },
+      {
+        id: otherId,
+        title: 'Outro',
+        total: 2,
+        completed: 0,
+        resume: { lessonId: other[1].id, title: 'Segunda', positionSec: 30 }
+      }
+    ])
+  })
+})

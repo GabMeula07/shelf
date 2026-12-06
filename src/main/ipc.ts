@@ -86,10 +86,9 @@ export function registerIpc(services: Services): void {
   handle('player:setCompleted', (...[id, done]: Args<AppApi['player']['setCompleted']>) =>
     learning.setCompleted(id, done)
   )
-  handle('player:setSpeed', (...[courseId, speed]: Args<AppApi['player']['setSpeed']>) => {
-    if (!Number.isFinite(speed) || speed <= 0) throw new Error('INVALID_SPEED')
+  handle('player:setSpeed', (...[courseId, speed]: Args<AppApi['player']['setSpeed']>) =>
     learning.setCourseSpeed(courseId, speed)
-  })
+  )
   handle('player:openExternally', async (lessonId: string) => {
     // openPath não rejeita: devolve a mensagem de erro
     if (await shell.openPath(await playback.exportLesson(lessonId))) throw new Error('OPEN_FAILED')
