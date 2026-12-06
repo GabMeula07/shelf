@@ -223,3 +223,47 @@ describe('BlockCache.enforceLimit', () => {
     expect(index.get('a')?.bytesCached).toBe(BLOCK)
   })
 })
+
+describe('BlockCache.close', () => {
+  it('depois de close, um download em curso não toca disco nem índice', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const src = media()
+    src.fetchBlock.mockImplementationOnce(async (i: number) => {
+      await gate
+      return Buffer.from(block(i))
+    })
+    const pending = cache.getBlock('a', src, 0)
+    cache.close()
+    const get = vi.spyOn(index, 'get')
+    const put = vi.spyOn(index, 'put')
+    release()
+    expect((await pending).equals(block(0))).toBe(true)
+    expect(existsSync(file('a'))).toBe(false)
+    expect(get).not.toHaveBeenCalled()
+    expect(put).not.toHaveBeenCalled()
+  })
+
+  it('getBlock depois de close rejeita com CACHE_CLOSED', async () => {
+    cache.close()
+    const get = vi.spyOn(index, 'get')
+    await expect(cache.getBlock('a', media(), 0)).rejects.toThrow('CACHE_CLOSED')
+    expect(get).not.toHaveBeenCalled()
+  })
+
+  it('prefetch depois de close não baixa nada', () => {
+    const src = media()
+    cache.close()
+    cache.prefetch('a', src, 0, 3)
+    expect(src.fetchBlock).not.toHaveBeenCalled()
+  })
+
+  it('enforceLimit depois de close não lê o banco', () => {
+    cache.close()
+    const list = vi.spyOn(index, 'listByLastAccess')
+    const setting = vi.spyOn(settings, 'get')
+    cache.enforceLimit()
+    expect(list).not.toHaveBeenCalled()
+    expect(setting).not.toHaveBeenCalled()
+  })
+})

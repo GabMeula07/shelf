@@ -57,7 +57,7 @@ async function startServices(): Promise<void> {
   })
   registerIpc({ identity, learning, playback, imports })
 
-  // o banco só fecha depois que o servidor de mídia parou de ler dele
+  // o cache se fecha antes: downloads e exportações que terminarem depois não tocam o banco
   app.on(
     'will-quit',
     quitAfter(

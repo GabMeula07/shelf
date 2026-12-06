@@ -100,4 +100,26 @@ describe('Playback', () => {
     await expect(fetch(url)).rejects.toThrow()
     expect(readdirSync(tmpRoot)).toEqual([])
   })
+
+  it('stop fecha o cache antes do banco', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    openMedia.mockImplementationOnce(async () => ({
+      sizeBytes: content.length,
+      mimeType: 'video/mp4',
+      fetchBlock: async (index: number) => {
+        await gate
+        return fetchBlock(index)
+      }
+    }))
+    const player = await start()
+    const exporting = player.exportLesson(lessonId).catch((error: Error) => error)
+    await vi.waitFor(() => expect(openMedia).toHaveBeenCalled())
+    await player.stop()
+    playback = null
+    db.close()
+    db = openDatabase(':memory:') // o afterEach fecha este
+    release()
+    expect(await exporting).toMatchObject({ message: 'CACHE_CLOSED' })
+  })
 })
