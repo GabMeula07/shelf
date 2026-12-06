@@ -7,16 +7,19 @@ import { CatalogRepository } from '../../../../src/main/modules/catalog'
 import { Learning, ProgressRepository } from '../../../../src/main/modules/learning'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { ImportService } from '../../../../src/main/modules/import/import-service'
-import type { ChatSummary, TelegramGateway } from '../../../../src/main/modules/telegram'
+import type { TelegramChat, TelegramGateway } from '../../../../src/main/modules/telegram'
 import type { RawMessage } from '../../../../src/main/modules/course-structure/types'
-import type { NodeView } from '../../../../src/shared/types'
+import type { ChatSummary, NodeView } from '../../../../src/shared/types'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
-const chat: ChatSummary = {
+const chat: TelegramChat = {
   peer: { kind: 'channel', id: '123', accessHash: '456' },
   title: 'Asimov',
   kind: 'channel'
 }
+
+// o que a tela recebe do listChats para o mesmo chat
+const listed: ChatSummary = { id: 'channel:123', title: 'Asimov', kind: 'channel' }
 
 const doc: RawMessage = {
   id: 9,
@@ -40,7 +43,8 @@ function fakeGateway(msgs: RawMessage[]): { gateway: TelegramGateway; iterHistor
       yield msg
     }
   })
-  return { gateway: { iterHistory } as unknown as TelegramGateway, iterHistory }
+  const listChats = async (): Promise<TelegramChat[]> => [chat]
+  return { gateway: { iterHistory, listChats } as unknown as TelegramGateway, iterHistory }
 }
 
 const titles = (nodes: NodeView[]): unknown[] => nodes.map((n) => [n.title, titles(n.children)])
@@ -185,7 +189,8 @@ describe('save', () => {
 describe('cancel', () => {
   it('forgets the current draft', async () => {
     const imports = service()
-    const { draftId } = await imports.analyzeLatest(chat, listeners())
+    await imports.listChats()
+    const { draftId } = await imports.analyzeLatest(listed, listeners())
     imports.cancel()
     expect(() => imports.save(draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
     expect(learning.listCourses()).toEqual([])
@@ -278,7 +283,12 @@ function gatedGateway(): { gateway: TelegramGateway; release: () => void; iterHi
     }
     yield* history
   })
-  return { gateway: { iterHistory } as unknown as TelegramGateway, release, iterHistory }
+  const listChats = async (): Promise<TelegramChat[]> => [chat]
+  return {
+    gateway: { iterHistory, listChats } as unknown as TelegramGateway,
+    release,
+    iterHistory
+  }
 }
 
 const listeners = (): { onProgress: Mock; onFloodWait: Mock } => ({
@@ -290,12 +300,13 @@ describe('only the latest analysis counts', () => {
   it('a new analysis cancels the previous one and silences it', async () => {
     const fake = gatedGateway()
     const imports = new ImportService(fake.gateway, catalog)
+    await imports.listChats()
     const first = listeners()
-    const running = imports.analyzeLatest(chat, first)
+    const running = imports.analyzeLatest(listed, first)
     const settled = expect(running).rejects.toThrow(/^CANCELLED$/)
     await vi.waitFor(() => expect(first.onProgress).toHaveBeenCalledWith(1))
 
-    const second = imports.analyzeLatest(chat, listeners())
+    const second = imports.analyzeLatest(listed, listeners())
     fake.release()
     await settled
     await expect(second).resolves.toMatchObject({ draftId: expect.any(String) })
@@ -306,8 +317,9 @@ describe('only the latest analysis counts', () => {
   it('cancel rejects the running analysis with CANCELLED', async () => {
     const fake = gatedGateway()
     const imports = new ImportService(fake.gateway, catalog)
+    await imports.listChats()
     const first = listeners()
-    const running = imports.analyzeLatest(chat, first)
+    const running = imports.analyzeLatest(listed, first)
     const settled = expect(running).rejects.toThrow(/^CANCELLED$/)
     await vi.waitFor(() => expect(first.onProgress).toHaveBeenCalledWith(1))
     imports.cancel()
@@ -317,8 +329,9 @@ describe('only the latest analysis counts', () => {
 
   it('cancel with nothing running does nothing', async () => {
     const imports = service()
+    await imports.listChats()
     expect(() => imports.cancel()).not.toThrow()
-    await expect(imports.analyzeLatest(chat, listeners())).resolves.toMatchObject({
+    await expect(imports.analyzeLatest(listed, listeners())).resolves.toMatchObject({
       draftId: expect.any(String)
     })
   })
@@ -326,8 +339,9 @@ describe('only the latest analysis counts', () => {
   it('hands wrapped listeners to the history read', async () => {
     const fake = gatedGateway()
     const imports = new ImportService(fake.gateway, catalog)
+    await imports.listChats()
     const own = listeners()
-    const running = imports.analyzeLatest(chat, own)
+    const running = imports.analyzeLatest(listed, own)
     fake.release()
     await running
     expect(own.onProgress).toHaveBeenCalledWith(2)
@@ -338,15 +352,17 @@ describe('only the latest analysis counts', () => {
 describe('one draft at a time', () => {
   it('cancel after the analysis resolved discards its draft', async () => {
     const imports = service()
-    const { draftId } = await imports.analyzeLatest(chat, listeners())
+    await imports.listChats()
+    const { draftId } = await imports.analyzeLatest(listed, listeners())
     imports.cancel()
     expect(() => imports.save(draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
   })
 
   it('a new analysis discards the previous draft', async () => {
     const imports = service()
-    const first = await imports.analyzeLatest(chat, listeners())
-    const second = await imports.analyzeLatest(chat, listeners())
+    await imports.listChats()
+    const first = await imports.analyzeLatest(listed, listeners())
+    const second = await imports.analyzeLatest(listed, listeners())
     expect(() => imports.save(first.draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
     expect(imports.save(second.draftId)).toEqual(expect.any(String))
   })
@@ -357,9 +373,33 @@ describe('one draft at a time', () => {
 
   it('cancel after save leaves the saved course alone', async () => {
     const imports = service()
-    const { draftId } = await imports.analyzeLatest(chat, listeners())
+    await imports.listChats()
+    const { draftId } = await imports.analyzeLatest(listed, listeners())
     const courseId = imports.save(draftId)
     imports.cancel()
     expect(catalog.listCourses().map((course) => course.id)).toEqual([courseId])
+  })
+})
+
+describe('chats', () => {
+  it('lists chats with an opaque id and no Telegram identity', async () => {
+    const chats = await service().listChats()
+    expect(chats).toEqual([listed])
+    expect(JSON.stringify(chats)).not.toContain('accessHash')
+  })
+
+  it('analyzes a listed chat by its id', async () => {
+    const imports = service()
+    await imports.listChats()
+    await expect(imports.analyzeLatest(listed, listeners())).resolves.toMatchObject({
+      title: 'Asimov'
+    })
+  })
+
+  it('rejects an unlisted chat without reading history', async () => {
+    const fake = fakeGateway(history)
+    const imports = new ImportService(fake.gateway, catalog)
+    await expect(imports.analyzeLatest(listed, listeners())).rejects.toThrow('CHAT_NOT_FOUND')
+    expect(fake.iterHistory).not.toHaveBeenCalled()
   })
 })

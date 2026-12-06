@@ -1,16 +1,8 @@
 // Sem importar o Electron: o cofre e a conexão chegam de fora.
-import type { AuthStatus } from '../../../shared/api'
-import type { PeerRef } from '../../../shared/types'
-import type { TelegramMessage } from './gateway'
-import type { MediaHandle, TelegramGateway } from './gateway'
+import type { SecretStore, Secrets } from '../identity'
+import type { MediaHandle, PeerRef, TelegramGateway, TelegramMessage } from './gateway'
 
-export type Secrets = { apiId: number; apiHash: string; session: string }
-
-type SecretStore = {
-  load(): Secrets | null
-  save(value: Secrets): void
-  clear(): void
-}
+export type { Secrets }
 
 /** `onFloodWait` deve receber toda espera de FLOOD_WAIT que o gateway cumprir. */
 type Connect = (
@@ -19,7 +11,6 @@ type Connect = (
   onFloodWait: (seconds: number) => void
 ) => Promise<TelegramGateway>
 
-const STATUS_TIMEOUT_MS = 8000
 const LOGOUT_TIMEOUT_MS = 5000
 /**
  * Uma chamada pendente cuja conexão passa esse tempo sem receber nenhum byte é tida como
@@ -61,39 +52,6 @@ export class TelegramConnection {
     private readonly secrets: SecretStore,
     private readonly connect: Connect
   ) {}
-
-  // Sem rede não é logout: só um "não autorizado" explícito do Telegram derruba a sessão.
-  async status(): Promise<AuthStatus> {
-    const saved = this.secrets.load()
-    if (!saved) return 'needs-credentials'
-    if (!saved.session) return 'needs-login'
-
-    let timer: NodeJS.Timeout | undefined
-    const authorized = await Promise.race([
-      this.gateway.isAuthorized().catch(() => true),
-      new Promise<boolean>((resolve) => {
-        timer = setTimeout(resolve, STATUS_TIMEOUT_MS, true)
-      })
-    ])
-    clearTimeout(timer)
-    if (authorized) return 'ready'
-
-    try {
-      this.secrets.save({ ...saved, session: '' })
-    } catch {
-      this.secrets.clear()
-    }
-    this.close()
-    return 'needs-login'
-  }
-
-  /** Lança `NO_SECRET_STORE` sem cofre do sistema. */
-  setCredentials(apiId: number, apiHash: string): void {
-    const hash = typeof apiHash === 'string' ? apiHash.trim() : ''
-    if (!Number.isInteger(apiId) || apiId <= 0 || !hash) throw new Error('INVALID_CREDENTIALS')
-    this.secrets.save({ apiId, apiHash: hash, session: '' })
-    this.close()
-  }
 
   close(): void {
     const old = this.current

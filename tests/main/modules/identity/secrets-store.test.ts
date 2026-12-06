@@ -39,12 +39,12 @@ describe('secrets', () => {
   afterEach(() => rmSync(state.dir, { recursive: true, force: true }))
 
   it('does not touch safeStorage on import', async () => {
-    await import('../../../../src/main/modules/telegram/secrets')
+    await import('../../../../src/main/modules/identity/secrets')
     expect(state.calls).toBe(0)
   })
 
   it('saves encrypted, loads back and clears', async () => {
-    const { secrets } = await import('../../../../src/main/modules/telegram/secrets')
+    const { secrets } = await import('../../../../src/main/modules/identity/secrets')
     expect(secrets.load()).toBeNull()
     secrets.save(value)
     expect(readFileSync(file()).toString()).not.toContain('fake-session')
@@ -54,14 +54,14 @@ describe('secrets', () => {
   })
 
   it('writes nothing without a secure store', async () => {
-    const { secrets } = await import('../../../../src/main/modules/telegram/secrets')
+    const { secrets } = await import('../../../../src/main/modules/identity/secrets')
     state.available = false
     expect(() => secrets.save(value)).toThrow('NO_SECRET_STORE')
     expect(existsSync(file())).toBe(false)
   })
 
   it('replaces the file through a private temp file', async () => {
-    const { secrets } = await import('../../../../src/main/modules/telegram/secrets')
+    const { secrets } = await import('../../../../src/main/modules/identity/secrets')
     writeFileSync(`${file()}.tmp`, 'leftover')
     chmodSync(`${file()}.tmp`, 0o644)
     writeFileSync(file(), 'old')

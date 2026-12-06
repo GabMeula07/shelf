@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CatalogRepository, readingOrder } from '../../../../src/main/modules/catalog'
 import { classify } from '../../../../src/main/modules/course-structure'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
-import type { PeerRef } from '../../../../src/shared/types'
+import type { CoursePeer } from '../../../../src/main/modules/catalog'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
-const peer: PeerRef = { kind: 'channel', id: '123', accessHash: '456' }
+const peer: CoursePeer = { kind: 'channel', id: '123', accessHash: '456' }
 const course = classify([
   textMsg(1, GUIDE_ASIMOV),
   video(9, 'Aula extra'),
@@ -96,5 +96,12 @@ describe('catalog repository', () => {
       expect(repo.findCourseByPeer({ ...peer, id: '999' })).toBeNull()
       expect(repo.findCourseByPeer({ ...peer, kind: 'chat' })).toBeNull()
     })
+  })
+
+  it('finds a basic group course stored with kind chat', () => {
+    // peer_json gravado antes da fase 5: grupos básicos usam kind 'chat'
+    const group = { kind: 'chat' as const, id: '7', accessHash: null }
+    const id = repo.saveImportedCourse(group, 'Grupo', course, 12)
+    expect(repo.findCourseByPeer(group)).toBe(id)
   })
 })

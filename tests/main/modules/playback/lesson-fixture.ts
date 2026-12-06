@@ -1,8 +1,8 @@
 import { CatalogRepository } from '../../../../src/main/modules/catalog'
 import { BLOCK } from '../../../../src/main/modules/playback/block-cache'
-import type { PeerRef } from '../../../../src/shared/types'
+import type { CoursePeer } from '../../../../src/main/modules/catalog'
 
-export const PEER: PeerRef = { kind: 'chat', id: '1', accessHash: null }
+export const PEER: CoursePeer = { kind: 'chat', id: '1', accessHash: null }
 export const content = Buffer.alloc(BLOCK + 5, 7)
 
 export const fetchBlock = async (index: number): Promise<Buffer> =>
