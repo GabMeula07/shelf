@@ -1,4 +1,10 @@
-import type { CourseStrategy, PeerRef } from '../../../shared/types'
+import type { CourseStrategy } from '../../../shared/types'
+
+/**
+ * O chat de origem como está gravado em `courses.peer_json` (forma do CoursePeer do telegram).
+ * Os valores de `kind` são os gravados: mudá-los exige migração.
+ */
+export type CoursePeer = { kind: 'channel' | 'chat'; id: string; accessHash: string | null }
 
 export type StructureLesson = {
   id: string
@@ -30,7 +36,7 @@ export type CourseSummary = { id: string; title: string; lessons: StructureLesso
 
 export type CatalogLesson = StructureLesson & {
   courseId: string
-  peer: PeerRef
+  peer: CoursePeer
   messageId: number
   sizeBytes: number
   mimeType: string

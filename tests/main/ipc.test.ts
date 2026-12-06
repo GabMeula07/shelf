@@ -29,11 +29,7 @@ const playback = { lessonId: 'l1', title: 'Aula' }
 let services: {
   learning: Record<string, ReturnType<typeof vi.fn>>
   playback: { open: ReturnType<typeof vi.fn>; exportLesson: ReturnType<typeof vi.fn> }
-  connection: {
-    status: ReturnType<typeof vi.fn>
-    setCredentials: ReturnType<typeof vi.fn>
-    gateway: object
-  }
+  identity: Record<string, ReturnType<typeof vi.fn>>
   imports: Record<string, ReturnType<typeof vi.fn>>
 }
 
@@ -55,12 +51,15 @@ beforeEach(() => {
       open: vi.fn(() => 'http://u'),
       exportLesson: vi.fn(async () => '/tmp/aula.mp4')
     },
-    connection: {
+    identity: {
       status: vi.fn(),
       setCredentials: vi.fn(),
-      gateway: { openMedia: vi.fn(), sendCode: vi.fn(), signIn: vi.fn(), checkPassword: vi.fn() }
+      sendCode: vi.fn(),
+      signIn: vi.fn(async () => 'ok'),
+      checkPassword: vi.fn()
     },
     imports: {
+      listChats: vi.fn(async () => []),
       analyzeLatest: vi.fn(async () => ({ draftId: 'd' })),
       cancel: vi.fn(),
       save: vi.fn()
@@ -156,5 +155,18 @@ describe('IPC', () => {
   it('import:cancel cancels the import session', async () => {
     await invoke('import:cancel')
     expect(services.imports.cancel).toHaveBeenCalledOnce()
+  })
+
+  it('auth:signIn routes to identity', async () => {
+    services.identity.signIn.mockResolvedValue('needs-password')
+    await expect(invoke('auth:signIn', '123')).resolves.toBe('needs-password')
+    expect(services.identity.signIn).toHaveBeenCalledWith('123')
+  })
+
+  it('chats:list routes to the import session', async () => {
+    services.imports.listChats.mockResolvedValue([{ id: 'channel:1', title: 't', kind: 'channel' }])
+    await expect(invoke('chats:list')).resolves.toEqual([
+      { id: 'channel:1', title: 't', kind: 'channel' }
+    ])
   })
 })
