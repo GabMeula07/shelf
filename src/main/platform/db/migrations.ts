@@ -1,7 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite'
 
-// index + 1 is the PRAGMA user_version reached by applying the entry
-const MIGRATIONS = [
+// index + 1 is the PRAGMA user_version reached by applying the entry.
+// MIGRATIONS[0] is the v1 schema that users have on disk: never edit it.
+export const MIGRATIONS: readonly string[] = [
   `
   CREATE TABLE courses (
     id TEXT PRIMARY KEY,
@@ -68,11 +69,40 @@ const MIGRATIONS = [
   `
 ]
 
-export function migrate(db: DatabaseSync): void {
+/**
+ * Applies migrations up to `target`, one transaction each. FKs are off while a migration
+ * runs (SQLite ignores the pragma inside a transaction and table rebuilds need it off),
+ * checked before COMMIT, and back on afterwards whatever happens. A failing migration
+ * rolls back and leaves the database at the previous version.
+ */
+export function migrate(
+  db: DatabaseSync,
+  target = MIGRATIONS.length,
+  migrations: readonly string[] = MIGRATIONS
+): void {
   const { user_version: current } = db.prepare('PRAGMA user_version').get() as {
     user_version: number
   }
-  for (let version = current; version < MIGRATIONS.length; version++) {
-    db.exec(`BEGIN; ${MIGRATIONS[version]}; PRAGMA user_version = ${version + 1}; COMMIT;`)
+  for (let version = current; version < target; version++) {
+    db.exec('PRAGMA foreign_keys = OFF')
+    try {
+      db.exec('BEGIN')
+      try {
+        db.exec(migrations[version])
+        const broken = db.prepare('PRAGMA foreign_key_check').all() as { table: string }[]
+        if (broken.length > 0) {
+          throw new Error(
+            `migração ${version + 1}: chave estrangeira quebrada em ${broken[0].table}`
+          )
+        }
+        db.exec(`PRAGMA user_version = ${version + 1}`)
+        db.exec('COMMIT')
+      } catch (error) {
+        if (db.isTransaction) db.exec('ROLLBACK')
+        throw error
+      }
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON')
+    }
   }
 }
