@@ -1,3 +1,4 @@
+import { ArrowLeft, Check, ChevronRight, Circle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
@@ -39,7 +40,7 @@ function Lessons(props: { lessons: LessonView[]; actions: Actions }): React.JSX.
               title="Concluída"
               onClick={() => actions.toggle(lesson.id, !done)}
             >
-              <span aria-hidden="true">{done ? '✓' : '○'}</span>
+              {done ? <Check size={18} /> : <Circle size={18} />}
             </button>
             <button type="button" className="lesson-play" onClick={() => actions.play(lesson.id)}>
               {lesson.code && <span className="mono faint">{lesson.code}</span>}
@@ -77,7 +78,10 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
         }}
       >
         <summary>
-          <h2>{heading(node)}</h2>
+          <h2>
+            <ChevronRight className="chev" size={16} />
+            {heading(node)}
+          </h2>
           <span className="module-progress dim">
             <span
               className="bar bar-thin"
@@ -91,7 +95,7 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
             </span>
             <span className={done ? 'accent' : undefined}>
               {node.completedCount}/{node.total}
-              {done && ' ✓'}
+              {done && <Check size={14} />}
             </span>
           </span>
         </summary>
@@ -109,7 +113,10 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
         else openSections.delete(node.id)
       }}
     >
-      <summary className="dim">{heading(node)}</summary>
+      <summary className="dim">
+        <ChevronRight className="chev" size={16} />
+        {heading(node)}
+      </summary>
       {content}
     </details>
   )
@@ -154,7 +161,7 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
   return (
     <div className="course">
       <button type="button" className="crumb" onClick={onBack}>
-        ← Biblioteca
+        <ArrowLeft size={16} /> Biblioteca
       </button>
       {loadError ? (
         <ErrorBox request={{ error: loadError, busy: false }} onRetry={reload} />

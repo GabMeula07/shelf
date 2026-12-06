@@ -67,6 +67,7 @@
   border: 1px solid transparent;
   border-radius: 10px;
   margin-right: 12px;
+  align-self: stretch;
   background: none;
   color: var(--text-dim);
   text-align: left;
@@ -154,6 +155,7 @@
     padding: 4px 8px 10px;
   }
   .side .nt {
+    align-self: auto;
     margin-right: 0;
     border-radius: 12px 12px 0 0;
   }
