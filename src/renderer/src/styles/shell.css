@@ -40,6 +40,7 @@
 }
 
 .side {
+  margin-top: 0;
   width: 216px;
   flex: 0 0 216px;
   padding: 20px 0 20px 12px;
