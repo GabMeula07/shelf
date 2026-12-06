@@ -10,6 +10,7 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/effects.css'
 import './styles/shell.css'
+import './styles/library.css'
 import './styles.css'
 
 createRoot(document.getElementById('root')!).render(
