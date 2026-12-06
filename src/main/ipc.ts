@@ -68,9 +68,8 @@ export function registerIpc(services: Services): void {
       }),
     true
   )
-  handle('import:cancelAnalyze', () => imports.cancelAnalysis())
+  handle('import:cancel', () => imports.cancel())
   handle('import:save', (draftId: string) => imports.save(draftId))
-  handle('import:discard', (draftId: string) => imports.discard(draftId))
 
   handle('library:list', () => learning.listCourses())
   handle('library:course', (id: string) => learning.getCourseTree(id))

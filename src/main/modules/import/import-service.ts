@@ -27,6 +27,8 @@ const countLessons = (nodes: DraftNode[]): number =>
 export class ImportService {
   private readonly drafts = new Map<string, Draft>()
   private readonly analyses = new LatestOnly()
+  /** O rascunho da sessão de importação: um por vez. */
+  private current: string | null = null
 
   constructor(
     private readonly gw: TelegramGateway,
@@ -75,21 +77,25 @@ export class ImportService {
 
   /**
    * Só a análise mais recente vale: começar uma cancela a anterior, que rejeita com
-   * `CANCELLED` e não emite mais nada.
+   * `CANCELLED` e não emite mais nada, e descarta o rascunho que houver.
    */
-  analyzeLatest(chat: ChatSummary, listeners: AnalysisListeners): Promise<ImportSummary> {
+  async analyzeLatest(chat: ChatSummary, listeners: AnalysisListeners): Promise<ImportSummary> {
     const signal = this.analyses.next()
-    return this.analyze(
+    this.discardCurrent()
+    const summary = await this.analyze(
       chat,
       whileCurrent(signal, (fetched: number) => listeners.onProgress(fetched)),
       signal,
       whileCurrent(signal, (seconds: number) => listeners.onFloodWait(seconds))
     )
+    this.current = summary.draftId
+    return summary
   }
 
-  /** Cancela a análise em curso, se houver. */
-  cancelAnalysis(): void {
+  /** Interrompe a análise em curso e descarta o rascunho que houver. Sem nada, não faz nada. */
+  cancel(): void {
     this.analyses.cancel()
+    this.discardCurrent()
   }
 
   save(draftId: string): string {
@@ -105,11 +111,13 @@ export class ImportService {
     )
     // only after the catalog save succeeded: a failed save can be retried
     this.drafts.delete(draftId)
+    if (this.current === draftId) this.current = null
     return courseId
   }
 
-  discard(draftId: string): void {
-    this.drafts.delete(draftId)
+  private discardCurrent(): void {
+    if (this.current) this.drafts.delete(this.current)
+    this.current = null
   }
 
   private assertNotImported(peer: PeerRef): void {
