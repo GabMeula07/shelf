@@ -7,7 +7,7 @@ import type {
   RawMessage
 } from '../../shared/types'
 import type { CatalogRepository } from '../modules/catalog'
-import { classify } from '../modules/course-structure'
+import { classify, pruneEmpty } from '../modules/course-structure'
 import type { ChatSummary, TelegramGateway } from '../modules/telegram'
 
 export type { ImportSummary }
@@ -16,12 +16,6 @@ type Draft = { peer: PeerRef; title: string; course: ClassifiedCourse; lastMessa
 
 const countLessons = (nodes: DraftNode[]): number =>
   nodes.reduce((sum, node) => sum + node.lessons.length + countLessons(node.children), 0)
-
-// the guide may list lessons that no longer exist, leaving empty branches behind
-const prune = (nodes: DraftNode[]): DraftNode[] =>
-  nodes
-    .map((node) => ({ ...node, children: prune(node.children) }))
-    .filter((node) => node.lessons.length || node.children.length)
 
 export class ImportService {
   private readonly drafts = new Map<string, Draft>()
@@ -64,7 +58,7 @@ export class ImportService {
       draftId,
       title: chat.title,
       strategy: course.strategy,
-      modules: prune(course.modules).length,
+      modules: pruneEmpty(course.modules).length,
       lessons,
       unassigned: course.unassigned.length,
       materials: course.materials.length
@@ -79,7 +73,7 @@ export class ImportService {
     const courseId = this.catalog.saveImportedCourse(
       peer,
       title,
-      { ...course, modules: prune(course.modules) },
+      { ...course, modules: pruneEmpty(course.modules) },
       lastMessageId
     )
     // only after the catalog save succeeded: a failed save can be retried
