@@ -96,6 +96,40 @@ describe('iterHistory', () => {
       { id: 2, date: 102, text: 'texto', media: null }
     ])
   })
+  it('reports a video mime without the video attribute as a document', async () => {
+    const document = new Api.Document({
+      id: big(1),
+      accessHash: big(2),
+      fileReference: Buffer.from('ref'),
+      date: 0,
+      mimeType: 'video/mp4',
+      size: big(10),
+      dcId: 4,
+      attributes: [new Api.DocumentAttributeFilename({ fileName: 'aula.mp4' })]
+    })
+    vi.spyOn(TelegramClient.prototype, 'iterMessages').mockImplementation(
+      () =>
+        (async function* () {
+          yield new Api.Message({
+            id: 1,
+            peerId: new Api.PeerChannel({ channelId: big(123) }),
+            date: 101,
+            message: '',
+            media: new Api.MessageMediaDocument({ document })
+          })
+        })() as never
+    )
+    const out: TelegramMessage[] = []
+    for await (const m of (await gateway()).iterHistory(peer, () => {})) out.push(m)
+    // decidir que é aula é do course-structure, não da ACL
+    expect(out[0].media).toEqual({
+      kind: 'document',
+      fileName: 'aula.mp4',
+      mimeType: 'video/mp4',
+      sizeBytes: 10,
+      durationSec: null
+    })
+  })
 })
 
 describe('openMedia', () => {

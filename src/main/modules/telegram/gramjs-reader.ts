@@ -49,7 +49,7 @@ function toTelegramMessage(message: Api.Message): TelegramMessage {
     const video = doc.attributes.find((a) => a instanceof Api.DocumentAttributeVideo)
     const file = doc.attributes.find((a) => a instanceof Api.DocumentAttributeFilename)
     media = {
-      kind: video || doc.mimeType.startsWith('video/') ? 'video' : 'document',
+      kind: video ? 'video' : 'document',
       fileName: file?.fileName ?? null,
       mimeType: doc.mimeType,
       sizeBytes: doc.size.toJSNumber(),
