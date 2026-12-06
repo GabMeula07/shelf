@@ -102,27 +102,27 @@ Regra central: **o que o usuário mudou à mão nunca é reescrito por reclassif
 ### 7.2 Estratégia em cascata
 1. **Guia fixado** — mensagem fixada (ou, se não houver, a mensagem com mais hashtags de aula) contendo linhas com prefixo `=`. Formato observado:
    ```
-   = 01 - Formação Engenheiro de Agentes de IA - Comece por aqui
+   = 01 - Introdução à Programação - Comece por aqui
    #F001 #F002 #F003 #F004
-   = 02 - Criando Agentes com Agno
-   == 01 O que é Agno
+   = 02 - Criando Programas com Python
+   == 01 O que é Python
    #F005 #F006 #F007 #F008
-   == 02 Criando Agentes com Agno
+   == 02 Criando Programas com Python
    #F009 … #F017
    ```
    - Nº de `=` = nível (1 = módulo, 2+ = seção aninhada).
    - Linha de hashtags atribui aulas (por código) ao último nó aberto.
    - `#Doc001` etc. = materiais.
-   - **O guia pode estar dividido em várias mensagens** quando o curso é grande (observado no curso “Full Cycle 4.0 Juniors”, que vai até `#F316`+). Detecção: o conjunto de mensagens que contêm linhas com `=` e hashtags de aula (a fixada é só ponto de partida). Elas são concatenadas em ordem de `message_id` e lidas como um guia só; a última seção aberta numa mensagem continua na seguinte.
+   - **O guia pode estar dividido em várias mensagens** quando o curso é grande (observado no curso “Design de Interfaces”, que vai até `#F316`+). Detecção: o conjunto de mensagens que contêm linhas com `=` e hashtags de aula (a fixada é só ponto de partida). Elas são concatenadas em ordem de `message_id` e lidas como um guia só; a última seção aberta numa mensagem continua na seguinte.
 2. **Legendas** — usado quando não há guia, e para completar aulas que o guia não cita. Formato observado:
    ```
-   #F058 4.1 - Gerando texto com OpenAI e Python
+   #F058 4.1 - Gerando texto com Python
    Cursos Adicionais
-   =02 - Como usar LLMs, MCPs e CursorAI
-   ==01 - LLMs alternativas - de modelos locais aos principais provedores do mundo
-   ===4 - Utilizando os modelos pagos GPT da OpenAI
+   =02 - Como usar bibliotecas e ferramentas
+   ==01 - Bibliotecas alternativas - das mais simples às mais usadas
+   ===4 - Utilizando as bibliotecas pagas
    ```
-   - 1ª linha: código (`#F\d+`), número (`\d+(\.\d+)*`) **opcional**, título; remover sufixos tipo `- By @usuario`. Há cursos em que o título é genérico e sem número `X.Y` (ex.: `#F002 Aula 01 - By @xEistibus` com caminho `01 Bonus FC Juniors` / `=01 Level up Juniors`); nesse caso o título exibido é o da legenda, e a ligação de materiais por `X.Y` (§8.7 regra 1) simplesmente não se aplica.
+   - 1ª linha: código (`#F\d+`), número (`\d+(\.\d+)*`) **opcional**, título; remover sufixos tipo `- By @usuario`. Há cursos em que o título é genérico e sem número `X.Y` (ex.: `#F002 Aula 01 - By @autor_exemplo` com caminho `01 Bônus Iniciantes` / `=01 Subindo de nível`); nesse caso o título exibido é o da legenda, e a ligação de materiais por `X.Y` (§8.7 regra 1) simplesmente não se aplica.
    - Linhas seguintes = caminho na árvore. Linha sem `=` antes de linhas com `=` (ex. “Cursos Adicionais”) é tratada como nó de nível 1 e desloca os demais um nível para baixo. Isso diverge do guia (onde aparece como `= Cursos Adicionais`); a reconciliação casa nós pelo **número + título normalizado** (minúsculas, sem acento, espaços colapsados).
 3. **Cronológico** — sem guia nem padrão nas legendas: um único módulo “Aulas”, em ordem de `message_id`.
 
@@ -155,12 +155,12 @@ Os padrões (prefixo de código `#F`, prefixo de material `#Doc`, marcador de n�
 - Curso: lista de módulos com barra própria (“7/22”); dentro, seções recolhíveis e aulas com estado (não vista / em andamento com % / concluída).
 
 ```
-Formação Engenheiro de Agentes de IA        ▓▓▓░░░░░ 31%
+Introdução à Programação        ▓▓▓░░░░░ 31%
  ├ 01 Comece por aqui                        4/4 ✓
- ├ 02 Criando Agentes com Agno               7/22
- │    ▸ 01 O que é Agno        F005 … F008
+ ├ 02 Criando Programas com Python               7/22
+ │    ▸ 01 O que é Python        F005 … F008
  │    ▸ 02 Criando Agentes     F009 … F017
- │    ▸ 03 Deploy com Agno     F018 … F026
+ │    ▸ 03 Deploy com Python     F018 … F026
  ├ 03 PROJETO - Agente de criação de conteúdo 0/7
  └ Cursos Adicionais                          0/…
 ```
@@ -193,11 +193,11 @@ Se o `<video>` falhar (codec/contêiner não suportado): mensagem clara + opçã
 - **Só zip na v1** *(escolha do designer)*: `.rar`/`.7z` (inclusive em partes) são baixados e mostrados como arquivo, com “abrir pasta” para o usuário extrair com a ferramenta dele. Suporte embutido a 7-Zip fica para depois.
 - Ocultar lixo: `__pycache__/`, `*.pyc`, `.DS_Store`, `Thumbs.db`.
 - **Ligação automática** (melhor esforço), do mais confiável ao menos confiável:
-  1. arquivo com prefixo `X.Y` (ex. `4.2 - MCPs….pdf`, `3.2 Part1.png`) → aula de número `X.Y` dentro do nó cujo caminho casa com as pastas acima;
-  2. pasta cujo número + título normalizado casa com um módulo/seção → material daquele nó (ex. `Cursos Adicionais/02 - Como usar LLMs…/03 - MCPs na prática…`);
+  1. arquivo com prefixo `X.Y` (ex. `4.2 - Ferramentas….pdf`, `3.2 Part1.png`) → aula de número `X.Y` dentro do nó cujo caminho casa com as pastas acima;
+  2. pasta cujo número + título normalizado casa com um módulo/seção → material daquele nó (ex. `Cursos Adicionais/02 - Como usar bibliotecas…/03 - Ferramentas na prática…`);
   3. resto → “Materiais do curso”.
 - Abrir arquivo/pasta no gerenciador de arquivos do sistema; ligações editáveis manualmente (arrastar).
-- Exemplo real extraído em `.data/Cursos/09 - Doação/Asimov/…` serve de fixture de teste. A pasta não está no git nem na máquina Linux: precisa ser copiada antes do plano de materiais.
+- Exemplo real extraído em `.data/Cursos/09 - Doação/Curso Exemplo/…` serve de fixture de teste. A pasta não está no git nem na máquina Linux: precisa ser copiada antes do plano de materiais.
 
 ### 8.8 Sincronização
 - Botão “Sincronizar” por curso (e, opcional, ao abrir o curso).
@@ -212,7 +212,7 @@ Se o `<video>` falhar (codec/contêiner não suportado): mensagem clara + opçã
 - Canal que o usuário deixou / perdeu acesso: curso mantido, aulas não-cacheadas indisponíveis, aviso no card.
 
 ## 9. Testes
-- **StructureParser** com testes unitários sobre textos reais (guia e legendas) dos cursos “Formação Engenheiro de Agentes de IA - Asimov” e “Full Cycle 4.0 Juniors” (texto copiado das mensagens na primeira etapa da construção, com o app já logado ou à mão); casos: guia em uma e em duas mensagens, guia ausente, legendas sem padrão, legenda sem número `X.Y`, linha de caminho sem `=`, divergência guia × legenda, aulas sem código.
+- **StructureParser** com testes unitários sobre textos reais (guia e legendas) dos cursos “Introdução à Programação” e “Design de Interfaces” (texto copiado das mensagens na primeira etapa da construção, com o app já logado ou à mão); casos: guia em uma e em duas mensagens, guia ausente, legendas sem padrão, legenda sem número `X.Y`, linha de caminho sem `=`, divergência guia × legenda, aulas sem código.
 - **Ligação de materiais** testada contra a árvore em `.data/`.
 - **MediaServer/Cache** com testes de Range (início, meio, fim, blocos parcialmente presentes) usando uma fonte de bytes falsa no lugar do Telegram.
 - Verificação manual de ponta a ponta com os 3 cursos reais.

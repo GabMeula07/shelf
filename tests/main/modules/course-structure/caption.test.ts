@@ -5,15 +5,13 @@ import {
   sameNode,
   splitNumber
 } from '../../../../src/main/modules/course-structure/normalize'
-import { CAP_F001, CAP_F058, CAP_FC_F002 } from '../../../fixtures/messages'
+import { CAP_F001, CAP_F058, CAP_BONUS_F002 } from '../../../fixtures/messages'
 
 const F001 = {
   code: 'F001',
   number: '1.1',
   title: 'Apresentação',
-  path: [
-    { level: 1, number: '01', title: 'Formação Engenheiro de Agentes de IA - Comece por aqui' }
-  ]
+  path: [{ level: 1, number: '01', title: 'Introdução à Programação - Comece por aqui' }]
 }
 
 describe('parseCaption', () => {
@@ -25,34 +23,37 @@ describe('parseCaption', () => {
     expect(parseCaption(CAP_F058)).toEqual({
       code: 'F058',
       number: '4.1',
-      title: 'Gerando texto com OpenAI e Python',
+      title: 'Gerando texto com Python',
       path: [
         { level: 1, number: null, title: 'Cursos Adicionais' },
-        { level: 2, number: '02', title: 'Como usar LLMs, MCPs e CursorAI' },
+        { level: 2, number: '02', title: 'Como usar bibliotecas e ferramentas' },
         {
           level: 3,
           number: '01',
-          title: 'LLMs alternativas - de modelos locais aos principais provedores do mundo'
+          title: 'Bibliotecas alternativas - das mais simples às mais usadas'
         },
-        { level: 4, number: '4', title: 'Utilizando os modelos pagos GPT da OpenAI' }
+        { level: 4, number: '4', title: 'Utilizando as bibliotecas pagas' }
       ]
     })
   })
 
   it('parses a lesson without number', () => {
-    expect(parseCaption(CAP_FC_F002)).toEqual({
+    expect(parseCaption(CAP_BONUS_F002)).toEqual({
       code: 'F002',
       number: null,
       title: 'Aula 01',
       path: [
-        { level: 1, number: '01', title: 'Bonus FC Juniors' },
-        { level: 2, number: '01', title: 'Level up Juniors' }
+        { level: 1, number: '01', title: 'Bônus Iniciantes' },
+        { level: 2, number: '01', title: 'Subindo de nível' }
       ]
     })
   })
 
   it('tolerates CRLF and a dirty author suffix', () => {
-    const dirty = CAP_F001.replace(/\n/g, '\r\n').replace(/\s*- By @xEistibus 💝/, '  -  By  @x 🔥')
+    const dirty = CAP_F001.replace(/\n/g, '\r\n').replace(
+      /\s*- By @autor_exemplo 💝/,
+      '  -  By  @x 🔥'
+    )
     expect(dirty).toContain('By  @x 🔥\r\n')
     expect(parseCaption(dirty)).toEqual(F001)
   })
@@ -99,8 +100,8 @@ describe('sameNode', () => {
   it('matches numbers as integers and normalized titles', () => {
     expect(
       sameNode(
-        { number: '02', title: 'Criando Agentes com Agno' },
-        { number: '2', title: 'criando agentes com agno' }
+        { number: '02', title: 'Criando Programas com Python' },
+        { number: '2', title: 'criando programas com python' }
       )
     ).toBe(true)
   })
@@ -110,9 +111,9 @@ describe('sameNode', () => {
   })
 
   it('accepts a contained title only when both are numbered', () => {
-    const long = 'Agentes com Agno'
-    expect(sameNode({ number: '1', title: 'Agentes' }, { number: '1', title: long })).toBe(true)
-    expect(sameNode({ number: null, title: 'Agentes' }, { number: '1', title: long })).toBe(false)
+    const long = 'Programas com Python'
+    expect(sameNode({ number: '1', title: 'Programas' }, { number: '1', title: long })).toBe(true)
+    expect(sameNode({ number: null, title: 'Programas' }, { number: '1', title: long })).toBe(false)
     expect(sameNode({ number: null, title: long }, { number: '1', title: long })).toBe(true)
   })
 })

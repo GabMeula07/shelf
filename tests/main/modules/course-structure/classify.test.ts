@@ -4,8 +4,8 @@ import type { DraftNode, RawMessage } from '../../../../src/main/modules/course-
 import {
   CAP_F001,
   CAP_F058,
-  CAP_FC_F002,
-  GUIDE_ASIMOV,
+  CAP_BONUS_F002,
+  GUIDE_EXEMPLO,
   textMsg,
   video
 } from '../../../fixtures/messages'
@@ -31,7 +31,7 @@ const document = (id: number, text: string, fileName: string | null): RawMessage
 
 describe('classify', () => {
   it('uses the guide and fits lessons it omits by caption path', () => {
-    const course = classify([textMsg(1, GUIDE_ASIMOV), video(10, CAP_F001), video(11, CAP_F058)])
+    const course = classify([textMsg(1, GUIDE_EXEMPLO), video(10, CAP_F001), video(11, CAP_F058)])
     expect(course.strategy).toBe('guide')
     expect(course.modules.map((m) => m.number)).toEqual(['01', '02', null])
     expect(course.modules[0].kind).toBe('module')
@@ -49,27 +49,27 @@ describe('classify', () => {
     ])
     const extra = child(course.modules, 'Cursos Adicionais')
     expect(extra.children).toHaveLength(1)
-    const llms = child(extra.children, 'Como usar LLMs, MCPs e CursorAI')
-    expect(llms.children).toHaveLength(1)
-    const created = child(llms.children[0].children, 'Utilizando os modelos pagos GPT da OpenAI')
+    const libs = child(extra.children, 'Como usar bibliotecas e ferramentas')
+    expect(libs.children).toHaveLength(1)
+    const created = child(libs.children[0].children, 'Utilizando as bibliotecas pagas')
     expect(created).toMatchObject({ kind: 'section', number: '4' })
     expect(created.lessons).toMatchObject([{ code: 'F058', classifiedBy: 'caption' }])
     expect(course.unassigned).toEqual([])
   })
 
   it('builds the tree from captions when there is no guide', () => {
-    const course = classify([video(10, CAP_FC_F002)])
+    const course = classify([video(10, CAP_BONUS_F002)])
     expect(course.strategy).toBe('captions')
     expect(course.modules).toMatchObject([
       {
         kind: 'module',
         number: '01',
-        title: 'Bonus FC Juniors',
+        title: 'Bônus Iniciantes',
         children: [
           {
             kind: 'section',
             number: '01',
-            title: 'Level up Juniors',
+            title: 'Subindo de nível',
             lessons: [{ title: 'Aula 01', classifiedBy: 'caption' }]
           }
         ]
@@ -113,12 +113,12 @@ describe('classify', () => {
   })
 
   it('leaves lessons without a place unassigned', () => {
-    const course = classify([textMsg(1, GUIDE_ASIMOV), video(9, 'Aula extra')])
+    const course = classify([textMsg(1, GUIDE_EXEMPLO), video(9, 'Aula extra')])
     expect(course.unassigned).toMatchObject([{ messageId: 9, title: 'Aula extra' }])
   })
 
   it('treats non-video documents as materials', () => {
-    const fileName = 'Formacao Engenheiro.zip.001'
+    const fileName = 'Material Exemplo.zip.001'
     const course = classify([document(7, `#Doc001\n\n${fileName}`, fileName)])
     expect(course.materials).toEqual([{ messageId: 7, code: 'Doc001', fileName, sizeBytes: 500 }])
     expect(course.modules.flatMap((m) => m.lessons)).toEqual([])
