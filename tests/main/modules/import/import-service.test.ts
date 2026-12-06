@@ -10,16 +10,16 @@ import { ImportService } from '../../../../src/main/modules/import/import-servic
 import type { TelegramChat, TelegramGateway } from '../../../../src/main/modules/telegram'
 import type { RawMessage } from '../../../../src/main/modules/course-structure/types'
 import type { ChatSummary, NodeView } from '../../../../src/shared/types'
-import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
+import { CAP_F001, CAP_F058, GUIDE_EXEMPLO, textMsg, video } from '../../../fixtures/messages'
 
 const chat: TelegramChat = {
   peer: { kind: 'channel', id: '123', accessHash: '456' },
-  title: 'Asimov',
+  title: 'Curso Exemplo',
   kind: 'channel'
 }
 
 // o que a tela recebe do listChats para o mesmo chat
-const listed: ChatSummary = { id: 'channel:123', title: 'Asimov', kind: 'channel' }
+const listed: ChatSummary = { id: 'channel:123', title: 'Curso Exemplo', kind: 'channel' }
 
 const doc: RawMessage = {
   id: 9,
@@ -34,7 +34,7 @@ const doc: RawMessage = {
   }
 }
 
-const history = [textMsg(1, GUIDE_ASIMOV), doc, video(10, CAP_F001), video(11, CAP_F058)]
+const history = [textMsg(1, GUIDE_EXEMPLO), doc, video(10, CAP_F001), video(11, CAP_F058)]
 
 function fakeGateway(msgs: RawMessage[]): { gateway: TelegramGateway; iterHistory: Mock } {
   const iterHistory = vi.fn(async function* (_: unknown, onProgress: (fetched: number) => void) {
@@ -85,7 +85,7 @@ describe('analyze', () => {
     const summary = await service().analyze(chat, () => {})
     expect(summary).toEqual({
       draftId: expect.any(String),
-      title: 'Asimov',
+      title: 'Curso Exemplo',
       strategy: 'guide',
       modules: 2,
       lessons: 2,
@@ -107,7 +107,7 @@ describe('analyze', () => {
   })
 
   it('rejects a chat without videos', async () => {
-    const promise = service([textMsg(1, GUIDE_ASIMOV), doc]).analyze(chat, () => {})
+    const promise = service([textMsg(1, GUIDE_EXEMPLO), doc]).analyze(chat, () => {})
     await expect(promise).rejects.toThrow(new Error('NO_VIDEOS'))
   })
 
@@ -126,7 +126,9 @@ describe('save', () => {
   it('stores the course with the greatest collected message id', async () => {
     const imports = service()
     const courseId = imports.save((await imports.analyze(chat, () => {})).draftId)
-    expect(learning.listCourses()).toMatchObject([{ id: courseId, title: 'Asimov', total: 2 }])
+    expect(learning.listCourses()).toMatchObject([
+      { id: courseId, title: 'Curso Exemplo', total: 2 }
+    ])
     expect(lastSynced(courseId)).toBe(11)
   })
 
@@ -140,16 +142,16 @@ describe('save', () => {
     const imports = service()
     const courseId = imports.save((await imports.analyze(chat, () => {})).draftId)
     expect(titles(learning.getCourseTree(courseId).modules)).toEqual([
-      ['Formação Engenheiro de Agentes de IA - Comece por aqui', []],
+      ['Introdução à Programação - Comece por aqui', []],
       [
         'Cursos Adicionais',
         [
           [
-            'Como usar LLMs, MCPs e CursorAI',
+            'Como usar bibliotecas e ferramentas',
             [
               [
-                'LLMs alternativas - de modelos locais aos principais provedores do mundo',
-                [['Utilizando os modelos pagos GPT da OpenAI', []]]
+                'Bibliotecas alternativas - das mais simples às mais usadas',
+                [['Utilizando as bibliotecas pagas', []]]
               ]
             ]
           ]
@@ -392,7 +394,7 @@ describe('chats', () => {
     const imports = service()
     await imports.listChats()
     await expect(imports.analyzeLatest(listed, listeners())).resolves.toMatchObject({
-      title: 'Asimov'
+      title: 'Curso Exemplo'
     })
   })
 

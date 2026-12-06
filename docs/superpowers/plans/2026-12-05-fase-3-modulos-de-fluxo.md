@@ -122,7 +122,7 @@ Os serviços são objetos de `vi.fn()` com `as unknown as`. Não há banco real 
   - `drops nodes without a lesson in their subtree`: uma árvore com um módulo `A` (uma aula), um `B` vazio e um `C` cuja única seção está vazia vira só `[A]`.
   - `keeps a node whose lessons are only in a descendant`: módulo sem aulas próprias, com uma seção que tem aula, fica com a seção.
   - `does not mutate its input`: depois da chamada, a entrada continua com `B` e `C`.
-  - `removes the branches a guide lists without videos`: `pruneEmpty(classify([textMsg(1, GUIDE_ASIMOV), video(2, CAP_F001)]).modules)` tem só um módulo, cujo título contém `Comece por aqui`.
+  - `removes the branches a guide lists without videos`: `pruneEmpty(classify([textMsg(1, GUIDE_EXEMPLO), video(2, CAP_F001)]).modules)` tem só um módulo, cujo título contém `Comece por aqui`.
 - [ ] **Step 2:** Run `npx vitest run tests/main/modules/course-structure/prune.test.ts`. Expected: FAIL (`pruneEmpty` não existe).
 - [ ] **Step 3:** Implemente `pruneEmpty` (é o `prune` de `import-service.ts:21-24`, movido) e troque as duas chamadas em `ImportService` por ele.
 - [ ] **Step 4:** Run os quatro comandos. Expected: PASS. `summarizes the draft, counting only modules that have lessons` e `drops modules and sections without any lesson in their subtree` passam sem mudar nenhuma asserção.

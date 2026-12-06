@@ -6,15 +6,15 @@ import { classify } from '../../../../src/main/modules/course-structure'
 import type { DraftLesson } from '../../../../src/main/modules/course-structure/types'
 import type { CourseTree, NodeView } from '../../../../src/shared/types'
 import type { CoursePeer } from '../../../../src/main/modules/catalog'
-import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
+import { CAP_F001, CAP_F058, GUIDE_EXEMPLO, textMsg, video } from '../../../fixtures/messages'
 
 const peer: CoursePeer = { kind: 'channel', id: '123', accessHash: '456' }
 const course = classify([
-  textMsg(1, GUIDE_ASIMOV),
+  textMsg(1, GUIDE_EXEMPLO),
   video(9, 'Aula extra'),
   video(10, CAP_F001),
   video(11, CAP_F058),
-  video(12, '#F005 O que é Agno')
+  video(12, '#F005 O que é Python')
 ])
 
 const allLessons = (nodes: NodeView[]): NodeView['lessons'] =>
@@ -41,7 +41,7 @@ beforeEach(() => {
   catalog = new CatalogRepository(db)
   progress = new ProgressRepository(db)
   learning = new Learning(catalog, progress)
-  courseId = catalog.saveImportedCourse(peer, 'Asimov', course, 12)
+  courseId = catalog.saveImportedCourse(peer, 'Curso Exemplo', course, 12)
   const tree = learning.getCourseTree(courseId)
   f001 = lessonId(tree, 'F001')
   f005 = lessonId(tree, 'F005')
@@ -57,7 +57,7 @@ afterEach(() => {
 describe('course tree', () => {
   it('reproduces modules, sections and lessons in order', () => {
     const tree = learning.getCourseTree(courseId)
-    expect(tree).toMatchObject({ id: courseId, title: 'Asimov', strategy: 'guide' })
+    expect(tree).toMatchObject({ id: courseId, title: 'Curso Exemplo', strategy: 'guide' })
     const shape = (n: NodeView): unknown => [
       n.kind,
       n.number,
@@ -101,7 +101,14 @@ describe('course tree', () => {
 describe('progress', () => {
   it('completes a lesson and sets the resume point', () => {
     expect(learning.listCourses()).toEqual([
-      { id: courseId, title: 'Asimov', total: 4, completedCount: 0, percent: 0, resume: null }
+      {
+        id: courseId,
+        title: 'Curso Exemplo',
+        total: 4,
+        completedCount: 0,
+        percent: 0,
+        resume: null
+      }
     ])
     expect(learning.saveProgress(f001, 95, 100)).toEqual({ completed: true })
     const [first] = learning.getCourseTree(courseId).modules
@@ -344,7 +351,7 @@ describe('library', () => {
     expect(cards).toEqual([
       {
         id: courseId,
-        title: 'Asimov',
+        title: 'Curso Exemplo',
         total: 4,
         completedCount: 1,
         percent: 25,
