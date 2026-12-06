@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { LibraryStore } from '../db/library-store'
+import type { CatalogRepository } from '../modules/catalog'
 import type { MediaHandle, TelegramGateway } from '../modules/telegram'
 import { BLOCK, type BlockCache } from './block-cache'
 
@@ -32,11 +32,11 @@ export function lessonFileName(title: string, mimeType: string): string {
  * por isso trechos já baixados tocam sem internet. Ids que o banco não conhece são recusados.
  */
 export function lessonResolver(
-  store: LibraryStore,
+  catalog: Pick<CatalogRepository, 'getLesson'>,
   gw: Pick<TelegramGateway, 'openMedia'>
 ): (lessonId: string) => Promise<MediaHandle> {
   return async (lessonId) => {
-    const { peer, messageId, sizeBytes, mimeType } = store.getLessonPlayback(lessonId)
+    const { peer, messageId, sizeBytes, mimeType } = catalog.getLesson(lessonId)
     let remote: Promise<MediaHandle> | null = null
     return {
       sizeBytes,

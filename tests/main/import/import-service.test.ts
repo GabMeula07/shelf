@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { LibraryStore } from '../../../src/main/db/library-store'
+import { CatalogRepository } from '../../../src/main/modules/catalog'
+import { Learning, ProgressRepository } from '../../../src/main/modules/learning'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { ImportService } from '../../../src/main/import/import-service'
 import type { ChatSummary, TelegramGateway } from '../../../src/main/modules/telegram'
 import type { NodeView, RawMessage } from '../../../src/shared/types'
@@ -44,17 +46,21 @@ const titles = (nodes: NodeView[]): unknown[] => nodes.map((n) => [n.title, titl
 
 let dir: string
 let dbPath: string
-let store: LibraryStore
+let db: Db
+let catalog: CatalogRepository
+let learning: Learning
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'import-'))
   dbPath = join(dir, 'library.db')
-  store = new LibraryStore(dbPath)
+  db = openDatabase(dbPath)
+  catalog = new CatalogRepository(db)
+  learning = new Learning(catalog, new ProgressRepository(db))
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  store.close()
+  db.close()
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -67,7 +73,7 @@ const lastSynced = (courseId: string): unknown => {
 }
 
 const service = (msgs = history): ImportService =>
-  new ImportService(fakeGateway(msgs).gateway, store)
+  new ImportService(fakeGateway(msgs).gateway, catalog)
 
 describe('analyze', () => {
   it('summarizes the draft, counting only modules that have lessons', async () => {
@@ -81,7 +87,7 @@ describe('analyze', () => {
       unassigned: 0,
       materials: 1
     })
-    expect(store.listCourses()).toEqual([])
+    expect(learning.listCourses()).toEqual([])
   })
 
   it('counts unassigned lessons among the lessons', async () => {
@@ -105,7 +111,7 @@ describe('analyze', () => {
     first.save((await first.analyze(chat, () => {})).draftId)
 
     const { gateway, iterHistory } = fakeGateway(history)
-    const again = new ImportService(gateway, store).analyze(chat, () => {})
+    const again = new ImportService(gateway, catalog).analyze(chat, () => {})
     await expect(again).rejects.toThrow(new Error('ALREADY_IMPORTED'))
     expect(iterHistory).not.toHaveBeenCalled()
   })
@@ -115,7 +121,7 @@ describe('save', () => {
   it('stores the course with the greatest collected message id', async () => {
     const imports = service()
     const courseId = imports.save((await imports.analyze(chat, () => {})).draftId)
-    expect(store.listCourses()).toMatchObject([{ id: courseId, title: 'Asimov', total: 2 }])
+    expect(learning.listCourses()).toMatchObject([{ id: courseId, title: 'Asimov', total: 2 }])
     expect(lastSynced(courseId)).toBe(11)
   })
 
@@ -128,7 +134,7 @@ describe('save', () => {
   it('drops modules and sections without any lesson in their subtree', async () => {
     const imports = service()
     const courseId = imports.save((await imports.analyze(chat, () => {})).draftId)
-    expect(titles(store.getCourseTree(courseId).modules)).toEqual([
+    expect(titles(learning.getCourseTree(courseId).modules)).toEqual([
       ['Formação Engenheiro de Agentes de IA - Comece por aqui', []],
       [
         'Cursos Adicionais',
@@ -150,12 +156,12 @@ describe('save', () => {
   it('keeps the draft when saving fails, so it can be retried', async () => {
     const imports = service()
     const { draftId } = await imports.analyze(chat, () => {})
-    vi.spyOn(store, 'saveImportedCourse').mockImplementationOnce(() => {
+    vi.spyOn(catalog, 'saveImportedCourse').mockImplementationOnce(() => {
       throw new Error('disk full')
     })
     expect(() => imports.save(draftId)).toThrow('disk full')
     const courseId = imports.save(draftId)
-    expect(store.listCourses()).toMatchObject([{ id: courseId }])
+    expect(learning.listCourses()).toMatchObject([{ id: courseId }])
   })
 
   it('forgets the draft once saved', async () => {
@@ -171,7 +177,7 @@ describe('save', () => {
     const second = await imports.analyze(chat, () => {})
     imports.save(first.draftId)
     expect(() => imports.save(second.draftId)).toThrow(new Error('ALREADY_IMPORTED'))
-    expect(store.listCourses()).toHaveLength(1)
+    expect(learning.listCourses()).toHaveLength(1)
   })
 })
 
@@ -181,7 +187,7 @@ describe('discard', () => {
     const { draftId } = await imports.analyze(chat, () => {})
     imports.discard(draftId)
     expect(() => imports.save(draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
-    expect(store.listCourses()).toEqual([])
+    expect(learning.listCourses()).toEqual([])
   })
 })
 
@@ -213,7 +219,7 @@ describe('cancelling an analysis', () => {
   it('stops reading at the next message, keeps no draft and rejects with CANCELLED', async () => {
     const controller = new AbortController()
     const fake = slowGateway((i) => i === 1 && controller.abort())
-    const imports = new ImportService(fake.gateway, store)
+    const imports = new ImportService(fake.gateway, catalog)
     const drafts = (imports as unknown as { drafts: Map<string, unknown> }).drafts
     await expect(imports.analyze(chat, () => {}, controller.signal)).rejects.toThrow(/^CANCELLED$/)
     expect(fake.read).toEqual([0, 1])
@@ -223,7 +229,7 @@ describe('cancelling an analysis', () => {
 
   it('does not start reading when already cancelled', async () => {
     const fake = slowGateway(() => {})
-    const imports = new ImportService(fake.gateway, store)
+    const imports = new ImportService(fake.gateway, catalog)
     await expect(imports.analyze(chat, () => {}, AbortSignal.abort())).rejects.toThrow('CANCELLED')
     expect(fake.iterHistory).not.toHaveBeenCalled()
   })
@@ -236,7 +242,7 @@ describe('cancelling an analysis', () => {
         controller.abort()
       }
     } as unknown as TelegramGateway
-    const imports = new ImportService(gateway, store)
+    const imports = new ImportService(gateway, catalog)
     await expect(imports.analyze(chat, () => {}, controller.signal)).rejects.toThrow('CANCELLED')
   })
 
@@ -244,7 +250,7 @@ describe('cancelling an analysis', () => {
     const fake = slowGateway(() => {})
     const onFloodWait = vi.fn()
     const onProgress = (): void => {}
-    const imports = new ImportService(fake.gateway, store)
+    const imports = new ImportService(fake.gateway, catalog)
     await imports.analyze(chat, onProgress, undefined, onFloodWait)
     expect(fake.iterHistory).toHaveBeenCalledWith(chat.peer, onProgress, onFloodWait)
   })

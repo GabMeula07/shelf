@@ -56,8 +56,8 @@ Cada fase é um plano próprio, executável e testável sozinho. Só a fase 1 es
 
 | # | Plano | Entrega | Problemas da análise resolvidos |
 | --- | --- | --- | --- |
-| 1 | [Fundação e fronteiras](2026-12-05-fase-1-fundacao-e-fronteiras.md) | Teste de fronteiras (catraca); `shared` sem importar `main`; `modules/` com course-structure, learning e telegram; `platform/` | 2 (parcial), 16 (catraca), base para todos |
-| 2 | Repositórios por contexto | `LibraryStore` dividido em `catalog` (CatalogRepository), `learning` (ProgressRepository), `playback` (CacheIndexRepository) e `platform/settings`; um `DatabaseSync` compartilhado; limite de cache com fonte única | 3, 8 |
+| 1 ✅ | [Fundação e fronteiras](2026-12-05-fase-1-fundacao-e-fronteiras.md) (concluída em `refactor/fase-1-fundacao`) | Teste de fronteiras (catraca); `shared` sem importar `main`; `modules/` com course-structure, learning e telegram; `platform/` | 2 (parcial), 16 (catraca), base para todos |
+| 2 ✅ | Repositórios por contexto (concluída em `refactor/fase-2-repositorios`) | `LibraryStore` dividido em `catalog` (CatalogRepository), `learning` (ProgressRepository), `playback` (CacheIndex) e `platform/settings`; um `DatabaseSync` compartilhado; limite de cache com fonte única | 3, 8 |
 | 3 | Módulos de fluxo | `modules/import` (ImportService, LatestOnly, poda de módulos vazios movida para course-structure); `modules/playback` (block-cache, media-server, lesson-media com um único resolver); `ipc.ts` só roteia; validação de velocidade vai para learning | 5, 6 |
 | 4 | Linguagem publicada | `LessonPlayback` sem `peer`/`messageId`; erros de domínio com ação (`SESSION_LOST`, `OFFLINE`, `TELEGRAM_BUSY`...); `ImportSession` no main no lugar de `renderer/import-job.ts`; o estado de progresso vem pronto do main; `shared/types.ts` encolhe para os DTOs do renderer | 1, 2 (resto), 4, 7, 12–14 |
 | 5 | Telegram e Identity | `identity` extraído de `connection.ts` e de `secrets.ts`; `gramjs-gateway.ts` dividido em auth, leitura e arquivos; a regra "vídeo, então aula" em um só lugar; `PeerRef.kind` e `ChatSummary.kind` alinhados | 9, 11, aresta Telegram→Structure |
@@ -73,3 +73,14 @@ Fases 2 e 5 são independentes entre si. Todas as outras dependem da anterior.
 - Os testes espelham o código: `src/main/X` → `tests/main/X`.
 - Ao fim de cada tarefa, os quatro comandos passam: `npm test`, `npm run typecheck:node`, `npm run typecheck:web` e `npm run lint`.
 - O teste de fronteiras é uma catraca: violações conhecidas só saem da lista, nunca entram.
+
+## Pendências herdadas da fase 1
+
+- O teste de fronteiras ainda não cobre a regra "só `main/index.ts` e `main/ipc.ts` importam vários módulos". Ela entra na fase 3, quando `import/` e `media/` virarem módulos.
+- O leitor de imports (`tests/architecture/import-graph.ts`) tem três pontos cegos conhecidos. Hoje nenhum ocorre no código:
+  - um arquivo solto direto em `src/main/modules/` é classificado como `legacy`;
+  - um apóstrofo em comentário dentro das chaves de um import multilinha;
+  - um especificador com `$`.
+- Fase 3: aguardar `server.stop()` antes de `db.close()` no `will-quit`.
+- Fase 3: `Learning.listCourses` consulta o progresso uma vez por curso; pode ser uma consulta só.
+- Fase 3: em `tables.test.ts`, a regra T4 remove imports com `[^;]*?`, e isso atravessa linhas. Num código sem ponto e vírgula, SQL em minúsculas depois de uma linha `export` pode escapar. A remoção precisa se limitar a uma linha, ou exigir `}` antes de `from`, e ganhar um teste sintético.

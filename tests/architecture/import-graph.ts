@@ -31,12 +31,18 @@ function resolveFile(base: string): string | null {
   return null
 }
 
-function walk(rootDir: string, srcDir: string): { edges: Edge[]; unresolved: Edge[] } {
+// Caminhos absolutos de todos os .ts/.tsx sob srcDir.
+export function listSourceFiles(rootDir: string, srcDir = 'src'): string[] {
   const srcAbs = resolve(rootDir, srcDir)
-  const files = (readdirSync(srcAbs, { recursive: true }) as string[])
+  return (readdirSync(srcAbs, { recursive: true }) as string[])
     .filter((f) => f.endsWith('.ts') || f.endsWith('.tsx'))
     .map((f) => resolve(srcAbs, f))
     .filter((f) => statSync(f).isFile())
+}
+
+function walk(rootDir: string, srcDir: string): { edges: Edge[]; unresolved: Edge[] } {
+  const srcAbs = resolve(rootDir, srcDir)
+  const files = listSourceFiles(rootDir, srcDir)
 
   const edges: Edge[] = []
   const unresolved: Edge[] = []
