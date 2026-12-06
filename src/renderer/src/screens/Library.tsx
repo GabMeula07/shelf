@@ -43,8 +43,8 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
     element.scrollBy({ left: direction * ((slide?.offsetWidth ?? 264) + CARD_GAP) })
   }
 
-  const resuming = courses?.find((course) => course.resume)
-  const resume = resuming?.resume
+  // um "Continuar" por curso com progresso: o app não sabe qual foi assistido por último
+  const resuming = courses?.filter((course) => course.resume) ?? []
 
   return (
     <div className="library">
@@ -61,35 +61,41 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
         <p role="status">Carregando…</p>
       ) : (
         <>
-          {resuming && resume && (
-            <section aria-label="Ações rápidas">
-              <article className="gb glass hero">
-                <button
-                  type="button"
-                  className="hero-thumb"
-                  aria-label={`Continuar aula ${resume.title}`}
-                  onClick={() => onPlay(resuming.id, resume.lessonId)}
-                >
-                  <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M8 5v14l11-7z" fill="var(--accent)" />
-                  </svg>
-                </button>
-                <div className="hero-body">
-                  <div className="dim">Continue de onde parou</div>
-                  <div className="hero-title">{resume.title}</div>
-                  <div className="dim">{resuming.title}</div>
-                  <div className="hero-actions">
+          {resuming.length > 0 && (
+            <section aria-label="Continue de onde parou" className="lib-resume">
+              {resuming.map((course) => {
+                const { resume } = course
+                if (!resume) return null
+                return (
+                  <article key={course.id} className="gb glass hero">
                     <button
                       type="button"
-                      className="btn-primary"
-                      onClick={() => onPlay(resuming.id, resume.lessonId)}
+                      className="hero-thumb"
+                      aria-label={`Continuar aula ${resume.title}`}
+                      onClick={() => onPlay(course.id, resume.lessonId)}
                     >
-                      Continuar
+                      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 5v14l11-7z" fill="var(--accent)" />
+                      </svg>
                     </button>
-                    <span className="mono dim">{formatClock(resume.resumeAtSec)}</span>
-                  </div>
-                </div>
-              </article>
+                    <div className="hero-body">
+                      <div className="dim">Continue de onde parou</div>
+                      <div className="hero-title">{resume.title}</div>
+                      <div className="dim">{course.title}</div>
+                      <div className="hero-actions">
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          onClick={() => onPlay(course.id, resume.lessonId)}
+                        >
+                          Continuar
+                        </button>
+                        <span className="mono dim">{formatClock(resume.resumeAtSec)}</span>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
             </section>
           )}
 
@@ -122,7 +128,6 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                     type="button"
                     data-slide
                     className="cc gb glass course-card"
-                    aria-label={`Abrir curso ${course.title}`}
                     onClick={() => onOpenCourse(course.id)}
                   >
                     <div
@@ -133,7 +138,7 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                       {cover.initials}
                     </div>
                     <div className="course-info">
-                      <h2>{course.title}</h2>
+                      <span className="course-title">{course.title}</span>
                       <div
                         className="bar"
                         role="progressbar"

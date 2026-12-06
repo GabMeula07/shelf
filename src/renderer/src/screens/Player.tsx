@@ -325,6 +325,8 @@ function Video({ playback, stage, onOpenLesson }: VideoProps): React.JSX.Element
             type="button"
             className="btn-ghost"
             aria-pressed={completed}
+            // sem tomar o foco: o espaço continua pausando o vídeo
+            onMouseDown={(event) => event.preventDefault()}
             onClick={toggleCompleted}
           >
             {completed ? 'Concluída ✓' : 'Marcar como concluída'}
@@ -369,6 +371,8 @@ function SectionPanel({ courseId, lessonId, onOpenLesson }: PanelProps): React.J
             type="button"
             className={current ? 'panel-lesson current' : 'panel-lesson'}
             aria-current={current ? 'true' : undefined}
+            // sem tomar o foco: o espaço continua pausando o vídeo
+            onMouseDown={(event) => event.preventDefault()}
             aria-label={`${heading(lesson)}, ${current ? 'aula atual' : lessonLabel(lesson)}`}
             onClick={() => !current && onOpenLesson(lesson.id)}
           >
