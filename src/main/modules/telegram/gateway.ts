@@ -28,11 +28,16 @@ export type MediaHandle = {
   lastReceivedAt?(): number
 }
 
-export interface TelegramGateway {
+export interface TelegramAuth {
   isAuthorized(): Promise<boolean>
   sendCode(phone: string): Promise<void>
   signIn(code: string): Promise<'ok' | 'needs-password'>
   checkPassword(password: string): Promise<void>
+  /** Revoga no Telegram a autorização deste cliente. */
+  logOut?(): Promise<void>
+}
+
+export interface TelegramReader {
   listChats(): Promise<ChatSummary[]>
   /** Do mais antigo ao mais novo. `onFloodWait` substitui o aviso geral nesta leitura. */
   iterHistory(
@@ -40,9 +45,13 @@ export interface TelegramGateway {
     onProgress: (fetched: number) => void,
     onFloodWait?: (seconds: number) => void
   ): AsyncIterable<TelegramMessage>
+}
+
+export interface TelegramFiles {
   openMedia(peer: PeerRef, messageId: number): Promise<MediaHandle>
-  /** Revoga no Telegram a autorização deste cliente. */
-  logOut?(): Promise<void>
+}
+
+export interface TelegramGateway extends TelegramAuth, TelegramReader, TelegramFiles {
   /** Encerra a conexão. */
   close?(): Promise<void>
   /**
