@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChatSummary } from '../../../shared/api'
 import type { ImportSummary } from '../../../shared/types'
+import { courseCover } from '../cover'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { FloodNotice } from '../FloodNotice'
@@ -128,8 +129,8 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   if (step.name === 'analyzing') {
     const { chat, fetched, error } = step
     return (
-      <main>
-        <h1>{chat.title}</h1>
+      <div className="import import-narrow">
+        <h1 className="import-title">{chat.title}</h1>
         {error ? (
           <>
             <ErrorBox
@@ -137,39 +138,42 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
               onRetry={() => analyze(chat)}
               onLogin={onSessionExpired}
             />
-            <nav>
-              <button type="button" onClick={toList}>
+            <div className="import-actions">
+              <button type="button" className="btn-ghost" onClick={toList}>
                 Voltar à lista
               </button>
-            </nav>
+            </div>
           </>
         ) : (
           <>
+            <div role="status" className="mono import-count">
+              {fetched} mensagens lidas
+            </div>
             {/* o total de mensagens não é conhecido: barra indeterminada */}
-            <progress aria-label="Lendo o histórico" />
-            <p>{fetched} mensagens lidas</p>
+            <progress className="import-progress" aria-label="Lendo o histórico" />
+            <p className="dim">
+              Só os dados das mensagens são lidos. Nenhum vídeo é baixado agora.
+            </p>
             <FloodNotice seconds={wait} stalled={stalled} />
-            <nav>
-              <button type="button" onClick={toList}>
-                Cancelar
+            <div className="import-actions">
+              <button type="button" className="btn-ghost" onClick={toList}>
+                Cancelar leitura
               </button>
-            </nav>
+            </div>
           </>
         )}
-      </main>
+      </div>
     )
   }
 
   const found = chats && filterByTitle(chats, query)
 
   return (
-    <main>
-      <h1>Importar curso</h1>
-      <nav>
-        <button type="button" onClick={onBack}>
-          Voltar à biblioteca
-        </button>
-      </nav>
+    <div className="import">
+      <button type="button" className="crumb" onClick={onBack}>
+        ← Biblioteca
+      </button>
+      <h1 className="import-title">Importar curso</h1>
       {listError ? (
         <ErrorBox
           request={{ error: listError, busy: false }}
@@ -178,35 +182,47 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
         />
       ) : !found ? (
         <>
-          <p>Carregando conversas…</p>
+          <p role="status" className="dim">
+            Carregando conversas…
+          </p>
           <FloodNotice seconds={wait} />
         </>
       ) : (
         <>
-          <label>
-            Buscar por nome
+          <label className="field">
+            Buscar canal ou grupo
             <input
               type="search"
+              placeholder="Nome do chat"
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
           {found.length === 0 && (
-            <p>{query.trim() ? 'Nenhum chat com esse nome.' : 'Nenhum canal ou grupo.'}</p>
+            <p role="status" className="faint">
+              {query.trim() ? 'Nenhum chat com esse nome.' : 'Nenhum canal ou grupo.'}
+            </p>
           )}
-          <ul className="chats">
-            {found.map((chat) => (
-              <li key={chat.id}>
-                <button type="button" onClick={() => analyze(chat)}>
-                  <span>{chat.title}</span>
-                  <small>{chat.kind === 'channel' ? 'canal' : 'grupo'}</small>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {found.length > 0 && (
+            <ul className="gb glass chat-list">
+              {found.map((chat) => (
+                <li key={chat.id}>
+                  <button type="button" className="chat-row" onClick={() => analyze(chat)}>
+                    <span className="chat-avatar" aria-hidden="true">
+                      {courseCover(chat.id, chat.title).initials}
+                    </span>
+                    <span className="chat-name">
+                      {chat.title}
+                      <small className="faint">{chat.kind === 'channel' ? 'canal' : 'grupo'}</small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
-    </main>
+    </div>
   )
 }
