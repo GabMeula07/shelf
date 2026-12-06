@@ -13,6 +13,7 @@ import { Settings } from './platform/settings'
 import { CatalogRepository } from './modules/catalog'
 import { Learning, ProgressRepository } from './modules/learning'
 import { Playback } from './modules/playback'
+import { quitAfter } from './platform/shutdown'
 import { startOrQuit } from './platform/startup'
 import { TelegramConnection, createGramjsGateway, secrets } from './modules/telegram'
 
@@ -47,11 +48,17 @@ async function startServices(): Promise<void> {
   const imports = new ImportService(connection.gateway, catalog)
   registerIpc({ learning, playback, connection, imports })
 
-  app.on('will-quit', () => {
-    // stop() derruba as conexões na hora e apaga as exportações
-    void playback.stop()
-    db.close()
-  })
+  // o banco só fecha depois que o servidor de mídia parou de ler dele
+  app.on(
+    'will-quit',
+    quitAfter(
+      async () => {
+        await playback.stop()
+        db.close()
+      },
+      () => app.quit()
+    )
+  )
 }
 
 function createWindow(): void {
