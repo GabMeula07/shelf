@@ -1,4 +1,4 @@
-import type { PeerRef } from '../../../shared/types'
+import type { CourseStrategy, PeerRef } from '../../../shared/types'
 
 export type StructureLesson = {
   id: string
@@ -34,4 +34,39 @@ export type CatalogLesson = StructureLesson & {
   messageId: number
   sizeBytes: number
   mimeType: string
+}
+
+// O que o catálogo grava de um curso importado. Mesma forma que course-structure produz:
+// o catálogo não depende daquele módulo, e o compilador confere a chamada em modules/import.
+export type ImportedLesson = {
+  messageId: number
+  code: string | null
+  number: string | null
+  title: string
+  durationSec: number
+  sizeBytes: number
+  mimeType: string
+  classifiedBy: 'guide' | 'caption' | 'chronological'
+}
+
+export type ImportedNode = {
+  kind: 'module' | 'section'
+  number: string | null
+  title: string
+  children: ImportedNode[]
+  lessons: ImportedLesson[]
+}
+
+export type ImportedMaterial = {
+  messageId: number
+  code: string | null
+  fileName: string
+  sizeBytes: number
+}
+
+export type ImportedCourse = {
+  strategy: CourseStrategy
+  modules: ImportedNode[]
+  unassigned: ImportedLesson[]
+  materials: ImportedMaterial[]
 }

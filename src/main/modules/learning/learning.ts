@@ -7,7 +7,7 @@ import type {
 } from '../../../shared/types'
 import { readingOrder } from '../catalog'
 import type { CatalogRepository, StructureLesson, StructureNode } from '../catalog'
-import { applyProgress, resumeAt } from './progress'
+import { applyProgress, lessonStatus, percentOf, resumeAt, watchedPercent } from './progress'
 import type { LessonProgress, ProgressRepository } from './progress-repository'
 
 const NO_PROGRESS: LessonProgress = { positionSec: 0, completed: false, lastWatchedAt: null }
@@ -42,31 +42,41 @@ export class Learning {
         ? {
             lessonId: last.id,
             title: last.title,
-            positionSec: resumeAt(
+            resumeAtSec: resumeAt(
               progress.get(last.id)?.positionSec ?? 0,
               last.durationSec,
               progress.get(last.id)?.completed ?? false
             )
           }
         : null
-      return { id, title, total: lessons.length, completed, resume }
+      return {
+        id,
+        title,
+        total: lessons.length,
+        completedCount: completed,
+        percent: percentOf(completed, lessons.length),
+        resume
+      }
     })
   }
 
   getCourseTree(courseId: string): CourseTree {
     const structure = this.catalog.getCourseStructure(courseId)
-    const progress = this.progress.forLessons(readingOrder(structure).map((lesson) => lesson.id))
+    const order = readingOrder(structure)
+    const progress = this.progress.forLessons(order.map((lesson) => lesson.id))
+    const completedCount = order.filter((lesson) => progress.get(lesson.id)?.completed).length
 
     const toLessonView = (lesson: StructureLesson): LessonView => {
       const p = progress.get(lesson.id) ?? NO_PROGRESS
+      const status = lessonStatus(p.positionSec, p.completed)
       return {
         id: lesson.id,
         code: lesson.code,
         number: lesson.number,
         title: lesson.title,
         durationSec: lesson.durationSec,
-        positionSec: p.positionSec,
-        completed: p.completed
+        status,
+        watchedPercent: watchedPercent(p.positionSec, lesson.durationSec, status)
       }
     }
 
@@ -80,7 +90,7 @@ export class Learning {
         number: node.number,
         title: node.title,
         total: subtree.length,
-        completed: subtree.filter((lesson) => progress.get(lesson.id)?.completed).length,
+        completedCount: subtree.filter((lesson) => progress.get(lesson.id)?.completed).length,
         children,
         lessons
       }
@@ -90,6 +100,9 @@ export class Learning {
       id: structure.id,
       title: structure.title,
       strategy: structure.strategy,
+      total: order.length,
+      completedCount,
+      percent: percentOf(completedCount, order.length),
       modules: structure.modules.map(toNodeView),
       unassigned: structure.unassigned.map(toLessonView)
     }
@@ -104,12 +117,10 @@ export class Learning {
     return {
       lessonId,
       courseId: lesson.courseId,
-      peer: lesson.peer,
-      messageId: lesson.messageId,
       mimeType: lesson.mimeType,
       sizeBytes: lesson.sizeBytes,
       durationSec: lesson.durationSec,
-      startAtSec: resumeAt(p.positionSec, lesson.durationSec, p.completed),
+      resumeAtSec: resumeAt(p.positionSec, lesson.durationSec, p.completed),
       speed: structure.speed,
       nextLessonId: next?.id ?? null,
       title: lesson.title

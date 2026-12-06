@@ -1,5 +1,13 @@
-import type { CacheEntry } from '../../../shared/types'
 import type { Db } from '../../platform/db/database'
+
+export type CacheEntry = {
+  lessonId: string
+  sizeBytes: number
+  totalBlocks: number
+  present: Uint8Array
+  bytesCached: number
+  lastAccess: number
+}
 
 type CacheRow = {
   lesson_id: string

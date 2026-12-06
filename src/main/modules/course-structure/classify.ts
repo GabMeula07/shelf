@@ -6,7 +6,7 @@ import type {
   DraftNode,
   PathSegment,
   RawMessage
-} from '../../../shared/types'
+} from './types'
 import { parseCaption } from './caption'
 import { findGuideMessages, parseGuide, type GuideNode } from './guide'
 import { sameNode } from './normalize'

@@ -93,7 +93,7 @@ function Video({ playback, stage, onOpenLesson }: VideoProps): React.JSX.Element
   const video = useRef<HTMLVideoElement>(null)
   // Antes de a retomada ser aplicada, o <video> diz 0: gravar isso apagaria a posição.
   const ready = useRef(false)
-  const resumeAt = useRef(playback.startAtSec)
+  const resumeAt = useRef(playback.resumeAtSec)
   const [attempt, setAttempt] = useState(0)
   const [speed, setSpeed] = useState(playback.speed)
   const [completed, setCompleted] = useState(false)

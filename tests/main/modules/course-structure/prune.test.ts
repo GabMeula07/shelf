@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classify, pruneEmpty } from '../../../../src/main/modules/course-structure'
-import type { DraftLesson, DraftNode } from '../../../../src/shared/types'
+import type { DraftLesson, DraftNode } from '../../../../src/main/modules/course-structure/types'
 import { CAP_F001, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
 const lesson: DraftLesson = {

@@ -1,6 +1,7 @@
 // Sem importar o Electron: o cofre e a conexão chegam de fora.
 import type { AuthStatus } from '../../../shared/api'
-import type { PeerRef, RawMessage } from '../../../shared/types'
+import type { PeerRef } from '../../../shared/types'
+import type { TelegramMessage } from './gateway'
 import type { MediaHandle, TelegramGateway } from './gateway'
 
 export type Secrets = { apiId: number; apiHash: string; session: string }
@@ -195,7 +196,7 @@ export class TelegramConnection {
     peer: PeerRef,
     onProgress: (fetched: number) => void,
     onFloodWait?: (seconds: number) => void
-  ): AsyncIterable<RawMessage> {
+  ): AsyncIterable<TelegramMessage> {
     const link = this.link()
     const receivedAt = this.mainReceivedAt(link)
     const gw = await this.guard(link, link.gateway, receivedAt)

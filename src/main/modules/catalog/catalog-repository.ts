@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto'
-import type { ClassifiedCourse, DraftLesson, DraftNode, PeerRef } from '../../../shared/types'
+import type { PeerRef } from '../../../shared/types'
 import type { Db } from '../../platform/db/database'
 import { readingOrder } from './reading-order'
 import type {
   CatalogLesson,
   CourseStructure,
   CourseSummary,
+  ImportedCourse,
+  ImportedLesson,
+  ImportedNode,
   StructureLesson,
   StructureNode
 } from './types'
@@ -78,12 +81,12 @@ export class CatalogRepository {
   saveImportedCourse(
     peer: PeerRef,
     title: string,
-    c: ClassifiedCourse,
+    c: ImportedCourse,
     lastMessageId: number
   ): string {
     const courseId = randomUUID()
 
-    const insertLesson = (lesson: DraftLesson, nodeId: string | null, ord: number): void => {
+    const insertLesson = (lesson: ImportedLesson, nodeId: string | null, ord: number): void => {
       this.db.run(
         `INSERT INTO lessons (id, course_id, node_id, message_id, code, number, title,
            duration_sec, size_bytes, mime_type, ord, classified_by)
@@ -103,7 +106,7 @@ export class CatalogRepository {
       )
     }
 
-    const insertNode = (node: DraftNode, parentId: string | null, ord: number): void => {
+    const insertNode = (node: ImportedNode, parentId: string | null, ord: number): void => {
       const nodeId = randomUUID()
       this.db.run(
         `INSERT INTO nodes (id, course_id, parent_id, kind, number, title, ord)
