@@ -71,7 +71,12 @@ describe('course tree', () => {
       n.children.map(expected)
     ]
     expect(tree.modules.map(shape)).toEqual(course.modules.map(expected))
-    expect(tree.modules[1]).toMatchObject({ number: '02', total: 1, completed: 0, lessons: [] })
+    expect(tree.modules[1]).toMatchObject({
+      number: '02',
+      total: 1,
+      completedCount: 0,
+      lessons: []
+    })
     expect(tree.unassigned).toEqual([
       {
         id: extra,
@@ -79,8 +84,8 @@ describe('course tree', () => {
         number: null,
         title: 'Aula extra',
         durationSec: 60,
-        positionSec: 0,
-        completed: false
+        status: 'not-started',
+        watchedPercent: null
       }
     ])
   })
@@ -94,14 +99,15 @@ describe('course tree', () => {
 describe('progress', () => {
   it('completes a lesson and sets the resume point', () => {
     expect(learning.listCourses()).toEqual([
-      { id: courseId, title: 'Asimov', total: 4, completed: 0, resume: null }
+      { id: courseId, title: 'Asimov', total: 4, completedCount: 0, percent: 0, resume: null }
     ])
     expect(learning.saveProgress(f001, 95, 100)).toEqual({ completed: true })
     const [first] = learning.getCourseTree(courseId).modules
-    expect(first.completed).toBe(1)
-    expect(first.lessons[0]).toMatchObject({ positionSec: 95, completed: true })
+    expect(first.completedCount).toBe(1)
+    expect(first.lessons[0]).toMatchObject({ status: 'completed', watchedPercent: null })
     expect(learning.listCourses()[0]).toMatchObject({
-      completed: 1,
+      completedCount: 1,
+      percent: 25,
       resume: { lessonId: f001, title: 'Apresentação', resumeAtSec: 95 }
     })
   })
@@ -120,10 +126,10 @@ describe('progress', () => {
 
   it('marks lessons by hand without changing the resume point', () => {
     learning.setCompleted(f001, true)
-    expect(learning.getCourseTree(courseId).modules[0].completed).toBe(1)
+    expect(learning.getCourseTree(courseId).modules[0].completedCount).toBe(1)
     expect(learning.listCourses()[0].resume).toBeNull()
     learning.setCompleted(f001, false)
-    expect(learning.getCourseTree(courseId).modules[0].completed).toBe(0)
+    expect(learning.getCourseTree(courseId).modules[0].completedCount).toBe(0)
   })
 })
 
@@ -338,16 +344,44 @@ describe('library', () => {
         id: courseId,
         title: 'Asimov',
         total: 4,
-        completed: 1,
+        completedCount: 1,
+        percent: 25,
         resume: { lessonId: f001, title: 'Apresentação', resumeAtSec: 0 }
       },
       {
         id: otherId,
         title: 'Outro',
         total: 2,
-        completed: 0,
+        completedCount: 0,
+        percent: 0,
         resume: { lessonId: other[1].id, title: 'Segunda', resumeAtSec: 30 }
       }
     ])
+  })
+})
+
+describe('progress as the screens show it', () => {
+  it('counts the whole course, unassigned lessons included', () => {
+    expect(learning.getCourseTree(courseId)).toMatchObject({
+      total: 4,
+      completedCount: 0,
+      percent: 0
+    })
+    learning.saveProgress(f001, 95, 100)
+    learning.setCompleted(extra, true)
+    expect(learning.getCourseTree(courseId)).toMatchObject({
+      total: 4,
+      completedCount: 2,
+      percent: 50
+    })
+  })
+
+  it('describes each lesson by status and watched percentage', () => {
+    learning.saveProgress(f058, 150, 600)
+    const tree = learning.getCourseTree(courseId)
+    const view = (id: string): unknown =>
+      allLessons(tree.modules).find((lesson) => lesson.id === id)
+    expect(view(f058)).toMatchObject({ status: 'in-progress', watchedPercent: 25 })
+    expect(view(f001)).toMatchObject({ status: 'not-started', watchedPercent: null })
   })
 })
