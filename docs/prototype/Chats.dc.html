@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Escolher chat</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #e8ecef;outline-offset:2px}input::placeholder{color:#9aa6b0;opacity:1}a{color:inherit;text-decoration:none}a:hover{filter:brightness(1.2)}input{font:inherit;color:inherit}.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.2;pointer-events:none;z-index:-1}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(168px,auto);gap:16px}.b2{grid-column:span 2}.b22{grid-column:span 2;grid-row:span 2}
+@media(max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.b22{grid-row:auto}}
+@media(max-width:560px){.bento{grid-template-columns:minmax(0,1fr)}.b2,.b22{grid-column:auto}}
+@media(prefers-reduced-transparency:reduce){.orb{display:none}[style*="backdrop-filter"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#1b2025!important}}.gb{position:relative}.gb::before,.gb::after{content:"";position:absolute;pointer-events:none;opacity:0;transition:opacity .3s}
+.gb::before{inset:-1px;border-radius:inherit;padding:2px;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),var(--acc,#6fd3b0) 0,var(--acc,#6fd3b0) 25%,rgba(255,255,255,.4) 50%,transparent 75%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.gb::after{inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.08),transparent 70%)}
+@media(hover:hover){.gb:hover::before,.gb:hover::after{opacity:1}}
+.track{scrollbar-width:none}.track::-webkit-scrollbar{display:none}.nt{position:relative;display:block;padding:12px;min-height:44px;box-sizing:border-box;border:1px solid transparent;border-radius:10px;margin-right:12px;color:#a8b3bc;transition:background .2s,margin .2s,border-radius .2s}
+.nt[aria-current]{background:rgba(255,255,255,.07);border-color:transparent;border-radius:12px 0 0 12px;margin-right:0;color:#e8ecef;font-weight:600}.nt[aria-current]::before,.nt[aria-current]::after{opacity:1}
+.nt:focus-visible{background:rgba(255,255,255,.07);border-color:transparent;border-radius:12px 0 0 12px;margin-right:0;color:#e8ecef}@media(hover:hover){.nt:hover{background:rgba(255,255,255,.07);border-color:transparent;border-radius:12px 0 0 12px;margin-right:0;color:#e8ecef}}
+.nt::before,.nt::after{content:"";position:absolute;right:0;width:16px;height:16px;pointer-events:none;opacity:0;transition:opacity .2s}
+.nt::before{top:-17px;background:radial-gradient(circle at 0 0,transparent 16px,rgba(255,255,255,.07) 16.5px)}.nt::after{bottom:-17px;background:radial-gradient(circle at 0 100%,transparent 16px,rgba(255,255,255,.07) 16.5px)}
+.nt:focus-visible::before,.nt:focus-visible::after{opacity:1}@media(hover:hover){.nt:hover::before,.nt:hover::after{opacity:1}}
+@media(prefers-reduced-motion:reduce){.nt{transition:none}}.side{width:216px;flex:0 0 216px;box-sizing:border-box;padding:20px 0 20px 12px;display:flex;flex-direction:column;gap:4px}.brand{padding:4px 24px 22px 12px}.foot{margin-top:auto;padding:12px;color:#9aa6b0;font-size:12px}
+a,button,input{box-sizing:border-box;min-height:44px}
+@media(max-width:720px){.side{width:100%;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:flex-end;padding:12px 12px 0;gap:4px 6px}.brand{flex:1 1 100%;padding:4px 8px 10px}.foot{display:none}.side .nt{margin-right:0;border-radius:12px 12px 0 0}.side .nt::before,.side .nt::after{display:none}.panel{border-radius:0!important;flex-basis:100%!important;padding-left:20px!important;padding-right:20px!important}}</style>
+</helmet><div onPointerMove="{{ pmove }}" style="min-height:800px;background:#0f1215;position:relative;isolation:isolate;overflow:hidden;color:#e8ecef;font-family:'IBM Plex Sans',sans-serif;font-size:14px;box-sizing:border-box;overflow-wrap:anywhere;display:flex;flex-wrap:wrap"><div class="orb" aria-hidden="true" style="top:-140px;left:28%;width:520px;height:520px;background:{{accent}}"></div><div class="orb" aria-hidden="true" style="bottom:-180px;right:-100px;width:620px;height:620px;background:#5b6cf0;opacity:.16"></div>
+  <nav class="side" aria-label="Principal">
+    <div class="brand"><svg viewBox="62 60 494 134" role="img" aria-label="Shelf" style="display:block;height:30px;width:auto" xmlns="http://www.w3.org/2000/svg"><g transform="translate(46,41.0) scale(0.68)">
+    <path fill="#ffffff" d="M 34.00 194.00 L 222.00 194.00 A 6.0 6.0 0 0 1 228.00 200.00 L 228.00 214.00 A 6.0 6.0 0 0 1 222.00 220.00 L 34.00 220.00 A 6.0 6.0 0 0 1 28.00 214.00 L 28.00 200.00 A 6.0 6.0 0 0 1 34.00 194.00 Z M 43.00 62.00 L 69.00 62.00 A 5.0 5.0 0 0 1 74.00 67.00 L 74.00 171.00 A 5.0 5.0 0 0 1 69.00 176.00 L 43.00 176.00 A 5.0 5.0 0 0 1 38.00 171.00 L 38.00 67.00 A 5.0 5.0 0 0 1 43.00 62.00 Z M 97.00 36.00 L 123.00 36.00 A 5.0 5.0 0 0 1 128.00 41.00 L 128.00 171.00 A 5.0 5.0 0 0 1 123.00 176.00 L 97.00 176.00 A 5.0 5.0 0 0 1 92.00 171.00 L 92.00 41.00 A 5.0 5.0 0 0 1 97.00 36.00 Z"/>
+    <path fill="#ffffff" d="M 151.10 46.27 L 176.22 39.54 A 5.0 5.0 0 0 1 182.34 43.08 L 214.43 162.85 A 5.0 5.0 0 0 1 210.90 168.98 L 185.78 175.71 A 5.0 5.0 0 0 1 179.66 172.17 L 147.57 52.40 A 5.0 5.0 0 0 1 151.10 46.27 Z"/>
+  </g>
+  <g transform="translate(238,0)">
+    <path fill="#ffffff" d="M 58 88 L 44 95 C 41 88, 37 85, 31 85 C 23 85, 19 90, 19 97 C 19 105, 25 109, 37 114 C 53 120, 63 130, 63 151 C 63 172, 49 186, 31 186 C 15 186, 5 177, 1 163 L 16 156 C 19 166, 24 171, 32 171 C 41 171, 46 164, 46 154 C 46 144, 41 139, 28 134 C 12 128, 2 119, 2 99 C 2 80, 15 70, 32 70 C 46 70, 54 77, 58 88 Z"/>
+    <path fill="#ffffff" transform="translate(78,0)" d="M 0 72 H 17 V 114 C 21 106, 29 102, 38 102 C 51 102, 58 111, 58 128 V 184 H 41 V 131 C 41 121, 36 117, 29 117 C 22 117, 17 123, 17 133 V 184 H 0 V 72 Z"/>
+    <path fill="#ffffff" fill-rule="evenodd" transform="translate(151,0)" d="M 65 150 H 17 C 18 164, 25 172, 36 172 C 44 172, 49 168, 53 162 L 65 170 C 58 180, 48 186, 35 186 C 14 186, 0 170, 0 144 C 0 118, 14 102, 34 102 C 54 102, 66 117, 66 141 C 66 144, 66 147, 65 150 Z M 17 137 H 49 C 48 123, 42 116, 34 116 C 25 116, 19 123, 17 137 Z"/>
+    <path fill="#ffffff" transform="translate(231,0)" d="M 0 72 H 17 V 184 H 0 V 72 Z"/>
+    <path fill="#ffffff" transform="translate(264,0)" d="M 12 119 H 0 V 104 H 12 V 96 C 12 79, 22 70, 38 70 C 43 70, 47 71, 50 72 L 48 86 C 45 85, 42 84, 39 84 C 32 84, 29 88, 29 97 V 104 H 46 V 119 H 29 V 184 H 12 V 119 Z"/>
+  </g></svg></div>
+    <a class="nt" href="Main.dc.html">Biblioteca</a>
+    <a class="nt" href="Chats.dc.html" aria-current="page">Importar curso</a>
+    <a class="nt" href="Config.dc.html">Configurações</a>
+    <div class="foot">Conta conectada</div>
+  </nav>
+  <main class="panel" style="background:rgba(255,255,255,.07);border-radius:24px 0 0 24px;flex:999 1 520px;min-width:0;box-sizing:border-box;padding:28px 40px">
+<div style="max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:16px">
+  <a href="Main.dc.html" style="align-self:flex-start;color:#a8b3bc;padding:12px 0">← Biblioteca</a>
+  <h1 style="margin:0;font-size:24px;font-weight:600">Importar curso</h1>
+  <label style="display:flex;flex-direction:column;gap:6px">Buscar canal ou grupo
+    <input value="{{ q }}" onChange="{{ search }}" placeholder="Nome do chat" style="padding:14px;border-radius:8px;border:1px solid #66737e;background:#1b2025">
+  </label>
+  <div role="status" style="color:#9aa6b0">{{ found }}</div>
+  <div class="gb" style="border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 32px rgba(0,0,0,.28);padding:6px">
+    <sc-for list="{{ chats }}" as="c" hint-placeholder-count="5">
+      <a href="Importar.dc.html" style="display:flex;gap:14px;align-items:center;padding:12px;border-radius:8px">
+        <span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#2c353d;display:flex;align-items:center;justify-content:center;font-weight:600">{{ c.ini }}</span>
+        <span style="flex:1;min-width:0">{{ c.name }}<br><span style="color:#9aa6b0;font-size:12px">{{ c.kind }}</span></span>
+        <span style="color:#a8b3bc">{{ c.tag }}</span>
+      </a>
+    </sc-for>
+    <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding:20px;color:#a8b3bc">Nenhum chat com esse nome.</div></sc-if>
+  </div>
+</div>
+</main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+state = { q: '' };
+pmove = (e) => { const c = e.target.closest && e.target.closest('.gb'); if (c) { const b = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - b.left) + 'px'); c.style.setProperty('--my', (e.clientY - b.top) + 'px'); } };
+renderVals() { return { ...this.renderVals0(), pmove: this.pmove }; }
+renderVals0() {
+  const all = [
+    ['#10 Formação Engenheiro de Agentes de IA - Asimov','Canal','Já importado'],
+    ['#10 Full Cycle 4.0 Juniors','Canal','Já importado'],
+    ['[Canal de curso]','Canal',''],
+    ['[Grupo de estudos]','Grupo',''],
+    ['[Outro canal]','Canal','']
+  ].map(([name,kind,tag]) => ({ name, kind, tag, ini: name.replace(/[^A-Za-z]/g,'').slice(0,1).toUpperCase() }));
+  const chats = all.filter(c => c.name.toLowerCase().includes(this.state.q.toLowerCase()));
+  return { q: this.state.q, chats, empty: chats.length === 0, found: chats.length === 1 ? '1 chat' : chats.length + ' chats',search: (e) => this.setState({ q: e.target.value }) };
+}
+}
+</script>
+</body>
+</html>

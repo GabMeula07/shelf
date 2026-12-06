@@ -18,8 +18,6 @@ const STRATEGY: Record<ImportSummary['strategy'], string> = {
   chronological: 'ordem cronológica'
 }
 
-const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
-
 export function ImportPreview(props: Props): React.JSX.Element {
   const { summary, notice, onSaved, onCancel, onSessionExpired } = props
   const request = useRequest()
@@ -31,25 +29,41 @@ export function ImportPreview(props: Props): React.JSX.Element {
   }
 
   return (
-    <main>
-      <h1>{summary.title}</h1>
-      <p>
-        {count(summary.modules, 'módulo', 'módulos')} · {count(summary.lessons, 'aula', 'aulas')} ·{' '}
-        {summary.unassigned} sem módulo · {count(summary.materials, 'material', 'materiais')}
-      </p>
-      <p>Organização: {STRATEGY[summary.strategy]}</p>
+    <div className="import import-narrow">
+      <h1 className="import-title">{summary.title}</h1>
+      <div role="status" className="dim">
+        Organização: <strong className="strong">{STRATEGY[summary.strategy]}</strong>
+      </div>
+      <div className="bento import-stats">
+        <div className="gb glass stat">
+          <div className="stat-number">{summary.modules}</div>
+          {summary.modules === 1 ? 'módulo' : 'módulos'}
+        </div>
+        <div className="gb glass stat">
+          <div className="stat-number stat-big">{summary.lessons}</div>
+          {summary.lessons === 1 ? 'aula' : 'aulas'}
+        </div>
+        <div className="gb glass stat">
+          <div className="stat-number amber">{summary.unassigned}</div>
+          sem módulo
+        </div>
+        <div className="gb glass stat">
+          <div className="stat-number">{summary.materials}</div>
+          {summary.materials === 1 ? 'material' : 'materiais'}
+        </div>
+      </div>
       {notice}
       <ErrorBox request={request} onRetry={save} onLogin={onSessionExpired} />
-      <nav>
+      <div className="import-actions">
         {!dead && (
-          <button type="button" disabled={request.busy} onClick={save}>
+          <button type="button" className="btn-primary" disabled={request.busy} onClick={save}>
             {request.busy ? 'Importando…' : 'Importar'}
           </button>
         )}
-        <button type="button" disabled={request.busy} onClick={onCancel}>
+        <button type="button" className="btn-ghost" disabled={request.busy} onClick={onCancel}>
           {dead ? 'Voltar à lista' : 'Cancelar'}
         </button>
-      </nav>
-    </main>
+      </div>
+    </div>
   )
 }

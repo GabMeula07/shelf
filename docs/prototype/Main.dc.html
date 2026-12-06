@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Biblioteca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>body{margin:0}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #e8ecef;outline-offset:2px}input::placeholder{color:#9aa6b0;opacity:1}a{color:inherit;text-decoration:none}a:hover{filter:brightness(1.15)}.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:.2;pointer-events:none;z-index:-1}
+.bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(168px,auto);gap:16px}.b2{grid-column:span 2}.b22{grid-column:span 2;grid-row:span 2}
+@media(max-width:900px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}.b22,.b1r{grid-row:auto}}
+@media(max-width:560px){.bento{grid-template-columns:minmax(0,1fr)}.b2,.b22{grid-column:auto}}
+@media(prefers-reduced-transparency:reduce){.orb{display:none}[style*="backdrop-filter"]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#1b2025!important}}.b1r{grid-row:span 2}.bento{grid-auto-flow:dense}.fill{animation:grow 1.4s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{width:0}}
+.cc{transition:transform .25s,box-shadow .25s}@media(hover:hover){.cc:hover{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){.fill{animation:none}.cc{transition:none}.cc:hover{transform:none}}.track{scrollbar-width:thin;scrollbar-color:#66737e transparent}.track:focus-visible{outline:2px solid #e8ecef;outline-offset:2px}@media(prefers-reduced-motion:reduce){.track{scroll-behavior:auto}}.gb{position:relative}.gb::before,.gb::after{content:"";position:absolute;pointer-events:none;opacity:0;transition:opacity .3s}
+.gb::before{inset:-1px;border-radius:inherit;padding:2px;background:radial-gradient(220px circle at var(--mx,50%) var(--my,50%),var(--acc,#6fd3b0) 0,var(--acc,#6fd3b0) 25%,rgba(255,255,255,.4) 50%,transparent 75%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.gb::after{inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.08),transparent 70%)}
+@media(hover:hover){.gb:hover::before,.gb:hover::after{opacity:1}}
+.track{scrollbar-width:thin;scrollbar-color:#66737e transparent}.track:focus-visible{outline:2px solid #e8ecef;outline-offset:2px}@media(prefers-reduced-motion:reduce){.track{scroll-behavior:auto}}@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.gb{position:relative}.gb::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 58%,var(--acc,#6fd3b0) 80%,rgba(255,255,255,.9) 84%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 6s linear infinite}
+.gb:nth-child(2n)::before{animation-duration:8s;animation-delay:-3s}.gb:nth-child(3n)::before{animation-duration:7s;animation-delay:-5s}
+@keyframes spin{to{--a:360deg}}
+@media(prefers-reduced-motion:reduce){.gb::before{animation:none}}
+.track{scrollbar-width:none}.track::-webkit-scrollbar{display:none}.nt{position:relative;display:block;padding:12px;min-height:44px;box-sizing:border-box;border:1px solid transparent;border-radius:10px;margin-right:12px;color:#a8b3bc;transition:background .2s,margin .2s,border-radius .2s}
+.nt[aria-current]{background:rgba(255,255,255,.07);border-color:transparent;border-radius:12px 0 0 12px;margin-right:0;color:#e8ecef;font-weight:600}.nt[aria-current]::before,.nt[aria-current]::after{opacity:1}
+.nt:focus-visible{background:rgba(255,255,255,.07);border-color:transparent;border-radius:12px 0 0 12px;margin-right:0;color:#e8ecef}@media(hover:hover){.nt:hover{background:rgba(255,255,255,.07);border-color:transparent;border-radius:12px 0 0 12px;margin-right:0;color:#e8ecef}}
+.nt::before,.nt::after{content:"";position:absolute;right:0;width:16px;height:16px;pointer-events:none;opacity:0;transition:opacity .2s}
+.nt::before{top:-17px;background:radial-gradient(circle at 0 0,transparent 16px,rgba(255,255,255,.07) 16.5px)}.nt::after{bottom:-17px;background:radial-gradient(circle at 0 100%,transparent 16px,rgba(255,255,255,.07) 16.5px)}
+.nt:focus-visible::before,.nt:focus-visible::after{opacity:1}@media(hover:hover){.nt:hover::before,.nt:hover::after{opacity:1}}
+@media(prefers-reduced-motion:reduce){.nt{transition:none}}.side{width:216px;flex:0 0 216px;box-sizing:border-box;padding:20px 0 20px 12px;display:flex;flex-direction:column;gap:4px}.brand{padding:4px 24px 22px 12px}.foot{margin-top:auto;padding:12px;color:#9aa6b0;font-size:12px}
+a,button,input{box-sizing:border-box;min-height:44px}
+@media(max-width:720px){.side{width:100%;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:flex-end;padding:12px 12px 0;gap:4px 6px}.brand{flex:1 1 100%;padding:4px 8px 10px}.foot{display:none}.side .nt{margin-right:0;border-radius:12px 12px 0 0}.side .nt::before,.side .nt::after{display:none}.panel{border-radius:0!important;flex-basis:100%!important;padding-left:20px!important;padding-right:20px!important}}</style>
+</helmet>
+<div onPointerMove="{{ pmove }}" style="display:flex;flex-wrap:wrap;min-height:800px;--acc:{{accent}};background:#0f1215;position:relative;isolation:isolate;overflow:hidden;color:#e8ecef;font-family:'IBM Plex Sans',sans-serif;font-size:14px;overflow-wrap:anywhere"><div class="orb" aria-hidden="true" style="top:-140px;left:28%;width:520px;height:520px;background:{{accent}}"></div><div class="orb" aria-hidden="true" style="bottom:-180px;right:-100px;width:620px;height:620px;background:#5b6cf0;opacity:.16"></div>
+  <nav class="side" aria-label="Principal">
+    <div class="brand"><svg viewBox="62 60 494 134" role="img" aria-label="Shelf" style="display:block;height:30px;width:auto" xmlns="http://www.w3.org/2000/svg"><g transform="translate(46,41.0) scale(0.68)">
+    <path fill="#ffffff" d="M 34.00 194.00 L 222.00 194.00 A 6.0 6.0 0 0 1 228.00 200.00 L 228.00 214.00 A 6.0 6.0 0 0 1 222.00 220.00 L 34.00 220.00 A 6.0 6.0 0 0 1 28.00 214.00 L 28.00 200.00 A 6.0 6.0 0 0 1 34.00 194.00 Z M 43.00 62.00 L 69.00 62.00 A 5.0 5.0 0 0 1 74.00 67.00 L 74.00 171.00 A 5.0 5.0 0 0 1 69.00 176.00 L 43.00 176.00 A 5.0 5.0 0 0 1 38.00 171.00 L 38.00 67.00 A 5.0 5.0 0 0 1 43.00 62.00 Z M 97.00 36.00 L 123.00 36.00 A 5.0 5.0 0 0 1 128.00 41.00 L 128.00 171.00 A 5.0 5.0 0 0 1 123.00 176.00 L 97.00 176.00 A 5.0 5.0 0 0 1 92.00 171.00 L 92.00 41.00 A 5.0 5.0 0 0 1 97.00 36.00 Z"/>
+    <path fill="#ffffff" d="M 151.10 46.27 L 176.22 39.54 A 5.0 5.0 0 0 1 182.34 43.08 L 214.43 162.85 A 5.0 5.0 0 0 1 210.90 168.98 L 185.78 175.71 A 5.0 5.0 0 0 1 179.66 172.17 L 147.57 52.40 A 5.0 5.0 0 0 1 151.10 46.27 Z"/>
+  </g>
+  <g transform="translate(238,0)">
+    <path fill="#ffffff" d="M 58 88 L 44 95 C 41 88, 37 85, 31 85 C 23 85, 19 90, 19 97 C 19 105, 25 109, 37 114 C 53 120, 63 130, 63 151 C 63 172, 49 186, 31 186 C 15 186, 5 177, 1 163 L 16 156 C 19 166, 24 171, 32 171 C 41 171, 46 164, 46 154 C 46 144, 41 139, 28 134 C 12 128, 2 119, 2 99 C 2 80, 15 70, 32 70 C 46 70, 54 77, 58 88 Z"/>
+    <path fill="#ffffff" transform="translate(78,0)" d="M 0 72 H 17 V 114 C 21 106, 29 102, 38 102 C 51 102, 58 111, 58 128 V 184 H 41 V 131 C 41 121, 36 117, 29 117 C 22 117, 17 123, 17 133 V 184 H 0 V 72 Z"/>
+    <path fill="#ffffff" fill-rule="evenodd" transform="translate(151,0)" d="M 65 150 H 17 C 18 164, 25 172, 36 172 C 44 172, 49 168, 53 162 L 65 170 C 58 180, 48 186, 35 186 C 14 186, 0 170, 0 144 C 0 118, 14 102, 34 102 C 54 102, 66 117, 66 141 C 66 144, 66 147, 65 150 Z M 17 137 H 49 C 48 123, 42 116, 34 116 C 25 116, 19 123, 17 137 Z"/>
+    <path fill="#ffffff" transform="translate(231,0)" d="M 0 72 H 17 V 184 H 0 V 72 Z"/>
+    <path fill="#ffffff" transform="translate(264,0)" d="M 12 119 H 0 V 104 H 12 V 96 C 12 79, 22 70, 38 70 C 43 70, 47 71, 50 72 L 48 86 C 45 85, 42 84, 39 84 C 32 84, 29 88, 29 97 V 104 H 46 V 119 H 29 V 184 H 12 V 119 Z"/>
+  </g></svg></div>
+    <a class="nt" href="Main.dc.html" aria-current="page">Biblioteca</a>
+    <a class="nt" href="Chats.dc.html">Importar curso</a>
+    <a class="nt" href="Config.dc.html">Configurações</a>
+    <div class="foot">Conta conectada</div>
+  </nav>
+  <main class="panel" style="background:rgba(255,255,255,.07);border-radius:24px 0 0 24px;flex:999 1 560px;min-width:0;box-sizing:border-box;padding:32px 40px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-size:26px;font-weight:600">Biblioteca</h1>
+      <a href="Chats.dc.html" style="padding:12px 18px;border-radius:10px;background:{{accent}};color:#0c1d17;font-weight:600">Importar curso</a>
+    </div>
+    <section aria-label="Ações rápidas" style="display:flex;flex-wrap:wrap;gap:16px">
+      <article class="gb" style="flex:2 1 420px;border-radius:20px;padding:20px;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 32px rgba(0,0,0,.28);display:flex;flex-wrap:wrap;gap:20px;align-items:center">
+        <a href="Player.dc.html" aria-label="Continuar aula O que é Agno" style="flex:0 0 176px;height:100px;border-radius:12px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+          <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="{{accent}}"/></svg>
+          <span class="fill" style="position:absolute;left:0;bottom:0;width:62%;height:4px;background:{{accent}}"></span>
+        </a>
+        <div style="flex:1 1 200px;display:flex;flex-direction:column;gap:6px;min-width:0">
+          <div style="color:#a8b3bc">Continue de onde parou</div>
+          <div style="font-size:20px;font-weight:600">O que é Agno</div>
+          <div style="color:#a8b3bc"><span style="font-family:'IBM Plex Mono',monospace">F006</span> · Formação Engenheiro de Agentes de IA · Módulo 02</div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:4px"><a href="Player.dc.html" style="padding:12px 22px;min-height:44px;box-sizing:border-box;border-radius:10px;background:{{accent}};color:#0c1d17;font-weight:600">Continuar</a><span style="font-family:'IBM Plex Mono',monospace;color:#a8b3bc">12:34 de 20:10</span></div>
+        </div>
+      </article>
+      <article class="gb" style="flex:1 1 280px;border-radius:20px;padding:20px;box-sizing:border-box;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 32px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:10px;justify-content:center">
+        <h2 style="margin:0;font-size:16px;font-weight:600">Cache de vídeo</h2>
+        <div style="display:flex;align-items:baseline;gap:10px"><span style="font-size:28px;font-weight:600;line-height:1">2,3 GB</span><span style="color:#a8b3bc">de 5 GB</span></div>
+        <div role="progressbar" aria-label="Cache usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="46" style="height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden"><div class="fill" style="width:46%;height:8px;border-radius:4px;background:{{accent}}"></div></div>
+        <a href="Config.dc.html" style="padding:12px 16px;min-height:44px;box-sizing:border-box;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-weight:500;align-self:flex-start">Gerenciar cache</a>
+      </article>
+    </section>
+    <section aria-label="Seus cursos" style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px"><h2 style="margin:0;font-size:18px;font-weight:600">Seus cursos</h2><div style="display:flex;gap:8px"><button onClick="{{ prev }}" aria-label="Cursos anteriores" style="width:44px;height:44px;border-radius:12px;color:#e8ecef;font-size:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);cursor:pointer"><span aria-hidden="true">‹</span></button><button onClick="{{ next }}" aria-label="Próximos cursos" style="width:44px;height:44px;border-radius:12px;color:#e8ecef;font-size:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);cursor:pointer"><span aria-hidden="true">›</span></button></div></div>
+      <div class="track" ref="{{ trackRef }}" tabindex="0" role="region" aria-label="Carrossel de cursos, use as setas do teclado para rolar" style="display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:4px 4px 16px;margin:-4px -4px 0;align-items:stretch">
+            <a class="cc gb" data-slide href="Curso.dc.html" aria-label="Abrir curso Formação Engenheiro de Agentes de IA — Asimov" style="flex:0 0 264px;scroll-snap-align:start;border-radius:20px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 32px rgba(0,0,0,.28);padding:12px 12px 18px;gap:14px;color:inherit;text-decoration:none">
+        <div aria-hidden="true" style="flex:none;aspect-ratio:4/3;border-radius:12px;background:linear-gradient(135deg,#1f6f5a,#2b4a9a);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:600;color:rgba(255,255,255,.92);letter-spacing:.02em">FE</div>
+        <div style="padding:0 8px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:16px;font-weight:600;line-height:1.3">Formação Engenheiro de Agentes de IA — Asimov</h2><div role="progressbar" aria-label="Progresso do curso Formação Engenheiro de Agentes de IA — Asimov" aria-valuemin="0" aria-valuemax="100" aria-valuenow="31" style="height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden"><div class="fill" style="width:31%;height:8px;border-radius:4px;background:{{accent}}"></div></div><div style="display:flex;justify-content:space-between;gap:8px;color:#a8b3bc"><span>27 de 87 aulas</span><span style="font-family:'IBM Plex Mono',monospace">31%</span></div></div></a>
+      <a class="cc gb" data-slide href="Curso.dc.html" aria-label="Abrir curso Full Cycle 4.0 Juniors" style="flex:0 0 264px;scroll-snap-align:start;border-radius:20px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 32px rgba(0,0,0,.28);padding:12px 12px 18px;gap:14px;color:inherit;text-decoration:none">
+        <div aria-hidden="true" style="flex:none;aspect-ratio:4/3;border-radius:12px;background:linear-gradient(135deg,#7a3fa0,#d0576b);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:600;color:rgba(255,255,255,.92);letter-spacing:.02em">FC</div>
+        <div style="padding:0 8px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:16px;font-weight:600;line-height:1.3">Full Cycle 4.0 Juniors</h2><div role="progressbar" aria-label="Progresso do curso Full Cycle 4.0 Juniors" aria-valuemin="0" aria-valuemax="100" aria-valuenow="4" style="height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden"><div class="fill" style="width:4%;height:8px;border-radius:4px;background:{{accent}}"></div></div><div style="display:flex;justify-content:space-between;gap:8px;color:#a8b3bc"><span>12 de 316 aulas</span><span style="font-family:'IBM Plex Mono',monospace">4%</span></div><div style="color:#e8b45a">6 aulas novas no canal</div></div></a>
+      <a class="cc gb" data-slide href="Curso.dc.html" aria-label="Abrir curso [Terceiro curso]" style="flex:0 0 264px;scroll-snap-align:start;border-radius:20px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;gap:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 8px 32px rgba(0,0,0,.28);padding:12px 12px 18px;gap:14px;color:inherit;text-decoration:none">
+        <div aria-hidden="true" style="flex:none;aspect-ratio:4/3;border-radius:12px;background:linear-gradient(135deg,#4a5560,#2a323a);filter:grayscale(.7);display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:600;color:rgba(255,255,255,.92);letter-spacing:.02em">TC</div>
+        <div style="padding:0 8px;display:flex;flex-direction:column;gap:10px"><h2 style="margin:0;font-size:16px;font-weight:600;line-height:1.3">[Terceiro curso]</h2><div role="progressbar" aria-label="Progresso do curso [Terceiro curso]" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden"><div class="fill" style="width:0%;height:8px;border-radius:4px;background:{{accent}}"></div></div><div style="display:flex;justify-content:space-between;gap:8px;color:#a8b3bc"><span>não iniciado</span><span style="font-family:'IBM Plex Mono',monospace">0%</span></div><div style="color:#e8b45a">Sem acesso ao canal · só aulas em cache</div></div></a>
+      <a class="cc" href="Chats.dc.html" aria-label="Importar novo curso" style="flex:0 0 264px;scroll-snap-align:start;box-sizing:border-box;border-radius:20px;border:1px dashed rgba(255,255,255,.3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:inherit;text-decoration:none;padding:20px"><span aria-hidden="true" style="font-size:32px;line-height:1">+</span><span style="font-weight:600">Importar curso</span><span style="color:#a8b3bc">Escolha um canal ou grupo</span></a>
+      </div>
+    </section>
+    </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6fd3b0","options":["#6fd3b0","#6db7f2","#e8b45a"]},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+trackRef = (el) => { this.track = el; };
+step = (d) => { const t = this.track; if (!t) return; const w = (t.querySelector('[data-slide]')?.offsetWidth || 264) + 16; t.scrollBy({ left: d * w }); };
+prev = () => this.step(-1);
+next = () => this.step(1);
+pmove = (e) => { const c = e.target.closest && e.target.closest('.gb'); if (c) { const b = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - b.left) + 'px'); c.style.setProperty('--my', (e.clientY - b.top) + 'px'); } };
+renderVals() { return { ...this.renderVals0(), pmove: this.pmove }; }
+renderVals0() { return { accent: this.props.accent ?? '#6fd3b0', trackRef: this.trackRef, prev: this.prev, next: this.next }; }
+}
+</script>
+</body>
+</html>
