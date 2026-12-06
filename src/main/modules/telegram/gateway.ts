@@ -1,6 +1,20 @@
-import type { ChatSummary, PeerRef, RawMessage } from '../../../shared/types'
+import type { ChatSummary, PeerRef } from '../../../shared/types'
 
 export type { ChatSummary }
+
+/** Uma mensagem do histórico, já fora dos tipos do GramJS. */
+export type TelegramMessage = {
+  id: number
+  date: number
+  text: string
+  media: null | {
+    kind: 'video' | 'document'
+    fileName: string | null
+    mimeType: string
+    sizeBytes: number
+    durationSec: number | null
+  }
+}
 
 export type MediaHandle = {
   sizeBytes: number
@@ -25,7 +39,7 @@ export interface TelegramGateway {
     peer: PeerRef,
     onProgress: (fetched: number) => void,
     onFloodWait?: (seconds: number) => void
-  ): AsyncIterable<RawMessage>
+  ): AsyncIterable<TelegramMessage>
   openMedia(peer: PeerRef, messageId: number): Promise<MediaHandle>
   /** Revoga no Telegram a autorização deste cliente. */
   logOut?(): Promise<void>

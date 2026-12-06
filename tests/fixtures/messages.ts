@@ -1,4 +1,4 @@
-import type { RawMessage } from '../../src/shared/types'
+import type { RawMessage } from '../../src/main/modules/course-structure/types'
 
 export const CAP_F001 =
   '#F001 1.1 - Apresentação   - By @xEistibus 💝\n\n01 - Formação Engenheiro de Agentes de IA - Comece por aqui'

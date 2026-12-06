@@ -8,7 +8,8 @@ import { Learning, ProgressRepository } from '../../../../src/main/modules/learn
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { ImportService } from '../../../../src/main/modules/import/import-service'
 import type { ChatSummary, TelegramGateway } from '../../../../src/main/modules/telegram'
-import type { NodeView, RawMessage } from '../../../../src/shared/types'
+import type { RawMessage } from '../../../../src/main/modules/course-structure/types'
+import type { NodeView } from '../../../../src/shared/types'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
 const chat: ChatSummary = {
@@ -181,11 +182,11 @@ describe('save', () => {
   })
 })
 
-describe('discard', () => {
-  it('forgets the draft', async () => {
+describe('cancel', () => {
+  it('forgets the current draft', async () => {
     const imports = service()
-    const { draftId } = await imports.analyze(chat, () => {})
-    imports.discard(draftId)
+    const { draftId } = await imports.analyzeLatest(chat, listeners())
+    imports.cancel()
     expect(() => imports.save(draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
     expect(learning.listCourses()).toEqual([])
   })
@@ -302,21 +303,21 @@ describe('only the latest analysis counts', () => {
     expect(first.onFloodWait).not.toHaveBeenCalled()
   })
 
-  it('cancelAnalysis rejects the running analysis with CANCELLED', async () => {
+  it('cancel rejects the running analysis with CANCELLED', async () => {
     const fake = gatedGateway()
     const imports = new ImportService(fake.gateway, catalog)
     const first = listeners()
     const running = imports.analyzeLatest(chat, first)
     const settled = expect(running).rejects.toThrow(/^CANCELLED$/)
     await vi.waitFor(() => expect(first.onProgress).toHaveBeenCalledWith(1))
-    imports.cancelAnalysis()
+    imports.cancel()
     fake.release()
     await settled
   })
 
-  it('cancelAnalysis with nothing running does nothing', async () => {
+  it('cancel with nothing running does nothing', async () => {
     const imports = service()
-    expect(() => imports.cancelAnalysis()).not.toThrow()
+    expect(() => imports.cancel()).not.toThrow()
     await expect(imports.analyzeLatest(chat, listeners())).resolves.toMatchObject({
       draftId: expect.any(String)
     })
@@ -331,5 +332,34 @@ describe('only the latest analysis counts', () => {
     await running
     expect(own.onProgress).toHaveBeenCalledWith(2)
     expect(own.onFloodWait).toHaveBeenCalledWith(5)
+  })
+})
+
+describe('one draft at a time', () => {
+  it('cancel after the analysis resolved discards its draft', async () => {
+    const imports = service()
+    const { draftId } = await imports.analyzeLatest(chat, listeners())
+    imports.cancel()
+    expect(() => imports.save(draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
+  })
+
+  it('a new analysis discards the previous draft', async () => {
+    const imports = service()
+    const first = await imports.analyzeLatest(chat, listeners())
+    const second = await imports.analyzeLatest(chat, listeners())
+    expect(() => imports.save(first.draftId)).toThrow(new Error('DRAFT_NOT_FOUND'))
+    expect(imports.save(second.draftId)).toEqual(expect.any(String))
+  })
+
+  it('cancel with nothing in flight does nothing', () => {
+    expect(() => service().cancel()).not.toThrow()
+  })
+
+  it('cancel after save leaves the saved course alone', async () => {
+    const imports = service()
+    const { draftId } = await imports.analyzeLatest(chat, listeners())
+    const courseId = imports.save(draftId)
+    imports.cancel()
+    expect(catalog.listCourses().map((course) => course.id)).toEqual([courseId])
   })
 })

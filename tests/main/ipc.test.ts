@@ -62,9 +62,8 @@ beforeEach(() => {
     },
     imports: {
       analyzeLatest: vi.fn(async () => ({ draftId: 'd' })),
-      cancelAnalysis: vi.fn(),
-      save: vi.fn(),
-      discard: vi.fn()
+      cancel: vi.fn(),
+      save: vi.fn()
     }
   }
   registerIpc(services as unknown as Parameters<typeof registerIpc>[0])
@@ -80,8 +79,7 @@ describe('IPC', () => {
       'auth:status',
       'chats:list',
       'import:analyze',
-      'import:cancelAnalyze',
-      'import:discard',
+      'import:cancel',
       'import:save',
       'library:course',
       'library:list',
@@ -105,18 +103,26 @@ describe('IPC', () => {
     await expect(invoke('player:open', 'l1')).resolves.toEqual({ ...playback, url: 'http://u' })
   })
 
-  it('player:setSpeed refuses invalid speeds', async () => {
+  it('player:setSpeed passes the learning rejection through', async () => {
     // a regra é do learning; aqui só se garante que o código atravessa o IPC
     services.learning.setCourseSpeed.mockImplementation(() => {
       throw new Error('INVALID_SPEED')
     })
-    await expect(invoke('player:setSpeed', 'c1', NaN)).rejects.toThrow(/^INVALID_SPEED$/)
+    // INVALID_SPEED não é publicado: a tela mostra o texto genérico, como antes
+    await expect(invoke('player:setSpeed', 'c1', NaN)).rejects.toThrow(/^UNKNOWN$/)
     expect(services.learning.setCourseSpeed).toHaveBeenCalledWith('c1', NaN)
   })
 
   it('player:openExternally fails when the system cannot open the file', async () => {
     openPath.mockResolvedValue('no app')
     await expect(invoke('player:openExternally', 'l1')).rejects.toThrow(/^OPEN_FAILED$/)
+  })
+
+  it('player:openExternally opens the exported copy of that lesson', async () => {
+    openPath.mockResolvedValue('')
+    await invoke('player:openExternally', 'l1')
+    expect(services.playback.exportLesson).toHaveBeenCalledWith('l1')
+    expect(openPath).toHaveBeenCalledWith('/tmp/aula.mp4')
   })
 
   it('errors without a code cross as UNKNOWN', async () => {
@@ -128,13 +134,18 @@ describe('IPC', () => {
 
   it('import:analyze sends progress to the sender while it is alive', async () => {
     services.imports.analyzeLatest.mockImplementation(
-      async (_chat, listeners: { onProgress: (n: number) => void }) => {
+      async (
+        _chat,
+        listeners: { onProgress: (n: number) => void; onFloodWait: (s: number) => void }
+      ) => {
         listeners.onProgress(3)
+        listeners.onFloodWait(5)
         return { draftId: 'd' }
       }
     )
     await invoke('import:analyze', { peer: {}, title: 't', kind: 'channel' })
     expect(sender.send).toHaveBeenCalledWith('import:progress', 3)
+    expect(sender.send).toHaveBeenCalledWith('import:floodWait', 5)
 
     sender.send.mockReset()
     sender.isDestroyed.mockReturnValue(true)
@@ -142,8 +153,8 @@ describe('IPC', () => {
     expect(sender.send).not.toHaveBeenCalled()
   })
 
-  it('import:cancelAnalyze cancels the running analysis', async () => {
-    await invoke('import:cancelAnalyze')
-    expect(services.imports.cancelAnalysis).toHaveBeenCalledOnce()
+  it('import:cancel cancels the import session', async () => {
+    await invoke('import:cancel')
+    expect(services.imports.cancel).toHaveBeenCalledOnce()
   })
 })

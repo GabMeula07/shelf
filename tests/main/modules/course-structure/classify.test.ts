@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classify } from '../../../../src/main/modules/course-structure/classify'
-import type { DraftNode, RawMessage } from '../../../../src/shared/types'
+import type { DraftNode, RawMessage } from '../../../../src/main/modules/course-structure/types'
 import {
   CAP_F001,
   CAP_F058,

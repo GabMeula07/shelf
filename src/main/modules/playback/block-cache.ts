@@ -9,8 +9,7 @@ import {
   writeSync
 } from 'node:fs'
 import { join } from 'node:path'
-import type { CacheEntry } from '../../../shared/types'
-import type { CacheIndex } from './cache-index'
+import type { CacheEntry, CacheIndex } from './cache-index'
 import { CACHE_LIMIT_DEFAULT_BYTES, CACHE_LIMIT_SETTING } from './cache-limit'
 import type { MediaHandle } from '../telegram'
 import type { Settings } from '../../platform/settings'

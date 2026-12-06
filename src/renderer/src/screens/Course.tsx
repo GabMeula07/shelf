@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
-import { lessonState, percentOf } from '../progress-view'
+import { lessonLabel } from '../progress-view'
 import { useRequest } from '../useRequest'
 
 type Props = {
@@ -32,12 +32,12 @@ function Lessons(props: { lessons: LessonView[]; actions: Actions }): React.JSX.
           <button type="button" className="link" onClick={() => actions.play(lesson.id)}>
             {heading(lesson)}
           </button>
-          <small>{lessonState(lesson)}</small>
+          <small>{lessonLabel(lesson)}</small>
           <input
             type="checkbox"
             aria-label={`Concluída: ${heading(lesson)}`}
             title="Concluída"
-            checked={lesson.completed}
+            checked={lesson.status === 'completed'}
             onChange={(e) => actions.toggle(lesson.id, e.target.checked)}
           />
         </li>
@@ -57,19 +57,19 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
   )
 
   if (node.kind === 'module') {
-    const done = node.total > 0 && node.completed === node.total
+    const done = node.total > 0 && node.completedCount === node.total
     return (
       <section className="module">
         <h2>
           <span>{heading(node)}</span>
           <small>
-            {node.completed}/{node.total}
+            {node.completedCount}/{node.total}
             {done && ' ✓'}
           </small>
         </h2>
         <progress
           aria-label={`Progresso de ${heading(node)}`}
-          value={node.completed}
+          value={node.completedCount}
           max={node.total || 1}
         />
         {content}
@@ -126,7 +126,6 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
   }
 
   const actions: Actions = { play: onPlay, toggle }
-  const all = tree ? countLessons(tree) : null
 
   return (
     <main className="wide">
@@ -137,13 +136,17 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
       </nav>
       {loadError ? (
         <ErrorBox request={{ error: loadError, busy: false }} onRetry={reload} />
-      ) : !tree || !all ? (
+      ) : !tree ? (
         <p>Carregando…</p>
       ) : (
         <>
           <h1>{tree.title}</h1>
-          <progress aria-label="Progresso do curso" value={all.completed} max={all.total || 1} />
-          <p>{percentOf(all.completed, all.total)}%</p>
+          <progress
+            aria-label="Progresso do curso"
+            value={tree.completedCount}
+            max={tree.total || 1}
+          />
+          <p>{tree.percent}%</p>
           <div className="sticky">
             <ErrorBox
               request={marking}
@@ -162,19 +165,5 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
         </>
       )}
     </main>
-  )
-}
-
-// os módulos já somam as próprias subárvores
-function countLessons(tree: CourseTree): { total: number; completed: number } {
-  return tree.modules.reduce(
-    (sum, node) => ({
-      total: sum.total + node.total,
-      completed: sum.completed + node.completed
-    }),
-    {
-      total: tree.unassigned.length,
-      completed: tree.unassigned.filter((lesson) => lesson.completed).length
-    }
   )
 }
