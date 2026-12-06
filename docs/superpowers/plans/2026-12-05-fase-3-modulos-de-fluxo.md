@@ -25,7 +25,7 @@
 - **Ao fim de toda tarefa** os quatro comandos passam: `npm test`, `npm run typecheck:node`, `npm run typecheck:web` e `npm run lint` (0 avisos).
 - As catracas (`KNOWN_VIOLATIONS` e `KNOWN_TABLE_VIOLATIONS`) continuam vazias e só podem perder entradas.
 - **Não commitar** a pasta `brand/` (não rastreada) nem `out/`. Use `git add` com caminhos, nunca `git add -A`.
-- Commits em português, terminando com `Co-Authored-By: Claude <modelo> <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 

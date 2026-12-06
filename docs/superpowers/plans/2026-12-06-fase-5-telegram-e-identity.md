@@ -39,7 +39,7 @@ Roadmap: [`2026-12-05-monolito-modular-roadmap.md`](2026-12-05-monolito-modular-
   - qualquer mudança de schema (fase 6).
 - **Mover com `git mv`.** Os testes espelham o código.
 - **Não commitar** `brand/` nem `out/`. Use `git add` com caminhos.
-- Commits em português, terminando com `Co-Authored-By: Claude <modelo> <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 

@@ -20,7 +20,7 @@
 - Comentários e mensagens de commit em português, como no resto do repositório.
 - Ao fim de **toda** tarefa, os quatro comandos passam: `npm test`, `npm run typecheck:node`, `npm run typecheck:web`, `npm run lint`.
 - O teste de fronteiras é catraca. Uma tarefa só **remove** entradas de `KNOWN_VIOLATIONS`. Adicionar uma entrada é falha de revisão.
-- Toda mensagem de commit termina com a linha `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 

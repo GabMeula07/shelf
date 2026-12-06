@@ -33,7 +33,7 @@ A tela não muda: os mesmos textos, botões e números.
   - o `failureOf` do `Player.tsx` fica: ele lê erros de mídia do Chromium, não um contrato do IPC, e o main não tem nada a publicar sobre eles.
 - **Mover com `git mv`.** Os testes espelham o código.
 - **Não commitar** `brand/` nem `out/`. Use `git add` com caminhos.
-- Commits em português, terminando com `Co-Authored-By: Claude <modelo> <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 
