@@ -4,7 +4,7 @@
 
 **Spec:** [`docs/domain-analysis.md`](../../domain-analysis.md). Os contextos, os problemas e a ordem de refatoração vêm de lá.
 
-**Linha de base (main `a2aebb7`, 2026-12-05):** `npm test` com 252 testes passando em 27 arquivos; `npm run typecheck` e `npm run lint` sem erros. Ao fim da fase 3: 332 testes em 41 arquivos. Ao fim da fase 4: 397 testes em 44 arquivos. Ao fim da fase 5: 412 testes em 45 arquivos.
+**Linha de base (main `a2aebb7`, 2026-12-05):** `npm test` com 252 testes passando em 27 arquivos; `npm run typecheck` e `npm run lint` sem erros. Ao fim da fase 3: 332 testes em 41 arquivos. Ao fim da fase 4: 397 testes em 44 arquivos. Ao fim da fase 5: 412 testes em 45 arquivos. Ao fim da fase 6: 432 testes em 46 arquivos.
 
 ## Arquitetura alvo
 
@@ -48,7 +48,12 @@ src/
 
 Todo módulo pode importar `shared/` e `platform/`. Só `main/index.ts` e `main/ipc.ts` importam vários módulos.
 
-**Persistência:** continua um arquivo SQLite e um `migrate()` em `platform/`. Cada módulo é dono das suas tabelas e as acessa só pelo próprio repositório, que recebe o `DatabaseSync` compartilhado. Nenhuma fase de refatoração mexe no schema, exceto a fase 6.
+**Persistência:** continua um arquivo SQLite e um `migrate()` em `platform/`. Cada módulo é dono das suas tabelas e as acessa só pelo próprio repositório, que recebe o `DatabaseSync` compartilhado. Desde a fase 6 o schema é a v2:
+
+- `FOREIGN KEY` só dentro do catalog (`nodes`, `lessons` e `materials` → `courses`, com `ON DELETE CASCADE`; `nodes.parent_id` e `lessons.node_id` → `nodes`, sem cascata) e `UNIQUE(course_id, message_id)` em `lessons` e `materials`;
+- `progress` e `cache_entries` ficam sem FK de propósito: um módulo não apaga linhas de outro por cascata. Quem apagar uma aula (Plano 2) limpa progresso e cache;
+- as colunas gravadas e nunca lidas estão em `RESERVED_COLUMNS` (`migrations.ts`), com um teste que falha se alguma sumir;
+- uma migração que falha volta atrás e deixa o banco na versão anterior.
 
 ## Fases
 
@@ -61,7 +66,7 @@ Cada fase é um plano próprio, executável e testável sozinho. Só a fase 1 es
 | 3 ✅ | [Módulos de fluxo](2026-12-05-fase-3-modulos-de-fluxo.md) (concluída em `refactor/fase-3-modulos-de-fluxo`) | `modules/import` (ImportService, LatestOnly, poda de módulos vazios movida para course-structure); `modules/playback` (block-cache, media-server, lesson-resolver e lesson-exports, com um único resolver); `ipc.ts` só roteia; validação de velocidade vai para learning | 5, 6 |
 | 4 ✅ | [Linguagem publicada](2026-12-06-fase-4-linguagem-publicada.md) (concluída em `refactor/fase-4-linguagem-publicada`) | `LessonPlayback` sem `peer`/`messageId`; erros de domínio com ação (`SESSION_LOST`, `OFFLINE`, `TELEGRAM_BUSY`...); `ImportSession` no main no lugar de `renderer/import-job.ts`; o estado de progresso vem pronto do main; `shared/types.ts` encolhe para os DTOs do renderer | 1, 2 (resto), 4, 7, 12–14 |
 | 5 ✅ | [Telegram e Identity](2026-12-06-fase-5-telegram-e-identity.md) (concluída em `refactor/fase-5-telegram-e-identity`) | `identity` extraído de `connection.ts` e de `secrets.ts`; `gramjs-gateway.ts` dividido em auth, leitura e arquivos; a regra "vídeo, então aula" em um só lugar; `PeerRef.kind` e `ChatSummary.kind` alinhados | 9, 11, aresta Telegram→Structure |
-| 6 | Integridade do schema | Migração v2: `FOREIGN KEY`, `UNIQUE(course_id, message_id)`, colunas reservadas documentadas; testes que abrem um banco v1 real | 10, 18 |
+| 6 ✅ | [Integridade do schema](2026-12-06-fase-6-integridade-do-schema.md) (concluída em `refactor/fase-6-integridade-do-schema`) | Migração v2: `FOREIGN KEY`, `UNIQUE(course_id, message_id)`, colunas reservadas documentadas; testes que abrem um banco v1 real | 10, 18 |
 
 Fases 2 e 5 são independentes entre si. Todas as outras dependem da anterior.
 
@@ -74,13 +79,12 @@ Fases 2 e 5 são independentes entre si. Todas as outras dependem da anterior.
 - Ao fim de cada tarefa, os quatro comandos passam: `npm test`, `npm run typecheck:node`, `npm run typecheck:web` e `npm run lint`.
 - O teste de fronteiras é uma catraca: violações conhecidas só saem da lista, nunca entram.
 
-## Pendências herdadas da fase 1
+## Backlog depois da refatoração
 
 - O leitor de imports (`tests/architecture/import-graph.ts`) tem dois pontos cegos conhecidos (o terceiro, arquivo solto em `src/main/modules/`, é pego pela regra R10 desde a fase 3). Hoje nenhum ocorre no código:
   - um apóstrofo em comentário dentro das chaves de um import multilinha;
   - um especificador com `$`.
 - Regra T4 (`tests/architecture/tables.test.ts`): um `export const` de uma linha com SQL em minúsculas e tabela entre aspas (`export const q = 'select * from "x"'`) ainda escapa, porque a remoção de imports engole a linha. A fase 3 tratou o caso de várias linhas, não este. Hoje nenhum código cai nele.
-- O comentário do `will-quit` em `index.ts` diz que o servidor parou de ler do banco; na verdade ele fechou as conexões, e um prefetch ou uma exportação em curso pode terminar depois do `db.close()` (o erro é engolido hoje).
 - Fase 4 (pontos menores da revisão final, antes só na descrição da PR #4):
   - um `CANCELLED` de uma análise que ainda é a atual deixaria a tela presa em "analisando" (`ChatPicker.tsx` retorna sem parar o `stall` nem limpar a espera). Hoje não acontece: a tela sempre invalida antes;
   - `ImportService.analyze()` continua público e cria rascunhos fora da regra "um por vez". Só os testes o chamam direto;
