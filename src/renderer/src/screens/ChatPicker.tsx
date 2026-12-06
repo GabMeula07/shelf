@@ -1,3 +1,4 @@
+import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ChatSummary } from '../../../shared/api'
 import type { ImportSummary } from '../../../shared/types'
@@ -171,7 +172,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
   return (
     <div className="import">
       <button type="button" className="crumb" onClick={onBack}>
-        ← Biblioteca
+        <ArrowLeft size={16} /> Biblioteca
       </button>
       <h1 className="import-title">Importar curso</h1>
       {listError ? (

@@ -80,12 +80,6 @@
   font-size: 14px;
   font-weight: 600;
 }
-.module > summary h2::before {
-  content: '▸ ';
-}
-.module[open] > summary h2::before {
-  content: '▾ ';
-}
 .unassigned > h2 {
   padding: 16px 20px 4px;
 }
@@ -177,10 +171,33 @@
 .section > summary::-webkit-details-marker {
   display: none;
 }
-.section > summary::before {
-  content: '▸ ';
-  white-space: pre;
+
+.chev {
+  flex: none;
+  vertical-align: -3px;
+  margin-right: 6px;
+  transition: transform 0.2s;
 }
-.section[open] > summary::before {
-  content: '▾ ';
+[open] > summary .chev {
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chev {
+    transition: none;
+  }
+}
+.section > summary {
+  gap: 6px;
+}
+.lesson-mark,
+.crumb,
+.panel-lesson,
+.player-title .btn-ghost,
+.module-progress {
+  gap: 6px;
+}
+.lesson-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
