@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextLesson } from '../../src/renderer/src/course-view'
+import { nextLesson, sectionOf } from '../../src/renderer/src/course-view'
 import type { CourseTree, LessonStatus, LessonView, NodeView } from '../../src/shared/types'
 
 const lesson = (id: string, status: LessonStatus): LessonView => ({
@@ -54,5 +54,29 @@ describe('nextLesson', () => {
   it('devolve null quando tudo está concluído ou o curso está vazio', () => {
     expect(nextLesson(tree([node('m', [lesson('a', 'completed')])]))).toBeNull()
     expect(nextLesson(tree([]))).toBeNull()
+  })
+})
+
+describe('sectionOf', () => {
+  it('devolve o nó que contém a aula, módulo ou seção', () => {
+    const t = tree([
+      node(
+        'm',
+        [lesson('a', 'completed')],
+        [node('s', [lesson('b', 'not-started'), lesson('c', 'not-started')])]
+      )
+    ])
+    expect(sectionOf(t, 'c')?.lessons.map((l) => l.id)).toEqual(['b', 'c'])
+    expect(sectionOf(t, 'a')?.title).toBe('m')
+  })
+  it('usa "Sem módulo" para as aulas sem módulo', () => {
+    const t = tree([], [lesson('z', 'not-started')])
+    expect(sectionOf(t, 'z')).toEqual({
+      title: 'Sem módulo',
+      lessons: [lesson('z', 'not-started')]
+    })
+  })
+  it('devolve null para aula desconhecida', () => {
+    expect(sectionOf(tree([node('m', [lesson('a', 'completed')])]), 'x')).toBeNull()
   })
 })

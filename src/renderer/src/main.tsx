@@ -12,6 +12,7 @@ import './styles/effects.css'
 import './styles/shell.css'
 import './styles/library.css'
 import './styles/course.css'
+import './styles/player.css'
 import './styles.css'
 
 createRoot(document.getElementById('root')!).render(

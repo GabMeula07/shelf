@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
-import { nextLesson } from '../course-view'
+import { heading, nextLesson } from '../course-view'
 import { formatClock } from '../format'
 import { lessonLabel } from '../progress-view'
 import { useRequest } from '../useRequest'
@@ -21,9 +21,6 @@ type Actions = {
 // Fora do componente: o que está aberto ou fechado continua assim na volta do player.
 const openSections = new Set<string>()
 const closedModules = new Set<string>()
-
-const heading = (item: { number: string | null; title: string }): string =>
-  item.number ? `${item.number} ${item.title}` : item.title
 
 function Lessons(props: { lessons: LessonView[]; actions: Actions }): React.JSX.Element | null {
   const { lessons, actions } = props
