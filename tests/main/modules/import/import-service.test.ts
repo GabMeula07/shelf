@@ -8,7 +8,8 @@ import { Learning, ProgressRepository } from '../../../../src/main/modules/learn
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { ImportService } from '../../../../src/main/modules/import/import-service'
 import type { ChatSummary, TelegramGateway } from '../../../../src/main/modules/telegram'
-import type { NodeView, RawMessage } from '../../../../src/shared/types'
+import type { RawMessage } from '../../../../src/main/modules/course-structure/types'
+import type { NodeView } from '../../../../src/shared/types'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
 const chat: ChatSummary = {

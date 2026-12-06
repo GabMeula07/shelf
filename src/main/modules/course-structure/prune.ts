@@ -1,4 +1,4 @@
-import type { DraftNode } from '../../../shared/types'
+import type { DraftNode } from './types'
 
 /** Remove nós sem aula na subárvore: o guia pode listar aulas que não existem mais. */
 export const pruneEmpty = (nodes: DraftNode[]): DraftNode[] =>

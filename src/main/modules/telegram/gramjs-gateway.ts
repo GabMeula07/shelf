@@ -2,7 +2,8 @@ import { Api, TelegramClient, helpers } from 'telegram'
 import { PromisedNetSockets } from 'telegram/extensions'
 import { LogLevel } from 'telegram/extensions/Logger'
 import { StringSession } from 'telegram/sessions'
-import type { PeerRef, RawMessage } from '../../../shared/types'
+import type { PeerRef } from '../../../shared/types'
+import type { TelegramMessage } from './gateway'
 import type { ChatSummary, MediaHandle, TelegramGateway } from './gateway'
 import { resumeOnFloodWait, withFileRefRetry, withFloodWait } from './retry'
 
@@ -46,9 +47,9 @@ function documentOf(message: Api.Message | undefined): Api.Document | null {
   return media.document instanceof Api.Document ? media.document : null
 }
 
-function toRawMessage(message: Api.Message): RawMessage {
+function toRawMessage(message: Api.Message): TelegramMessage {
   const doc = documentOf(message)
-  let media: RawMessage['media'] = null
+  let media: TelegramMessage['media'] = null
   if (doc) {
     const video = doc.attributes.find((a) => a instanceof Api.DocumentAttributeVideo)
     const file = doc.attributes.find((a) => a instanceof Api.DocumentAttributeFilename)

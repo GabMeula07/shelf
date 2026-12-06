@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto'
-import type {
-  ClassifiedCourse,
-  DraftNode,
-  ImportSummary,
-  PeerRef,
-  RawMessage
-} from '../../../shared/types'
+import type { ImportSummary, PeerRef } from '../../../shared/types'
 import type { CatalogRepository } from '../catalog'
-import { classify, pruneEmpty } from '../course-structure'
+import {
+  classify,
+  pruneEmpty,
+  type ClassifiedCourse,
+  type DraftNode,
+  type RawMessage
+} from '../course-structure'
 import type { ChatSummary, TelegramGateway } from '../telegram'
 import { LatestOnly, whileCurrent } from './latest-only'
 
