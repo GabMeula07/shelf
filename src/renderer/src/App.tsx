@@ -45,7 +45,7 @@ function App(): React.JSX.Element {
   switch (screen) {
     case 'loading':
       return (
-        <main>
+        <main className="boot">
           {failure ? (
             <div className="error" role="alert">
               <p>{failure.message}</p>
@@ -60,7 +60,7 @@ function App(): React.JSX.Element {
               </button>
             </div>
           ) : (
-            <p>Carregando…</p>
+            <p role="status">Carregando…</p>
           )}
         </main>
       )

@@ -15,7 +15,7 @@ import './styles/course.css'
 import './styles/player.css'
 import './styles/auth.css'
 import './styles/import.css'
-import './styles.css'
+import './styles/feedback.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

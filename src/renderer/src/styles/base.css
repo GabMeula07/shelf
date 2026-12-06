@@ -35,8 +35,13 @@ a:hover {
   filter: brightness(1.15);
 }
 
-button {
+button,
+input,
+select {
   font: inherit;
+}
+
+button {
   color: inherit;
   cursor: pointer;
 }
