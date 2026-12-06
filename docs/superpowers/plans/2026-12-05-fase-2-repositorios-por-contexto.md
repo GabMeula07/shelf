@@ -38,7 +38,7 @@ Um teste de arquitetura garante que nenhum outro código toca essas tabelas. Os 
 - **Mover com `git mv`**. Os testes espelham o código.
 - **Ao fim de toda tarefa** os quatro comandos passam: `npm test`, `npm run typecheck:node`, `npm run typecheck:web` e `npm run lint` (0 avisos).
 - As catracas (`KNOWN_VIOLATIONS` e `KNOWN_TABLE_VIOLATIONS`) só **perdem** entradas.
-- Commits em português, terminando com uma linha `Co-Authored-By: Claude <modelo> <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 

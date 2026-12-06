@@ -34,7 +34,7 @@ O design foi dividido em 4 planos, cada um entregando software usável:
 - Meta de desempenho: vídeo começa a tocar em **< 3 s** em conexão doméstica.
 - Textos de UI em português do Brasil.
 - `.data/` é material privado do usuário: está no `.gitignore` e nunca é commitado.
-- Toda mensagem de commit termina com a linha `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 1. **`FILE_REFERENCE_EXPIRED`** depois de o app ficar horas aberto: o download deve recarregar a mensagem e continuar sem erro visível — teste em Task 5 (`withFileRefRetry`).

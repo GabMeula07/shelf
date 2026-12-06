@@ -32,7 +32,7 @@ Roadmap: [`2026-12-05-monolito-modular-roadmap.md`](2026-12-05-monolito-modular-
 - **Ao fim de toda tarefa** passam `npm test`, `npm run typecheck:node`, `npm run typecheck:web`, `npx eslint --max-warnings 0 .` e `npx electron-vite build`.
 - **Fora do escopo** (viram backlog no roadmap, Task 4): os pontos cegos do leitor de imports, o caso de uma linha da T4, o `CANCELLED` do `ChatPicker`, o `ImportService.analyze()` público, o teste da ordem `errorMessage`/`message` e o teste automático da corrida do `ChatPicker`.
 - **Não commitar** `brand/` nem `out/`. Use `git add` com caminhos.
-- Commits em português, terminando com `Co-Authored-By: Claude <modelo> <noreply@anthropic.com>`.
+- Commits em português, sem linha de coautoria.
 
 ## Review Focus
 
