@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TelegramConnection, type Secrets } from '../../../../src/main/modules/telegram/connection'
 import type { MediaHandle, TelegramGateway } from '../../../../src/main/modules/telegram/gateway'
-import type { PeerRef, RawMessage } from '../../../../src/shared/types'
+import type { TelegramMessage } from '../../../../src/main/modules/telegram'
+import type { PeerRef } from '../../../../src/shared/types'
 
 const saved: Secrets = { apiId: 1, apiHash: 'fake', session: 'fake-session' }
 const peer: PeerRef = { kind: 'channel', id: '1', accessHash: '2' }
@@ -264,9 +265,9 @@ describe('watchdog', () => {
 
   it('bounds each history item, not the whole reading', async () => {
     vi.useFakeTimers()
-    const message = (id: number): RawMessage => ({ id, date: id, text: '', media: null })
+    const message = (id: number): TelegramMessage => ({ id, date: id, text: '', media: null })
     const tick = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 60_000))
-    const iterHistory = async function* (): AsyncIterable<RawMessage> {
+    const iterHistory = async function* (): AsyncIterable<TelegramMessage> {
       for (const id of [1, 2, 3]) {
         await tick()
         yield message(id)
@@ -291,7 +292,7 @@ describe('watchdog', () => {
       _: PeerRef,
       __: (n: number) => void,
       onFloodWait?: (sec: number) => void
-    ): AsyncIterable<RawMessage> {
+    ): AsyncIterable<TelegramMessage> {
       onFloodWait?.(200)
       await new Promise((resolve) => setTimeout(resolve, 200_000))
       yield { id: 1, date: 1, text: '', media: null }

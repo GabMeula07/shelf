@@ -5,7 +5,8 @@ import { PromisedNetSockets } from 'telegram/extensions'
 import { MemorySession } from 'telegram/sessions'
 import { createGramjsGateway } from '../../../../src/main/modules/telegram/gramjs-gateway'
 import type { MediaHandle, TelegramGateway } from '../../../../src/main/modules/telegram/gateway'
-import type { PeerRef, RawMessage } from '../../../../src/shared/types'
+import type { TelegramMessage } from '../../../../src/main/modules/telegram'
+import type { PeerRef } from '../../../../src/shared/types'
 
 // Nada aqui abre conexão: os métodos de rede do TelegramClient são substituídos.
 const MB = 1024 * 1024
@@ -70,7 +71,7 @@ describe('iterHistory', () => {
       })() as never
     })
     const progress: number[] = []
-    const out: RawMessage[] = []
+    const out: TelegramMessage[] = []
     const g = await gateway()
     const done = (async () => {
       for await (const m of g.iterHistory(peer, (n) => progress.push(n))) out.push(m)
