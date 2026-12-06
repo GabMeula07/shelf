@@ -42,7 +42,7 @@ export class Learning {
         ? {
             lessonId: last.id,
             title: last.title,
-            positionSec: resumeAt(
+            resumeAtSec: resumeAt(
               progress.get(last.id)?.positionSec ?? 0,
               last.durationSec,
               progress.get(last.id)?.completed ?? false
@@ -104,12 +104,10 @@ export class Learning {
     return {
       lessonId,
       courseId: lesson.courseId,
-      peer: lesson.peer,
-      messageId: lesson.messageId,
       mimeType: lesson.mimeType,
       sizeBytes: lesson.sizeBytes,
       durationSec: lesson.durationSec,
-      startAtSec: resumeAt(p.positionSec, lesson.durationSec, p.completed),
+      resumeAtSec: resumeAt(p.positionSec, lesson.durationSec, p.completed),
       speed: structure.speed,
       nextLessonId: next?.id ?? null,
       title: lesson.title
