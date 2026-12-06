@@ -38,6 +38,10 @@ describe('openDatabase', () => {
     }
   })
 
+  it('liga as chaves estrangeiras', () => {
+    expect(db.get('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 })
+  })
+
   it('desfaz a transação quando o trabalho lança', () => {
     expect(() =>
       db.transaction(() => {

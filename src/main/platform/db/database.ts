@@ -13,6 +13,8 @@ export interface Db {
 export function openDatabase(path: string): Db {
   const sqlite = new DatabaseSync(path)
   migrate(sqlite)
+  // explicit: the default of node:sqlite is not guaranteed across Node versions
+  sqlite.exec('PRAGMA foreign_keys = ON')
   return {
     run: (sql, ...params) => {
       sqlite.prepare(sql).run(...params)
