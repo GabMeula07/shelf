@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { AuthStatus } from '../../shared/api'
 import { describeError, errorCode, type ErrorInfo } from './errors/messages'
+import { Shell } from './components/Shell'
 import { ChatPicker } from './screens/ChatPicker'
 import { Course } from './screens/Course'
 import { Library } from './screens/Library'
@@ -79,37 +80,52 @@ function App(): React.JSX.Element {
     const toPlayer = (courseId: string, lessonId: string): void =>
       setView({ name: 'player', courseId, lessonId })
 
-    switch (view.name) {
-      case 'library':
-        return (
-          <Library
-            onImport={() => setView({ name: 'import' })}
-            onOpenCourse={toCourse}
-            onPlay={toPlayer}
-          />
-        )
-      case 'import':
-        return (
-          <ChatPicker onBack={toLibrary} onImported={toCourse} onSessionExpired={sessionExpired} />
-        )
-      case 'course':
-        return (
-          <Course
-            key={view.courseId}
-            courseId={view.courseId}
-            onBack={toLibrary}
-            onPlay={(lessonId) => toPlayer(view.courseId, lessonId)}
-          />
-        )
-      case 'player':
-        return (
-          <Player
-            lessonId={view.lessonId}
-            onBack={() => toCourse(view.courseId)}
-            onOpenLesson={(lessonId) => toPlayer(view.courseId, lessonId)}
-          />
-        )
+    function content(): React.JSX.Element {
+      switch (view.name) {
+        case 'library':
+          return (
+            <Library
+              onImport={() => setView({ name: 'import' })}
+              onOpenCourse={toCourse}
+              onPlay={toPlayer}
+            />
+          )
+        case 'import':
+          return (
+            <ChatPicker
+              onBack={toLibrary}
+              onImported={toCourse}
+              onSessionExpired={sessionExpired}
+            />
+          )
+        case 'course':
+          return (
+            <Course
+              key={view.courseId}
+              courseId={view.courseId}
+              onBack={toLibrary}
+              onPlay={(lessonId) => toPlayer(view.courseId, lessonId)}
+            />
+          )
+        case 'player':
+          return (
+            <Player
+              lessonId={view.lessonId}
+              onBack={() => toCourse(view.courseId)}
+              onOpenLesson={(lessonId) => toPlayer(view.courseId, lessonId)}
+            />
+          )
+      }
     }
+    return (
+      <Shell
+        active={view.name === 'import' ? 'import' : 'library'}
+        onLibrary={toLibrary}
+        onImport={() => setView({ name: 'import' })}
+      >
+        {content()}
+      </Shell>
+    )
   }
 }
 
