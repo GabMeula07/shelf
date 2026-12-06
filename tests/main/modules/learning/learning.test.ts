@@ -102,7 +102,7 @@ describe('progress', () => {
     expect(first.lessons[0]).toMatchObject({ positionSec: 95, completed: true })
     expect(learning.listCourses()[0]).toMatchObject({
       completed: 1,
-      resume: { lessonId: f001, title: 'Apresentação', positionSec: 95 }
+      resume: { lessonId: f001, title: 'Apresentação', resumeAtSec: 95 }
     })
   })
 
@@ -115,7 +115,7 @@ describe('progress', () => {
     expect(learning.listCourses()[0].resume?.lessonId).toBe(f058)
     vi.setSystemTime(3000)
     expect(learning.saveProgress(f001, 10, 100)).toEqual({ completed: true })
-    expect(learning.listCourses()[0].resume).toMatchObject({ lessonId: f001, positionSec: 10 })
+    expect(learning.listCourses()[0].resume).toMatchObject({ lessonId: f001, resumeAtSec: 10 })
   })
 
   it('marks lessons by hand without changing the resume point', () => {
@@ -157,13 +157,13 @@ describe('durations', () => {
   it('learns the duration from playback so completion and resume agree', () => {
     const id = importOne(0)
     expect(learning.saveProgress(id, 99, 100)).toEqual({ completed: true })
-    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 100, startAtSec: 0 })
+    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 100, resumeAtSec: 0 })
   })
 
   it('keeps the stored duration when the reported one is unusable', () => {
     const id = importOne(60)
     for (const duration of [0, -1, NaN, Infinity]) learning.saveProgress(id, 10, duration)
-    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
+    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 60, resumeAtSec: 10 })
   })
 
   it('completes against the stored duration when the reported one is unusable', () => {
@@ -176,9 +176,9 @@ describe('durations', () => {
   it('restarts a finished lesson in both playback and the course card', () => {
     const id = importOne(60)
     learning.saveProgress(id, 59.5, 60)
-    expect(learning.getLessonPlayback(id).startAtSec).toBe(0)
+    expect(learning.getLessonPlayback(id).resumeAtSec).toBe(0)
     const card = learning.listCourses().find((c) => c.title === 'Sem duração')
-    expect(card?.resume).toMatchObject({ lessonId: id, positionSec: 0 })
+    expect(card?.resume).toMatchObject({ lessonId: id, resumeAtSec: 0 })
   })
 
   it('ignores a non-finite position', () => {
@@ -187,7 +187,7 @@ describe('durations', () => {
     for (const position of [NaN, Infinity, -Infinity]) {
       expect(learning.saveProgress(id, position, 100)).toEqual({ completed: false })
     }
-    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 60, startAtSec: 10 })
+    expect(learning.getLessonPlayback(id)).toMatchObject({ durationSec: 60, resumeAtSec: 10 })
   })
 
   it('keeps the order inside nodes and chains the whole course', () => {
@@ -243,16 +243,20 @@ describe('playback', () => {
     expect(learning.getLessonPlayback(f001)).toEqual({
       lessonId: f001,
       courseId,
-      peer,
-      messageId: 10,
       mimeType: 'video/mp4',
       sizeBytes: 1000,
       durationSec: 100,
-      startAtSec: 42,
+      resumeAtSec: 42,
       speed: 1,
       nextLessonId: f005,
       title: 'Apresentação'
     })
+  })
+
+  it('carries no Telegram identity', () => {
+    const keys = Object.keys(learning.getLessonPlayback(f001))
+    expect(keys).not.toContain('peer')
+    expect(keys).not.toContain('messageId')
   })
 
   it('chains lessons in pre-order, with unassigned last', () => {
@@ -335,14 +339,14 @@ describe('library', () => {
         title: 'Asimov',
         total: 4,
         completed: 1,
-        resume: { lessonId: f001, title: 'Apresentação', positionSec: 0 }
+        resume: { lessonId: f001, title: 'Apresentação', resumeAtSec: 0 }
       },
       {
         id: otherId,
         title: 'Outro',
         total: 2,
         completed: 0,
-        resume: { lessonId: other[1].id, title: 'Segunda', positionSec: 30 }
+        resume: { lessonId: other[1].id, title: 'Segunda', resumeAtSec: 30 }
       }
     ])
   })

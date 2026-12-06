@@ -91,18 +91,17 @@ export type CourseCard = {
   title: string
   total: number
   completed: number
-  resume: { lessonId: string; title: string; positionSec: number } | null
+  resume: { lessonId: string; title: string; resumeAtSec: number } | null
 }
 
 export type LessonPlayback = {
   lessonId: string
   courseId: string
-  peer: PeerRef
-  messageId: number
   mimeType: string
   sizeBytes: number
   durationSec: number
-  startAtSec: number
+  /** Onde a reprodução começa: a posição salva, ou 0 se a aula foi concluída. */
+  resumeAtSec: number
   speed: number
   nextLessonId: string | null
   title: string
