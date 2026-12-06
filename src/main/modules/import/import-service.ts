@@ -5,26 +5,28 @@ import type {
   ImportSummary,
   PeerRef,
   RawMessage
-} from '../../shared/types'
-import type { CatalogRepository } from '../modules/catalog'
-import { classify } from '../modules/course-structure'
-import type { ChatSummary, TelegramGateway } from '../modules/telegram'
+} from '../../../shared/types'
+import type { CatalogRepository } from '../catalog'
+import { classify, pruneEmpty } from '../course-structure'
+import type { ChatSummary, TelegramGateway } from '../telegram'
+import { LatestOnly, whileCurrent } from './latest-only'
 
 export type { ImportSummary }
+
+/** Para onde vão o progresso e as esperas do Telegram de uma análise. */
+export type AnalysisListeners = {
+  onProgress(fetched: number): void
+  onFloodWait(seconds: number): void
+}
 
 type Draft = { peer: PeerRef; title: string; course: ClassifiedCourse; lastMessageId: number }
 
 const countLessons = (nodes: DraftNode[]): number =>
   nodes.reduce((sum, node) => sum + node.lessons.length + countLessons(node.children), 0)
 
-// the guide may list lessons that no longer exist, leaving empty branches behind
-const prune = (nodes: DraftNode[]): DraftNode[] =>
-  nodes
-    .map((node) => ({ ...node, children: prune(node.children) }))
-    .filter((node) => node.lessons.length || node.children.length)
-
 export class ImportService {
   private readonly drafts = new Map<string, Draft>()
+  private readonly analyses = new LatestOnly()
 
   constructor(
     private readonly gw: TelegramGateway,
@@ -64,11 +66,30 @@ export class ImportService {
       draftId,
       title: chat.title,
       strategy: course.strategy,
-      modules: prune(course.modules).length,
+      modules: pruneEmpty(course.modules).length,
       lessons,
       unassigned: course.unassigned.length,
       materials: course.materials.length
     }
+  }
+
+  /**
+   * Só a análise mais recente vale: começar uma cancela a anterior, que rejeita com
+   * `CANCELLED` e não emite mais nada.
+   */
+  analyzeLatest(chat: ChatSummary, listeners: AnalysisListeners): Promise<ImportSummary> {
+    const signal = this.analyses.next()
+    return this.analyze(
+      chat,
+      whileCurrent(signal, (fetched: number) => listeners.onProgress(fetched)),
+      signal,
+      whileCurrent(signal, (seconds: number) => listeners.onFloodWait(seconds))
+    )
+  }
+
+  /** Cancela a análise em curso, se houver. */
+  cancelAnalysis(): void {
+    this.analyses.cancel()
   }
 
   save(draftId: string): string {
@@ -79,7 +100,7 @@ export class ImportService {
     const courseId = this.catalog.saveImportedCourse(
       peer,
       title,
-      { ...course, modules: prune(course.modules) },
+      { ...course, modules: pruneEmpty(course.modules) },
       lastMessageId
     )
     // only after the catalog save succeeded: a failed save can be retried

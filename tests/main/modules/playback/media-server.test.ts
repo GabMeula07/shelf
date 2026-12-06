@@ -3,12 +3,12 @@ import { Agent, get, request, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CacheIndex } from '../../../src/main/modules/playback'
-import { Settings } from '../../../src/main/platform/settings'
-import { openDatabase, type Db } from '../../../src/main/platform/db/database'
-import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
-import { MediaServer } from '../../../src/main/media/media-server'
-import type { MediaHandle } from '../../../src/main/modules/telegram'
+import { CacheIndex } from '../../../../src/main/modules/playback/cache-index'
+import { Settings } from '../../../../src/main/platform/settings'
+import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
+import { BLOCK, BlockCache } from '../../../../src/main/modules/playback/block-cache'
+import { MediaServer } from '../../../../src/main/modules/playback/media-server'
+import type { MediaHandle } from '../../../../src/main/modules/telegram'
 
 const SIZE = 2.5 * BLOCK
 const source = Buffer.alloc(SIZE)

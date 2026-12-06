@@ -35,8 +35,12 @@ export function tableRefs(source: string): string[] {
 // qualificado por schema escapa da leitura de tableRefs.
 export const hasOpaqueTableRef = (source: string): boolean =>
   /\b(?:FROM|JOIN|INTO|UPDATE)\s+(?:\$\{|["`'[]|[a-z_]\w*\.)/i.test(
-    // `import x from 'y'` e `export * from 'y'` não são SQL.
-    source.replace(/^\s*(?:import|export)\b[^;]*?\bfrom\s+['"][^'"]*['"]/gm, '')
+    // `import x from 'y'` e `export * from 'y'` não são SQL. Só um bloco `{...}` pode
+    // atravessar linhas: sem ponto e vírgula, um `export const` não engole o SQL seguinte.
+    source.replace(
+      /^\s*(?:import|export)\b[^\n;{}]*?(?:\{[^}]*\}[^\n;{}]*?)?\bfrom\s+['"][^'"]*['"]/gm,
+      ''
+    )
   )
 
 export type TableRef = { file: string; table: string }
@@ -159,6 +163,14 @@ describe('posse das tabelas do SQLite', () => {
       expect(hasOpaqueTableRef('UPDATE ${t} SET x = 1')).toBe(true)
       expect(hasOpaqueTableRef('SELECT * FROM courses c JOIN lessons l')).toBe(false)
       expect(hasOpaqueTableRef("import { a } from './x'\nexport * from '../y'")).toBe(false)
+      expect(
+        hasOpaqueTableRef("import type {\n  A,\n  B\n} from '../x'\nexport * from '../y'")
+      ).toBe(false)
+      expect(hasOpaqueTableRef("import x, {\n  a\n} from './x'")).toBe(false)
+      // sem ponto e vírgula: a remoção de um export não pode engolir o SQL linhas abaixo
+      expect(
+        hasOpaqueTableRef('export const x = 1\nconst q = 1\nconst s = \'select * from "courses"\'')
+      ).toBe(true)
     })
 
     it('T3', () => {

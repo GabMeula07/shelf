@@ -9,14 +9,11 @@ import {
   writeSync
 } from 'node:fs'
 import { join } from 'node:path'
-import type { CacheEntry } from '../../shared/types'
-import {
-  CACHE_LIMIT_DEFAULT_BYTES,
-  CACHE_LIMIT_SETTING,
-  type CacheIndex
-} from '../modules/playback'
-import type { MediaHandle } from '../modules/telegram'
-import type { Settings } from '../platform/settings'
+import type { CacheEntry } from '../../../shared/types'
+import type { CacheIndex } from './cache-index'
+import { CACHE_LIMIT_DEFAULT_BYTES, CACHE_LIMIT_SETTING } from './cache-limit'
+import type { MediaHandle } from '../telegram'
+import type { Settings } from '../../platform/settings'
 
 export const BLOCK = 1048576
 
