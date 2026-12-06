@@ -3,13 +3,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { CatalogRepository } from '../../../src/main/modules/catalog'
-import { Learning, ProgressRepository } from '../../../src/main/modules/learning'
-import { openDatabase, type Db } from '../../../src/main/platform/db/database'
-import { ImportService } from '../../../src/main/import/import-service'
-import type { ChatSummary, TelegramGateway } from '../../../src/main/modules/telegram'
-import type { NodeView, RawMessage } from '../../../src/shared/types'
-import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../fixtures/messages'
+import { CatalogRepository } from '../../../../src/main/modules/catalog'
+import { Learning, ProgressRepository } from '../../../../src/main/modules/learning'
+import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
+import { ImportService } from '../../../../src/main/modules/import/import-service'
+import type { ChatSummary, TelegramGateway } from '../../../../src/main/modules/telegram'
+import type { NodeView, RawMessage } from '../../../../src/shared/types'
+import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
 const chat: ChatSummary = {
   peer: { kind: 'channel', id: '123', accessHash: '456' },
@@ -253,5 +253,83 @@ describe('cancelling an analysis', () => {
     const imports = new ImportService(fake.gateway, catalog)
     await imports.analyze(chat, onProgress, undefined, onFloodWait)
     expect(fake.iterHistory).toHaveBeenCalledWith(chat.peer, onProgress, onFloodWait)
+  })
+})
+
+// A primeira leitura entrega uma mensagem e para até o teste liberar; as seguintes
+// entregam o histórico inteiro.
+function gatedGateway(): { gateway: TelegramGateway; release: () => void; iterHistory: Mock } {
+  let release = (): void => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  let calls = 0
+  const iterHistory = vi.fn(async function* (
+    _: unknown,
+    onProgress: (fetched: number) => void,
+    onFloodWait?: (seconds: number) => void
+  ) {
+    calls += 1
+    if (calls === 1) {
+      yield history[0]
+      onProgress(1)
+      await gate
+      onProgress(2)
+      onFloodWait?.(5)
+    }
+    yield* history
+  })
+  return { gateway: { iterHistory } as unknown as TelegramGateway, release, iterHistory }
+}
+
+const listeners = (): { onProgress: Mock; onFloodWait: Mock } => ({
+  onProgress: vi.fn(),
+  onFloodWait: vi.fn()
+})
+
+describe('only the latest analysis counts', () => {
+  it('a new analysis cancels the previous one and silences it', async () => {
+    const fake = gatedGateway()
+    const imports = new ImportService(fake.gateway, catalog)
+    const first = listeners()
+    const running = imports.analyzeLatest(chat, first)
+    const settled = expect(running).rejects.toThrow(/^CANCELLED$/)
+    await vi.waitFor(() => expect(first.onProgress).toHaveBeenCalledWith(1))
+
+    const second = imports.analyzeLatest(chat, listeners())
+    fake.release()
+    await settled
+    await expect(second).resolves.toMatchObject({ draftId: expect.any(String) })
+    expect(first.onProgress).toHaveBeenCalledTimes(1)
+    expect(first.onFloodWait).not.toHaveBeenCalled()
+  })
+
+  it('cancelAnalysis rejects the running analysis with CANCELLED', async () => {
+    const fake = gatedGateway()
+    const imports = new ImportService(fake.gateway, catalog)
+    const first = listeners()
+    const running = imports.analyzeLatest(chat, first)
+    const settled = expect(running).rejects.toThrow(/^CANCELLED$/)
+    await vi.waitFor(() => expect(first.onProgress).toHaveBeenCalledWith(1))
+    imports.cancelAnalysis()
+    fake.release()
+    await settled
+  })
+
+  it('cancelAnalysis with nothing running does nothing', async () => {
+    const imports = service()
+    expect(() => imports.cancelAnalysis()).not.toThrow()
+    await expect(imports.analyzeLatest(chat, listeners())).resolves.toMatchObject({
+      draftId: expect.any(String)
+    })
+  })
+
+  it('hands wrapped listeners to the history read', async () => {
+    const fake = gatedGateway()
+    const imports = new ImportService(fake.gateway, catalog)
+    const own = listeners()
+    const running = imports.analyzeLatest(chat, own)
+    fake.release()
+    await running
+    expect(own.onProgress).toHaveBeenCalledWith(2)
+    expect(own.onFloodWait).toHaveBeenCalledWith(5)
   })
 })

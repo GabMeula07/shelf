@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { LatestOnly, whileCurrent } from '../../../src/main/import/latest-only'
+import { LatestOnly, whileCurrent } from '../../../../src/main/modules/import/latest-only'
 
 describe('LatestOnly', () => {
   it('aborts the previous run when a new one starts', () => {
