@@ -1,105 +1,50 @@
 // Módulo puro (sem React nem DOM): traduz os códigos que chegam pelo IPC.
 
-/**
- * O que a tela oferece além da mensagem: repetir o pedido, recomeçar o login,
- * voltar às credenciais, entrar de novo (sessão caída) ou nada.
- */
-export type ErrorAction = 'retry' | 'restart' | 'setup' | 'login' | 'none'
+import {
+  ERROR_ACTIONS,
+  isErrorCode,
+  type ErrorAction,
+  type ErrorCode
+} from '../../../shared/errors'
+
+export type { ErrorAction }
 
 export type ErrorInfo = { message: string; action: ErrorAction }
 
-const OFFLINE: ErrorInfo = {
-  message: 'Sem conexão com o Telegram. Verifique sua internet e tente de novo.',
-  action: 'retry'
-}
+const GENERIC = 'Algo deu errado. Verifique sua conexão e tente de novo.'
+const FLOOD = 'Muitas tentativas. O Telegram pediu uma pausa; aguarde antes de tentar de novo.'
 
-const EXPIRED: ErrorInfo = {
-  message: 'O código expirou. Peça um novo código.',
-  action: 'restart'
+// A ação de cada código vem do main (ERROR_ACTIONS); aqui só o texto.
+const MESSAGES: Record<ErrorCode, string> = {
+  OFFLINE: 'Sem conexão com o Telegram. Verifique sua internet e tente de novo.',
+  SESSION_LOST:
+    'Sua sessão do Telegram expirou. Entre de novo; seus cursos continuam neste computador.',
+  CODE_EXPIRED: 'O código expirou. Peça um novo código.',
+  CODE_INVALID: 'Código inválido. Confira e digite de novo.',
+  TELEGRAM_BUSY: FLOOD,
+  NO_SECRET_STORE:
+    'Cofre de senhas do sistema indisponível. Desbloqueie o chaveiro e tente de novo; a sessão não foi salva.',
+  PASSWORD_HASH_INVALID: 'Senha incorreta. Tente de novo.',
+  PHONE_NUMBER_INVALID: 'Número inválido. Use o formato internacional, com + e o país.',
+  PHONE_NUMBER_BANNED: 'Este número foi bloqueado pelo Telegram.',
+  INVALID_CREDENTIALS: 'Confira o api_id (só números) e o api_hash.',
+  SIGN_UP_REQUIRED: 'Este número não tem conta no Telegram. Crie a conta no aplicativo oficial.',
+  API_ID_INVALID: 'O Telegram recusou o api_id ou o api_hash.',
+  NOT_CONFIGURED: 'As credenciais da API ainda não foram salvas.',
+  COURSE_NOT_FOUND: 'Este curso não está mais na biblioteca.',
+  LESSON_NOT_FOUND: 'Esta aula não está mais na biblioteca.',
+  NO_VIDEOS: 'Nenhum vídeo encontrado neste chat',
+  ALREADY_IMPORTED:
+    'Este curso já está na biblioteca. A sincronização de aulas novas chega depois.',
+  DRAFT_NOT_FOUND: 'A prévia não está mais disponível. Escolha o chat de novo.',
+  OPEN_FAILED: 'O sistema não conseguiu abrir o vídeo baixado.',
+  CANCELLED: GENERIC,
+  UNKNOWN: GENERIC
 }
-
-const GENERIC: ErrorInfo = {
-  message: 'Algo deu errado. Verifique sua conexão e tente de novo.',
-  action: 'retry'
-}
-
-const SESSION_LOST: ErrorInfo = {
-  message: 'Sua sessão do Telegram expirou. Entre de novo; seus cursos continuam neste computador.',
-  action: 'login'
-}
-
-const MESSAGES = new Map<string, ErrorInfo>([
-  [
-    'NO_SECRET_STORE',
-    {
-      message:
-        'Cofre de senhas do sistema indisponível. Desbloqueie o chaveiro e tente de novo; a sessão não foi salva.',
-      action: 'retry'
-    }
-  ],
-  ['TELEGRAM_CONNECT_FAILED', OFFLINE],
-  ['TIMEOUT', OFFLINE],
-  ['AUTH_KEY_UNREGISTERED', SESSION_LOST],
-  ['SESSION_REVOKED', SESSION_LOST],
-  ['SESSION_EXPIRED', SESSION_LOST],
-  ['USER_DEACTIVATED', SESSION_LOST],
-  ['AUTH_KEY_DUPLICATED', SESSION_LOST],
-  ['COURSE_NOT_FOUND', { message: 'Este curso não está mais na biblioteca.', action: 'none' }],
-  ['LESSON_NOT_FOUND', { message: 'Esta aula não está mais na biblioteca.', action: 'none' }],
-  ['OPEN_FAILED', { message: 'O sistema não conseguiu abrir o vídeo baixado.', action: 'retry' }],
-  ['NO_VIDEOS', { message: 'Nenhum vídeo encontrado neste chat', action: 'none' }],
-  [
-    'ALREADY_IMPORTED',
-    {
-      message: 'Este curso já está na biblioteca. A sincronização de aulas novas chega depois.',
-      action: 'none'
-    }
-  ],
-  [
-    'DRAFT_NOT_FOUND',
-    { message: 'A prévia não está mais disponível. Escolha o chat de novo.', action: 'none' }
-  ],
-  ['PHONE_CODE_INVALID', { message: 'Código inválido. Confira e digite de novo.', action: 'none' }],
-  ['PHONE_CODE_EMPTY', { message: 'Código inválido. Confira e digite de novo.', action: 'none' }],
-  ['PHONE_CODE_EXPIRED', EXPIRED],
-  ['CODE_NOT_REQUESTED', EXPIRED],
-  ['PASSWORD_HASH_INVALID', { message: 'Senha incorreta. Tente de novo.', action: 'none' }],
-  [
-    'PHONE_NUMBER_INVALID',
-    { message: 'Número inválido. Use o formato internacional, com + e o país.', action: 'none' }
-  ],
-  ['PHONE_NUMBER_BANNED', { message: 'Este número foi bloqueado pelo Telegram.', action: 'none' }],
-  [
-    'SIGN_UP_REQUIRED',
-    {
-      message: 'Este número não tem conta no Telegram. Crie a conta no aplicativo oficial.',
-      action: 'restart'
-    }
-  ],
-  [
-    'FLOOD_WAIT',
-    {
-      message: 'Muitas tentativas. O Telegram pediu uma pausa; aguarde antes de tentar de novo.',
-      action: 'none'
-    }
-  ],
-  [
-    'PHONE_PASSWORD_FLOOD',
-    {
-      message: 'Muitas tentativas. O Telegram pediu uma pausa; aguarde antes de tentar de novo.',
-      action: 'none'
-    }
-  ],
-  [
-    'INVALID_CREDENTIALS',
-    { message: 'Confira o api_id (só números) e o api_hash.', action: 'none' }
-  ],
-  ['API_ID_INVALID', { message: 'O Telegram recusou o api_id ou o api_hash.', action: 'setup' }],
-  ['NOT_CONFIGURED', { message: 'As credenciais da API ainda não foram salvas.', action: 'setup' }]
-])
 
 export function describeError(code: string): ErrorInfo {
-  return MESSAGES.get(code) ?? GENERIC
+  const known: ErrorCode = isErrorCode(code) ? code : 'UNKNOWN'
+  return { message: MESSAGES[known], action: ERROR_ACTIONS[known] }
 }
 
 /** Código de uma rejeição de `window.api` (ver `AppApi`). */

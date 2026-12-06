@@ -3,7 +3,7 @@ import { describeError, errorCode, normalizePhone } from '../../src/renderer/src
 
 describe('describeError', () => {
   it('translates the login errors', () => {
-    expect(describeError('PHONE_CODE_INVALID').message).toMatch(/Código inválido/)
+    expect(describeError('CODE_INVALID').message).toMatch(/Código inválido/)
     expect(describeError('PASSWORD_HASH_INVALID').message).toMatch(/Senha incorreta/)
     expect(describeError('PHONE_NUMBER_INVALID').message).toMatch(/Número inválido/)
   })
@@ -17,7 +17,7 @@ describe('describeError', () => {
   })
 
   it('reports a network failure as offline, with retry', () => {
-    for (const code of ['TELEGRAM_CONNECT_FAILED', 'TIMEOUT']) {
+    for (const code of ['OFFLINE']) {
       const { message, action } = describeError(code)
       expect(message).toMatch(/Sem conexão/)
       expect(message).not.toMatch(/[Cc]ódigo/)
@@ -26,14 +26,13 @@ describe('describeError', () => {
   })
 
   it('sends the user back when the current step cannot succeed', () => {
-    expect(describeError('PHONE_CODE_EXPIRED').action).toBe('restart')
-    expect(describeError('CODE_NOT_REQUESTED').action).toBe('restart')
+    expect(describeError('CODE_EXPIRED').action).toBe('restart')
     expect(describeError('API_ID_INVALID').action).toBe('setup')
     expect(describeError('NOT_CONFIGURED').action).toBe('setup')
   })
 
   it('never echoes an unknown code', () => {
-    for (const code of ['UNKNOWN', 'SOMETHING_NEW', 'toString']) {
+    for (const code of ['UNKNOWN', 'SOMETHING_NEW', 'toString', 'AUTH_KEY_UNREGISTERED']) {
       const { message, action } = describeError(code)
       expect(message).toMatch(/Algo deu errado/)
       expect(action).toBe('retry')
@@ -43,7 +42,7 @@ describe('describeError', () => {
 
 describe('errorCode', () => {
   it('reads the code carried by the rejected promise', () => {
-    expect(errorCode(new Error('FLOOD_WAIT'))).toBe('FLOOD_WAIT')
+    expect(errorCode(new Error('TELEGRAM_BUSY'))).toBe('TELEGRAM_BUSY')
     expect(errorCode('boom')).toBe('UNKNOWN')
   })
 })
@@ -71,15 +70,11 @@ describe('import errors', () => {
   })
 
   it('sends an expired session to the login', () => {
-    for (const code of [
-      'AUTH_KEY_UNREGISTERED',
-      'SESSION_REVOKED',
-      'SESSION_EXPIRED',
-      'USER_DEACTIVATED',
-      'AUTH_KEY_DUPLICATED'
-    ]) {
-      expect(describeError(code).action).toBe('login')
-    }
+    expect(describeError('SESSION_LOST')).toEqual({
+      message:
+        'Sua sessão do Telegram expirou. Entre de novo; seus cursos continuam neste computador.',
+      action: 'login'
+    })
   })
 })
 
@@ -87,5 +82,12 @@ describe('local library codes', () => {
   it('does not blame the connection for a missing course or lesson', () => {
     expect(describeError('COURSE_NOT_FOUND').action).toBe('none')
     expect(describeError('LESSON_NOT_FOUND').action).toBe('none')
+  })
+})
+
+describe('published codes', () => {
+  it('has a text for every published code and only knows domain codes', () => {
+    expect(describeError('TELEGRAM_BUSY').message).toMatch(/Muitas tentativas/)
+    expect(describeError('PHONE_CODE_EXPIRED').message).toMatch(/Algo deu errado/)
   })
 })

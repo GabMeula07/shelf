@@ -105,12 +105,13 @@ describe('IPC', () => {
     await expect(invoke('player:open', 'l1')).resolves.toEqual({ ...playback, url: 'http://u' })
   })
 
-  it('player:setSpeed refuses invalid speeds', async () => {
+  it('player:setSpeed passes the learning rejection through', async () => {
     // a regra é do learning; aqui só se garante que o código atravessa o IPC
     services.learning.setCourseSpeed.mockImplementation(() => {
       throw new Error('INVALID_SPEED')
     })
-    await expect(invoke('player:setSpeed', 'c1', NaN)).rejects.toThrow(/^INVALID_SPEED$/)
+    // INVALID_SPEED não é publicado: a tela mostra o texto genérico, como antes
+    await expect(invoke('player:setSpeed', 'c1', NaN)).rejects.toThrow(/^UNKNOWN$/)
     expect(services.learning.setCourseSpeed).toHaveBeenCalledWith('c1', NaN)
   })
 

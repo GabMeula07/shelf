@@ -1,42 +1,36 @@
 import { describe, expect, it } from 'vitest'
-import { fromInvokeError, toErrorCode } from '../../src/shared/errors'
+import { ERROR_ACTIONS, fromInvokeError, isErrorCode } from '../../src/shared/errors'
 
-describe('toErrorCode', () => {
-  it('keeps codes thrown by the app', () => {
-    expect(toErrorCode(new Error('NO_VIDEOS'))).toBe('NO_VIDEOS')
-    expect(toErrorCode(new Error('NO_SECRET_STORE'))).toBe('NO_SECRET_STORE')
+describe('ERROR_ACTIONS', () => {
+  it('gives every published code one of the screen actions', () => {
+    for (const action of Object.values(ERROR_ACTIONS)) {
+      expect(['retry', 'restart', 'setup', 'login', 'none']).toContain(action)
+    }
   })
 
-  it('prefers the Telegram errorMessage of RPC errors', () => {
-    const rpc = Object.assign(new Error('400: PHONE_CODE_INVALID (caused by auth.SignIn)'), {
-      errorMessage: 'PHONE_CODE_INVALID'
-    })
-    expect(toErrorCode(rpc)).toBe('PHONE_CODE_INVALID')
-  })
-
-  it('names flood waits and missing rows', () => {
-    expect(toErrorCode(Object.assign(new Error(), { errorMessage: 'FLOOD' }))).toBe('FLOOD')
-    expect(toErrorCode(new Error('lesson not found: x'))).toBe('LESSON_NOT_FOUND')
-    expect(toErrorCode(new Error('course not found: x'))).toBe('COURSE_NOT_FOUND')
-  })
-
-  it('never lets free text through', () => {
-    expect(toErrorCode(new Error('failed for +55 11 99999'))).toBe('UNKNOWN')
-    expect(toErrorCode('boom')).toBe('UNKNOWN')
-    expect(toErrorCode(null)).toBe('UNKNOWN')
+  it('publishes domain codes, not Telegram ones', () => {
+    expect(ERROR_ACTIONS.SESSION_LOST).toBe('login')
+    expect(ERROR_ACTIONS.OFFLINE).toBe('retry')
+    expect(ERROR_ACTIONS.CODE_EXPIRED).toBe('restart')
+    expect(ERROR_ACTIONS.API_ID_INVALID).toBe('setup')
+    expect(isErrorCode('AUTH_KEY_UNREGISTERED')).toBe(false)
+    expect(isErrorCode('toString')).toBe(false)
+    expect(isErrorCode('UNKNOWN')).toBe(true)
   })
 })
 
 describe('fromInvokeError', () => {
   it('strips the prefix Electron adds to invoke rejections', () => {
-    const wrapped = new Error(
-      "Error invoking remote method 'auth:signIn': Error: PHONE_CODE_INVALID"
-    )
-    expect(fromInvokeError(wrapped).message).toBe('PHONE_CODE_INVALID')
+    const wrapped = new Error("Error invoking remote method 'auth:signIn': Error: CODE_INVALID")
+    expect(fromInvokeError(wrapped).message).toBe('CODE_INVALID')
   })
 
   it('leaves an already clean code alone and hides anything else', () => {
     expect(fromInvokeError(new Error('NO_VIDEOS')).message).toBe('NO_VIDEOS')
     expect(fromInvokeError(new Error("No handler registered for 'x'")).message).toBe('UNKNOWN')
+  })
+
+  it('lets only published codes through', () => {
+    expect(fromInvokeError(new Error('CHANNEL_PRIVATE')).message).toBe('UNKNOWN')
   })
 })
