@@ -1,0 +1,116 @@
+.amber {
+  color: var(--amber);
+}
+.strong {
+  color: var(--text);
+}
+
+.import {
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.import-narrow {
+  max-width: 640px;
+  gap: 20px;
+  margin: auto;
+}
+.import-title {
+  font-size: 24px;
+  font-weight: 600;
+}
+.import-narrow .import-title {
+  font-size: 22px;
+}
+
+.import .field input {
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid var(--text-muted);
+  background: var(--surface-1);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.chat-list {
+  list-style: none;
+  margin: 0;
+  border-radius: var(--radius-thumb);
+  padding: 6px;
+}
+.chat-row {
+  width: 100%;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+}
+.chat-row:hover {
+  background: var(--glass);
+}
+.chat-avatar {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #2c353d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+}
+.chat-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-name small {
+  font-size: 12px;
+}
+
+.import-count {
+  font-size: 28px;
+}
+.import-progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.import-stats {
+  grid-auto-rows: minmax(96px, auto);
+}
+.stat {
+  padding: 16px;
+  border-radius: var(--radius-thumb);
+}
+.stat-number {
+  font-size: 28px;
+  font-weight: 600;
+}
+.stat-big {
+  font-size: 44px;
+  line-height: 1.1;
+}
+
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.import-actions .btn-primary {
+  padding: 14px 22px;
+  border-radius: 8px;
+}
+.import-actions .btn-ghost {
+  padding: 14px 18px;
+  border-radius: 8px;
+}
