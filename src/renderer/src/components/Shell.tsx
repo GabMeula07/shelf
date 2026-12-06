@@ -1,4 +1,5 @@
-import type { PointerEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { trackPointer } from '../lib/glow'
 import { ShelfLogo } from './ShelfLogo'
 
 type Props = {
@@ -6,15 +7,6 @@ type Props = {
   onLibrary: () => void
   onImport: () => void
   children: ReactNode
-}
-
-// O brilho dos cartões `.gb` segue o ponteiro: grava a posição em --mx/--my.
-function trackPointer(event: PointerEvent<HTMLDivElement>): void {
-  const card = (event.target as Element).closest<HTMLElement>('.gb')
-  if (!card) return
-  const box = card.getBoundingClientRect()
-  card.style.setProperty('--mx', `${event.clientX - box.left}px`)
-  card.style.setProperty('--my', `${event.clientY - box.top}px`)
 }
 
 /** Sidebar, orbs de fundo e a área de conteúdo das telas de dentro do app. */
