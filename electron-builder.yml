@@ -1,5 +1,6 @@
-appId: local.course-platform
-productName: Cursos do Telegram
+appId: app.shelf.desktop
+productName: Shelf
+copyright: Copyright © 2026 GabMeula07
 directories:
   buildResources: build
 # Lista de permissão: só entra no pacote o que o app usa em execução.
@@ -13,10 +14,30 @@ asarUnpack:
 linux:
   target:
     - deb
-  executableName: course-platform
+  icon: build/icon.png
+  executableName: shelf
   syncDesktopName: true
   category: Education
-  maintainer: Cursos do Telegram <noreply@localhost>
+  synopsis: Seus cursos do Telegram, organizados
+  description: Organizador pessoal de estudos que transforma canais e grupos do seu Telegram em cursos, com progresso, retomada e streaming sob demanda.
+  maintainer: GabMeula07 <126726245+GabMeula07@users.noreply.github.com>
+deb:
+  packageName: shelf
+  # o pacote antigo (course-platform) divide o arquivo .desktop com este
+  fpm:
+    - --replaces=course-platform
+    - --conflicts=course-platform
+  artifactName: shelf_${version}_${arch}.${ext}
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Shelf-Setup-${version}.${ext}
 npmRebuild: false
-# Sem publicação nem atualização automática.
+# A publicação é feita pelo workflow de release (.github/workflows/release.yml).
 publish: null

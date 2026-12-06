@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Shelf — Concept C2 (Chapter Mark)</title>
+  <g id="symbol">
+    <path fill="#111111" fill-rule="evenodd" d="M 72 32 H 184 A 40 40 0 0 1 224 72 V 184 A 40 40 0 0 1 184 224 H 72 A 40 40 0 0 1 32 184 V 72 A 40 40 0 0 1 72 32 Z M 80 82 H 132 A 14 14 0 0 1 146 96 A 14 14 0 0 1 132 110 H 80 A 14 14 0 0 1 66 96 A 14 14 0 0 1 80 82 Z M 171 82 H 185 A 7 7 0 0 1 192 89 V 103 A 7 7 0 0 1 185 110 H 171 A 7 7 0 0 1 164 103 V 89 A 7 7 0 0 1 171 82 Z M 80 146 H 178 A 14 14 0 0 1 192 160 A 14 14 0 0 1 178 174 H 80 A 14 14 0 0 1 66 160 A 14 14 0 0 1 80 146 Z"/>
+  </g>
+</svg>
