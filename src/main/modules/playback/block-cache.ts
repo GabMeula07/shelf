@@ -25,6 +25,8 @@ const fileSize = (path: string): number => statSync(path, { throwIfNoEntry: fals
 export class BlockCache {
   private readonly pending = new Map<string, Promise<Buffer>>()
   private active: string | null = null
+  // after close nothing reads or writes the index: the database may already be closed
+  private closed = false
 
   constructor(
     private readonly dir: string,
@@ -38,6 +40,7 @@ export class BlockCache {
     if (!Number.isInteger(index) || index < 0 || index * BLOCK >= src.sizeBytes) {
       throw new RangeError(`block ${index} is outside the media`)
     }
+    if (this.closed) throw new Error('CACHE_CLOSED')
     const key = `${lessonId}:${index}`
     let request = this.pending.get(key)
     if (!request) {
@@ -50,6 +53,7 @@ export class BlockCache {
   }
 
   prefetch(lessonId: string, src: MediaHandle, fromIndex: number, count: number): void {
+    if (this.closed) return
     const end = Math.min(fromIndex + count, Math.ceil(src.sizeBytes / BLOCK))
     for (let index = fromIndex; index < end; index++) {
       // best effort: the real request for this block will report the error
@@ -61,7 +65,13 @@ export class BlockCache {
     this.active = lessonId
   }
 
+  /** Downloads still running finish for whoever waits on them, but leave disk and index alone. */
+  close(): void {
+    this.closed = true
+  }
+
   enforceLimit(): void {
+    if (this.closed) return
     const setting = Number(this.settings.get(CACHE_LIMIT_SETTING) ?? CACHE_LIMIT_DEFAULT_BYTES)
     const limit = Number.isFinite(setting) ? setting : CACHE_LIMIT_DEFAULT_BYTES
     const entries = this.index.listByLastAccess()
@@ -125,6 +135,7 @@ export class BlockCache {
     if (data.length !== length) {
       throw new Error(`block ${index}: expected ${length} bytes, got ${data.length}`)
     }
+    if (this.closed) return data
     try {
       this.write(lessonId, src.sizeBytes, index, data)
     } catch {

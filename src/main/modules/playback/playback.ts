@@ -58,6 +58,8 @@ export class Playback {
 
   /** A pasta de exportação some na hora; a promessa resolve quando o servidor fecha. */
   stop(): Promise<void> {
+    // primeiro: downloads e exportações que terminarem depois não tocam o banco
+    this.cache.close()
     const stopped = this.server.stop()
     this.exports.dispose()
     return stopped
