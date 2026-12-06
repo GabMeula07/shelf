@@ -102,3 +102,9 @@ p {
   opacity: 0.6;
   cursor: default;
 }
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
