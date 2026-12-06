@@ -1,8 +1,7 @@
 import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
-import type { ImportService } from './import/import-service'
-import { LatestOnly, whileCurrent } from './import/latest-only'
+import type { ImportService } from './modules/import'
 import type { BlockCache } from './media/block-cache'
 import { lessonResolver, type LessonExports } from './media/lesson-media'
 import type { MediaServer } from './media/media-server'
@@ -45,6 +44,13 @@ function handle(channel: string, fn: (...args: never[]) => unknown, withSender =
 
 type Args<F> = F extends (...args: infer A) => unknown ? A : never
 
+/** Envia ao renderer que pediu, enquanto ele existir. */
+const toSender =
+  (sender: Electron.WebContents, channel: string) =>
+  (value: number): void => {
+    if (!sender.isDestroyed()) sender.send(channel, value)
+  }
+
 export function registerIpc(services: Services): void {
   const { catalog, learning, cache, server, connection, imports, exports } = services
   const gw = connection.gateway
@@ -60,20 +66,16 @@ export function registerIpc(services: Services): void {
 
   handle('chats:list', () => gw.listChats())
 
-  const analyses = new LatestOnly()
   handle(
     'import:analyze',
-    (sender, ...[chat]: Args<AppApi['import']['analyze']>) => {
-      const signal = analyses.next()
-      const emit = (channel: string): ((value: number) => void) =>
-        whileCurrent(signal, (value: number) => {
-          if (!sender.isDestroyed()) sender.send(channel, value)
-        })
-      return imports.analyze(chat, emit('import:progress'), signal, emit('import:floodWait'))
-    },
+    (sender, ...[chat]: Args<AppApi['import']['analyze']>) =>
+      imports.analyzeLatest(chat, {
+        onProgress: toSender(sender, 'import:progress'),
+        onFloodWait: toSender(sender, 'import:floodWait')
+      }),
     true
   )
-  handle('import:cancelAnalyze', () => analyses.cancel())
+  handle('import:cancelAnalyze', () => imports.cancelAnalysis())
   handle('import:save', (draftId: string) => imports.save(draftId))
   handle('import:discard', (draftId: string) => imports.discard(draftId))
 

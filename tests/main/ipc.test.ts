@@ -63,7 +63,8 @@ beforeEach(() => {
       gateway: { openMedia: vi.fn(), sendCode: vi.fn(), signIn: vi.fn(), checkPassword: vi.fn() }
     },
     imports: {
-      analyze: vi.fn(async () => ({ draftId: 'd' })),
+      analyzeLatest: vi.fn(async () => ({ draftId: 'd' })),
+      cancelAnalysis: vi.fn(),
       save: vi.fn(),
       discard: vi.fn()
     },
@@ -127,10 +128,12 @@ describe('IPC', () => {
   })
 
   it('import:analyze sends progress to the sender while it is alive', async () => {
-    services.imports.analyze.mockImplementation(async (_chat, onProgress: (n: number) => void) => {
-      onProgress(3)
-      return { draftId: 'd' }
-    })
+    services.imports.analyzeLatest.mockImplementation(
+      async (_chat, listeners: { onProgress: (n: number) => void }) => {
+        listeners.onProgress(3)
+        return { draftId: 'd' }
+      }
+    )
     await invoke('import:analyze', { peer: {}, title: 't', kind: 'channel' })
     expect(sender.send).toHaveBeenCalledWith('import:progress', 3)
 
@@ -138,5 +141,10 @@ describe('IPC', () => {
     sender.isDestroyed.mockReturnValue(true)
     await invoke('import:analyze', { peer: {}, title: 't', kind: 'channel' })
     expect(sender.send).not.toHaveBeenCalled()
+  })
+
+  it('import:cancelAnalyze cancels the running analysis', async () => {
+    await invoke('import:cancelAnalyze')
+    expect(services.imports.cancelAnalysis).toHaveBeenCalledOnce()
   })
 })
