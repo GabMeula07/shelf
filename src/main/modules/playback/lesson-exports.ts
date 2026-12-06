@@ -1,8 +1,7 @@
 import { existsSync, lstatSync, mkdtempSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { mkdir, open, rename, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CatalogRepository } from '../modules/catalog'
-import type { MediaHandle, TelegramGateway } from '../modules/telegram'
+import type { MediaHandle } from '../telegram'
 import { BLOCK, type BlockCache } from './block-cache'
 
 const MAX_NAME_BYTES = 200
@@ -25,34 +24,6 @@ export function lessonFileName(title: string, mimeType: string): string {
     .replace(/^\.+/, '')
   while (Buffer.byteLength(name) > MAX_NAME_BYTES) name = [...name].slice(0, -1).join('')
   return `${name || 'aula'}.${EXTENSIONS[mimeType] ?? 'mp4'}`
-}
-
-/**
- * Tamanho e tipo vêm do banco; o Telegram só é consultado quando falta um bloco no cache,
- * por isso trechos já baixados tocam sem internet. Ids que o banco não conhece são recusados.
- */
-export function lessonResolver(
-  catalog: Pick<CatalogRepository, 'getLesson'>,
-  gw: Pick<TelegramGateway, 'openMedia'>
-): (lessonId: string) => Promise<MediaHandle> {
-  return async (lessonId) => {
-    const { peer, messageId, sizeBytes, mimeType } = catalog.getLesson(lessonId)
-    let remote: Promise<MediaHandle> | null = null
-    return {
-      sizeBytes,
-      mimeType,
-      async fetchBlock(index) {
-        remote ??= gw.openMedia(peer, messageId)
-        try {
-          return await (await remote).fetchBlock(index)
-        } catch (error) {
-          // a próxima tentativa reabre: a conexão pode ter sido trocada
-          remote = null
-          throw error
-        }
-      }
-    }
-  }
 }
 
 // Específico o bastante para a limpeza não atingir pastas de outros programas.
