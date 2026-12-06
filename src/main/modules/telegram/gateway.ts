@@ -8,6 +8,10 @@ export type TelegramMessage = {
   date: number
   text: string
   media: null | {
+    /**
+     * `'video'` quando o Telegram marcou o documento como vídeo (DocumentAttributeVideo);
+     * o resto é `'document'`. Quem decide o que é aula é o course-structure.
+     */
     kind: 'video' | 'document'
     fileName: string | null
     mimeType: string
