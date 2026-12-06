@@ -2,21 +2,15 @@ import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
 import type { ImportService } from './modules/import'
-import type { BlockCache } from './media/block-cache'
-import { lessonResolver, type LessonExports } from './media/lesson-media'
-import type { MediaServer } from './media/media-server'
-import type { CatalogRepository } from './modules/catalog'
+import type { Playback } from './modules/playback'
 import type { Learning } from './modules/learning'
 import type { TelegramConnection } from './modules/telegram'
 
 type Services = {
-  catalog: CatalogRepository
   learning: Learning
-  cache: BlockCache
-  server: MediaServer
+  playback: Playback
   connection: TelegramConnection
   imports: ImportService
-  exports: LessonExports
 }
 
 function handle<A extends unknown[]>(
@@ -52,9 +46,8 @@ const toSender =
   }
 
 export function registerIpc(services: Services): void {
-  const { catalog, learning, cache, server, connection, imports, exports } = services
+  const { learning, playback, connection, imports } = services
   const gw = connection.gateway
-  const resolve = lessonResolver(catalog, gw)
 
   handle('auth:status', () => connection.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -82,13 +75,11 @@ export function registerIpc(services: Services): void {
   handle('library:list', () => learning.listCourses())
   handle('library:course', (id: string) => learning.getCourseTree(id))
 
-  handle('player:open', (lessonId: string) => {
+  handle('player:open', (lessonId: string) => ({
     // primeiro o banco: um id desconhecido não chega ao cache nem à URL
-    const playback = learning.getLessonPlayback(lessonId)
-    cache.setActive(lessonId)
-    cache.enforceLimit()
-    return { ...playback, url: server.urlFor(lessonId) }
-  })
+    ...learning.getLessonPlayback(lessonId),
+    url: playback.open(lessonId)
+  }))
   handle('player:saveProgress', (...[id, pos, dur]: Args<AppApi['player']['saveProgress']>) =>
     learning.saveProgress(id, pos, dur)
   )
@@ -100,10 +91,7 @@ export function registerIpc(services: Services): void {
     learning.setCourseSpeed(courseId, speed)
   })
   handle('player:openExternally', async (lessonId: string) => {
-    const { title } = catalog.getLesson(lessonId)
-    const src = await resolve(lessonId)
-    const path = await exports.export(cache, lessonId, src, title)
     // openPath não rejeita: devolve a mensagem de erro
-    if (await shell.openPath(path)) throw new Error('OPEN_FAILED')
+    if (await shell.openPath(await playback.exportLesson(lessonId))) throw new Error('OPEN_FAILED')
   })
 }

@@ -27,17 +27,14 @@ function invoke(channel: string, ...args: unknown[]): Promise<unknown> {
 const playback = { lessonId: 'l1', title: 'Aula' }
 
 let services: {
-  catalog: { getLesson: ReturnType<typeof vi.fn> }
   learning: Record<string, ReturnType<typeof vi.fn>>
-  cache: Record<string, ReturnType<typeof vi.fn>>
-  server: { urlFor: ReturnType<typeof vi.fn> }
+  playback: { open: ReturnType<typeof vi.fn>; exportLesson: ReturnType<typeof vi.fn> }
   connection: {
     status: ReturnType<typeof vi.fn>
     setCredentials: ReturnType<typeof vi.fn>
     gateway: object
   }
   imports: Record<string, ReturnType<typeof vi.fn>>
-  exports: { export: ReturnType<typeof vi.fn> }
 }
 
 beforeEach(() => {
@@ -46,7 +43,6 @@ beforeEach(() => {
   sender.isDestroyed.mockReturnValue(false)
   sender.send.mockReset()
   services = {
-    catalog: { getLesson: vi.fn(() => ({ title: 'Aula' })) },
     learning: {
       listCourses: vi.fn(),
       getCourseTree: vi.fn(),
@@ -55,8 +51,10 @@ beforeEach(() => {
       setCompleted: vi.fn(),
       setCourseSpeed: vi.fn()
     },
-    cache: { setActive: vi.fn(), enforceLimit: vi.fn() },
-    server: { urlFor: vi.fn(() => 'http://u') },
+    playback: {
+      open: vi.fn(() => 'http://u'),
+      exportLesson: vi.fn(async () => '/tmp/aula.mp4')
+    },
     connection: {
       status: vi.fn(),
       setCredentials: vi.fn(),
@@ -67,8 +65,7 @@ beforeEach(() => {
       cancelAnalysis: vi.fn(),
       save: vi.fn(),
       discard: vi.fn()
-    },
-    exports: { export: vi.fn(async () => '/tmp/aula.mp4') }
+    }
   }
   registerIpc(services as unknown as Parameters<typeof registerIpc>[0])
 })
@@ -101,7 +98,7 @@ describe('IPC', () => {
       throw new Error('lesson not found: x')
     })
     await expect(invoke('player:open', 'x')).rejects.toThrow(/^LESSON_NOT_FOUND$/)
-    expect(services.cache.setActive).not.toHaveBeenCalled()
+    expect(services.playback.open).not.toHaveBeenCalled()
   })
 
   it('player:open joins the playback and the URL', async () => {

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
-import { CacheIndex } from '../../../../src/main/modules/playback'
+import { CacheIndex } from '../../../../src/main/modules/playback/cache-index'
 import type { CacheEntry } from '../../../../src/shared/types'
 
 let db: Db

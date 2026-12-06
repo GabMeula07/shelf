@@ -2,11 +2,12 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, truncateSync, unlinkSync } 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { openDatabase, type Db } from '../../../src/main/platform/db/database'
-import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
-import { CACHE_LIMIT_DEFAULT_BYTES, CacheIndex } from '../../../src/main/modules/playback'
-import type { MediaHandle } from '../../../src/main/modules/telegram'
-import { Settings } from '../../../src/main/platform/settings'
+import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
+import { BLOCK, BlockCache } from '../../../../src/main/modules/playback/block-cache'
+import { CacheIndex } from '../../../../src/main/modules/playback/cache-index'
+import { CACHE_LIMIT_DEFAULT_BYTES } from '../../../../src/main/modules/playback/cache-limit'
+import type { MediaHandle } from '../../../../src/main/modules/telegram'
+import { Settings } from '../../../../src/main/platform/settings'
 
 const SIZE = 2.5 * BLOCK
 const source = Buffer.alloc(SIZE)

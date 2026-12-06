@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import type { MediaHandle } from '../modules/telegram'
+import type { MediaHandle } from '../telegram'
 import { BLOCK, type BlockCache } from './block-cache'
 
 const HOST = '127.0.0.1'
