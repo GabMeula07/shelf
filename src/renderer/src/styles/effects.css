@@ -14,32 +14,14 @@
   gap: 16px;
   grid-auto-flow: dense;
 }
-.b2 {
-  grid-column: span 2;
-}
-.b22 {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-.b1r {
-  grid-row: span 2;
-}
 @media (max-width: 900px) {
   .bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .b22,
-  .b1r {
-    grid-row: auto;
   }
 }
 @media (max-width: 560px) {
   .bento {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .b2,
-  .b22 {
-    grid-column: auto;
   }
 }
 
