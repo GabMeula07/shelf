@@ -14,3 +14,28 @@ export function nextLesson(tree: CourseTree): LessonView | null {
     null
   )
 }
+
+export const heading = (item: { number: string | null; title: string }): string =>
+  item.number ? `${item.number} ${item.title}` : item.title
+
+function findContainer(nodes: NodeView[], lessonId: string): NodeView | null {
+  for (const node of nodes) {
+    if (node.lessons.some((lesson) => lesson.id === lessonId)) return node
+    const inside = findContainer(node.children, lessonId)
+    if (inside) return inside
+  }
+  return null
+}
+
+/** O módulo ou seção que contém a aula, com as aulas dele; `null` se a aula não está no curso. */
+export function sectionOf(
+  tree: CourseTree,
+  lessonId: string
+): { title: string; lessons: LessonView[] } | null {
+  const node = findContainer(tree.modules, lessonId)
+  if (node) return { title: heading(node), lessons: node.lessons }
+  if (tree.unassigned.some((lesson) => lesson.id === lessonId)) {
+    return { title: 'Sem módulo', lessons: tree.unassigned }
+  }
+  return null
+}
