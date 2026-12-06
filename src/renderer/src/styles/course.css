@@ -1,0 +1,164 @@
+.faint {
+  color: var(--text-faint);
+}
+.accent {
+  color: var(--accent);
+}
+
+.course {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.crumb {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 12px 0;
+  color: var(--text-dim);
+}
+
+.course-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  justify-content: space-between;
+  align-items: center;
+}
+.course-head h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.course-progress {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.bar-thin {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+}
+.bar-thin .fill {
+  height: 6px;
+  border-radius: 3px;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.module {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-thumb);
+  background: var(--surface-1);
+  overflow: hidden;
+}
+.module > summary {
+  min-height: 54px;
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  list-style: none;
+}
+.module > summary::-webkit-details-marker {
+  display: none;
+}
+.module > summary h2,
+.unassigned > h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.module > summary h2::before {
+  content: '▸ ';
+}
+.module[open] > summary h2::before {
+  content: '▾ ';
+}
+.unassigned > h2 {
+  padding: 16px 20px 4px;
+}
+.module-progress {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-weight: 400;
+}
+.module-progress .bar {
+  width: 120px;
+  height: 4px;
+  display: block;
+  border-radius: 0;
+}
+.module-progress .fill {
+  display: block;
+  height: 4px;
+  border-radius: 0;
+}
+
+.section {
+  border-top: 1px solid #2a3238;
+}
+.section > summary {
+  min-height: 48px;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.lessons {
+  list-style: none;
+  margin: 0;
+  padding: 0 8px 8px;
+}
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.lesson.done {
+  background: rgba(111, 211, 176, 0.06);
+}
+.lesson-mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 18px;
+}
+.lesson.done .lesson-mark {
+  color: var(--accent);
+}
+.lesson-play {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+.lesson-title {
+  flex: 1 1 160px;
+  min-width: 0;
+}
