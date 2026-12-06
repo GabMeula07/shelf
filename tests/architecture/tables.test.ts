@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs'
+import { DatabaseSync } from 'node:sqlite'
 import { relative, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { listSourceFiles, unitOf, type Unit } from './import-graph'
+import { migrate } from '../../src/main/platform/db/migrations'
 
 const ROOT = resolve(__dirname, '../..')
 
@@ -62,10 +64,24 @@ export function staleTableViolations(refs: TableRef[], known: string[]): string[
   return known.filter((k) => !present.has(k))
 }
 
-export function unownedTables(migrationsSource: string, owners: Record<string, Unit>): string[] {
-  return [...migrationsSource.matchAll(/CREATE TABLE (\w+)/g)]
-    .map((m) => m[1])
-    .filter((t) => !Object.hasOwn(owners, t))
+export function unownedTables(tables: string[], owners: Record<string, Unit>): string[] {
+  return tables.filter((t) => !Object.hasOwn(owners, t))
+}
+
+// As tabelas de um banco migrado, não o texto das migrações: uma reconstrução
+// cria `x_new` e a renomeia para `x`.
+function migratedTables(): string[] {
+  const db = new DatabaseSync(':memory:')
+  try {
+    migrate(db)
+    return (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .all() as { name: string }[]
+    ).map((row) => row.name)
+  } finally {
+    db.close()
+  }
 }
 
 const refs: TableRef[] = listSourceFiles(ROOT)
@@ -123,9 +139,8 @@ describe('posse das tabelas do SQLite', () => {
     expect(offenders).toEqual([])
   })
 
-  it('T3: toda tabela criada em MIGRATIONS tem dono em TABLE_OWNERS', () => {
-    const source = readFileSync(resolve(ROOT, MIGRATIONS_FILE), 'utf8')
-    expect(unownedTables(source, TABLE_OWNERS)).toEqual([])
+  it('T3: toda tabela do banco migrado tem dono em TABLE_OWNERS', () => {
+    expect(unownedTables(migratedTables(), TABLE_OWNERS)).toEqual([])
   })
 
   describe('regras (casos sintéticos)', () => {
@@ -174,8 +189,8 @@ describe('posse das tabelas do SQLite', () => {
     })
 
     it('T3', () => {
-      expect(unownedTables('CREATE TABLE courses (id)', TABLE_OWNERS)).toEqual([])
-      expect(unownedTables('CREATE TABLE tags (id)', TABLE_OWNERS)).toEqual(['tags'])
+      expect(unownedTables(['courses'], TABLE_OWNERS)).toEqual([])
+      expect(unownedTables(['courses', 'tags'], TABLE_OWNERS)).toEqual(['tags'])
     })
   })
 })

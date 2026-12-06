@@ -66,7 +66,91 @@ export const MIGRATIONS: readonly string[] = [
   );
   CREATE INDEX nodes_by_course ON nodes (course_id);
   CREATE INDEX lessons_by_course ON lessons (course_id);
+  `,
+  // v2: FKs inside the catalog aggregate and one row per message in a course.
+  // SQLite cannot add constraints with ALTER, so the tables are rebuilt, keeping rowid.
+  // progress and cache_entries get no FK on purpose: a module never deletes another's rows.
   `
+  CREATE TABLE nodes_new (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+    parent_id TEXT REFERENCES nodes (id),
+    kind TEXT NOT NULL,
+    number TEXT,
+    title TEXT NOT NULL,
+    ord INTEGER NOT NULL
+  );
+  INSERT INTO nodes_new (rowid, id, course_id, parent_id, kind, number, title, ord)
+    SELECT rowid, id, course_id, parent_id, kind, number, title, ord FROM nodes;
+  DROP TABLE nodes;
+  ALTER TABLE nodes_new RENAME TO nodes;
+
+  CREATE TABLE lessons_new (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+    node_id TEXT REFERENCES nodes (id),
+    message_id INTEGER NOT NULL,
+    code TEXT,
+    number TEXT,
+    title TEXT NOT NULL,
+    duration_sec REAL NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    mime_type TEXT NOT NULL,
+    ord INTEGER NOT NULL,
+    classified_by TEXT NOT NULL, -- reserved, see RESERVED_COLUMNS
+    status TEXT NOT NULL DEFAULT 'ok', -- reserved, see RESERVED_COLUMNS
+    UNIQUE (course_id, message_id)
+  );
+  INSERT INTO lessons_new (rowid, id, course_id, node_id, message_id, code, number, title,
+                           duration_sec, size_bytes, mime_type, ord, classified_by, status)
+    SELECT rowid, id, course_id, node_id, message_id, code, number, title,
+           duration_sec, size_bytes, mime_type, ord, classified_by, status FROM lessons;
+  DROP TABLE lessons;
+  ALTER TABLE lessons_new RENAME TO lessons;
+
+  -- reserved, see RESERVED_COLUMNS
+  CREATE TABLE materials_new (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL REFERENCES courses (id) ON DELETE CASCADE,
+    message_id INTEGER NOT NULL,
+    code TEXT,
+    file_name TEXT NOT NULL,
+    size_bytes INTEGER NOT NULL,
+    UNIQUE (course_id, message_id)
+  );
+  INSERT INTO materials_new (rowid, id, course_id, message_id, code, file_name, size_bytes)
+    SELECT rowid, id, course_id, message_id, code, file_name, size_bytes FROM materials;
+  DROP TABLE materials;
+  ALTER TABLE materials_new RENAME TO materials;
+
+  CREATE INDEX nodes_by_course ON nodes (course_id);
+  CREATE INDEX nodes_by_parent ON nodes (parent_id);
+  CREATE INDEX lessons_by_course ON lessons (course_id);
+  CREATE INDEX lessons_by_node ON lessons (node_id);
+  `
+]
+
+/**
+ * Written and never read, on purpose: kept for features the spec plans. Do not drop them.
+ * `column: '*'` means the whole table.
+ */
+export const RESERVED_COLUMNS: readonly { table: string; column: string; reservedFor: string }[] = [
+  {
+    table: 'courses',
+    column: 'last_synced_message_id',
+    reservedFor: 'sincronização (spec §8.8): ponto de onde buscar mensagens novas'
+  },
+  {
+    table: 'lessons',
+    column: 'status',
+    reservedFor: 'aula indisponível no Telegram (spec §6: ok | unavailable)'
+  },
+  {
+    table: 'lessons',
+    column: 'classified_by',
+    reservedFor: 'reorganização manual e sincronização (spec §6, §8.8)'
+  },
+  { table: 'materials', column: '*', reservedFor: 'materiais (spec §8.7)' }
 ]
 
 /**
