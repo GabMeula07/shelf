@@ -160,3 +160,8 @@
   max-height: 80vh;
   margin: 0 auto;
 }
+
+.failure progress {
+  width: min(320px, 80%);
+  accent-color: var(--accent);
+}
