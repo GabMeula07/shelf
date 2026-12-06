@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasSecureStorage } from '../../../../src/main/modules/telegram/secure-storage'
+import { hasSecureStorage } from '../../../../src/main/modules/identity/secure-storage'
 
 describe('hasSecureStorage', () => {
   it.each([
