@@ -3,10 +3,10 @@ import { courseCover } from '../../src/renderer/src/cover'
 
 describe('courseCover', () => {
   it('usa as iniciais das duas primeiras palavras, em maiúsculas', () => {
-    expect(courseCover('c1', 'full cycle 4.0 juniors').initials).toBe('FC')
+    expect(courseCover('c1', 'curso de exemplo').initials).toBe('CD')
   })
   it('aceita título de uma palavra, vazio ou só com símbolos', () => {
-    expect(courseCover('c1', 'Agno').initials).toBe('A')
+    expect(courseCover('c1', 'Python').initials).toBe('P')
     expect(courseCover('c1', '').initials).toBe('?')
     expect(courseCover('c1', '[Terceiro curso]').initials).toBe('TC')
   })

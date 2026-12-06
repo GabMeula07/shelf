@@ -118,17 +118,17 @@ Regras de `parseCaption`:
 
 - [ ] **Step 1:** Crie `tests/fixtures/messages.ts` exportando as legendas reais:
   ```ts
-  export const CAP_F001 = '#F001 1.1 - Apresentação   - By @xEistibus 💝\n\n01 - Formação Engenheiro de Agentes de IA - Comece por aqui'
-  export const CAP_F058 = '#F058 4.1 - Gerando texto com OpenAI e Python\n\nCursos Adicionais\n=02 - Como usar LLMs, MCPs e CursorAI\n==01 - LLMs alternativas - de modelos locais aos principais provedores do mundo\n===4 - Utilizando os modelos pagos GPT da OpenAI'
-  export const CAP_FC_F002 = '#F002 Aula 01 - By @xEistibus 💝\n\n01 Bonus FC Juniors\n=01 Level up Juniors'
+  export const CAP_F001 = '#F001 1.1 - Apresentação   - By @autor_exemplo 💝\n\n01 - Introdução à Programação - Comece por aqui'
+  export const CAP_F058 = '#F058 4.1 - Gerando texto com Python\n\nCursos Adicionais\n=02 - Como usar bibliotecas e ferramentas\n==01 - Bibliotecas alternativas - das mais simples às mais usadas\n===4 - Utilizando as bibliotecas pagas'
+  export const CAP_BONUS_F002 = '#F002 Aula 01 - By @autor_exemplo 💝\n\n01 Bônus Iniciantes\n=01 Subindo de nível'
   ```
 - [ ] **Step 2:** Testes:
-  - `CAP_F001` → `{ code:'F001', number:'1.1', title:'Apresentação', path:[{level:1, number:'01', title:'Formação Engenheiro de Agentes de IA - Comece por aqui'}] }`
-  - `CAP_F058` → `code 'F058'`, `number '4.1'`, título `'Gerando texto com OpenAI e Python'`, path com 4 níveis: `(1,null,'Cursos Adicionais')`, `(2,'02','Como usar LLMs, MCPs e CursorAI')`, `(3,'01','LLMs alternativas - de modelos locais aos principais provedores do mundo')`, `(4,'4','Utilizando os modelos pagos GPT da OpenAI')`.
-  - `CAP_FC_F002` → `number null`, título `'Aula 01'`, path `(1,'01','Bonus FC Juniors')`, `(2,'01','Level up Juniors')`.
+  - `CAP_F001` → `{ code:'F001', number:'1.1', title:'Apresentação', path:[{level:1, number:'01', title:'Introdução à Programação - Comece por aqui'}] }`
+  - `CAP_F058` → `code 'F058'`, `number '4.1'`, título `'Gerando texto com Python'`, path com 4 níveis: `(1,null,'Cursos Adicionais')`, `(2,'02','Como usar bibliotecas e ferramentas')`, `(3,'01','Bibliotecas alternativas - das mais simples às mais usadas')`, `(4,'4','Utilizando as bibliotecas pagas')`.
+  - `CAP_BONUS_F002` → `number null`, título `'Aula 01'`, path `(1,'01','Bônus Iniciantes')`, `(2,'01','Subindo de nível')`.
   - Sujeira: `CAP_F001.replace(/\n/g,'\r\n')` com `'  -  By  @x 🔥'` no lugar do sufixo → mesmo resultado de `CAP_F001`.
   - Sem padrão: `'Aula de hoje'` → `{ code:null, number:null, title:'Aula de hoje', path:[] }`.
-  - `sameNode({number:'02',title:'Criando Agentes com Agno'},{number:'2',title:'criando agentes com agno'})` → true; `sameNode({number:'01',title:'A'},{number:'02',title:'A'})` → false.
+  - `sameNode({number:'02',title:'Criando Programas com Python'},{number:'2',title:'criando programas com python'})` → true; `sameNode({number:'01',title:'A'},{number:'02',title:'A'})` → false.
 - [ ] **Step 3:** Rode → FAIL. **Step 4:** Implemente. **Step 5:** Rode → PASS. **Step 6:** Commit `feat: parse lesson captions`.
 
 ---
@@ -165,19 +165,19 @@ Regras:
 
 - [ ] **Step 1:** Adicione às fixtures:
   ```ts
-  export const GUIDE_ASIMOV = `🏆 GUIA DE NAVEGAÇÃO\n\n🏅 Seja bem-vindo(a). Use os links abaixo para navegar entre os módulos e aulas:\n\nDocuments\n#Doc001\n\n= 01 - Formação Engenheiro de Agentes de IA - Comece por aqui\n#F001 #F002 #F003 #F004\n\n= 02 - Criando Agentes com Agno\n== 01 O que é Agno\n#F005 #F006 #F007 #F008\n\n== 02 Criando Agentes com Agno\n#F009 #F010 #F011\n\n= Cursos Adicionais\n== 02 - Como usar LLMs, MCPs e CursorAI\n=== 01 - LLMs alternativas - de modelos locais aos principais provedores do mundo\n#F040 #F041 #F042`
-  export const GUIDE_FC_A = `= 05 Docker\n== 08 Docker Scout\n#F217 #F218\n\n= 06 POO - Orientação a objetos\n== 01 Fundamentos de orientação a objetos\n#F258 #F259`
-  export const GUIDE_FC_B = `== 02 Avançando com O.O\n#F270 #F271\n\n= 07 SOLID na prática - Princípios e aplicações em design de software\n== 02 Fundamentos\n#F297`
+  export const GUIDE_EXEMPLO = `🏆 GUIA DE NAVEGAÇÃO\n\n🏅 Seja bem-vindo(a). Use os links abaixo para navegar entre os módulos e aulas:\n\nDocuments\n#Doc001\n\n= 01 - Introdução à Programação - Comece por aqui\n#F001 #F002 #F003 #F004\n\n= 02 - Criando Programas com Python\n== 01 O que é Python\n#F005 #F006 #F007 #F008\n\n== 02 Criando Programas com Python\n#F009 #F010 #F011\n\n= Cursos Adicionais\n== 02 - Como usar bibliotecas e ferramentas\n=== 01 - Bibliotecas alternativas - das mais simples às mais usadas\n#F040 #F041 #F042`
+  export const GUIDE_PARTE_A = `= 05 Docker\n== 08 Docker Scout\n#F217 #F218\n\n= 06 POO - Orientação a objetos\n== 01 Fundamentos de orientação a objetos\n#F258 #F259`
+  export const GUIDE_PARTE_B = `== 02 Avançando com O.O\n#F270 #F271\n\n= 07 SOLID na prática - Princípios e aplicações em design de software\n== 02 Fundamentos\n#F297`
   export const video = (id: number, text: string): RawMessage => ({ id, date: id, text, media: { kind:'video', fileName:null, mimeType:'video/mp4', sizeBytes: 1000, durationSec: 60 } })
   export const textMsg = (id: number, text: string): RawMessage => ({ id, date: id, text, media: null })
   ```
 - [ ] **Step 2:** Testes de `guide.test.ts`:
-  - `parseGuide([GUIDE_ASIMOV])`: 3 raízes (`'01'`, `'02'`, `null 'Cursos Adicionais'`); raiz `02` tem 2 filhos; `F009` no filho `'02' 'Criando Agentes com Agno'`; `materialCodes` = `['Doc001']`; o nó nível 3 sob Cursos Adicionais tem `['F040','F041','F042']`.
-  - `parseGuide([GUIDE_FC_A, GUIDE_FC_B])`: `F270` está em `06 POO › 02 Avançando com O.O` (seção continua na 2ª mensagem); `F297` em `07 SOLID › 02 Fundamentos`.
-  - `findGuideMessages` com `[textMsg(1,GUIDE_FC_A), textMsg(2,'Aviso #F001'), video(3,CAP_F001), textMsg(4,GUIDE_FC_B)]` → ids `[1,4]`.
+  - `parseGuide([GUIDE_EXEMPLO])`: 3 raízes (`'01'`, `'02'`, `null 'Cursos Adicionais'`); raiz `02` tem 2 filhos; `F009` no filho `'02' 'Criando Programas com Python'`; `materialCodes` = `['Doc001']`; o nó nível 3 sob Cursos Adicionais tem `['F040','F041','F042']`.
+  - `parseGuide([GUIDE_PARTE_A, GUIDE_PARTE_B])`: `F270` está em `06 POO › 02 Avançando com O.O` (seção continua na 2ª mensagem); `F297` em `07 SOLID › 02 Fundamentos`.
+  - `findGuideMessages` com `[textMsg(1,GUIDE_PARTE_A), textMsg(2,'Aviso #F001'), video(3,CAP_F001), textMsg(4,GUIDE_PARTE_B)]` → ids `[1,4]`.
 - [ ] **Step 3:** Testes de `classify.test.ts`:
-  - Guia + legendas: `[textMsg(1,GUIDE_ASIMOV), video(10,CAP_F001), video(11, CAP_F058)]` → `strategy 'guide'`; F001 no módulo `01` com `classifiedBy 'guide'`; F058 (fora do guia) em `Cursos Adicionais › 02 › 01 › 4 Utilizando os modelos pagos GPT da OpenAI` (nó nível 4 criado) com `classifiedBy 'caption'`.
-  - Só legendas: `[video(10,CAP_FC_F002)]` → `strategy 'captions'`, módulo `01 Bonus FC Juniors` › seção `01 Level up Juniors` › aula `Aula 01`.
+  - Guia + legendas: `[textMsg(1,GUIDE_EXEMPLO), video(10,CAP_F001), video(11, CAP_F058)]` → `strategy 'guide'`; F001 no módulo `01` com `classifiedBy 'guide'`; F058 (fora do guia) em `Cursos Adicionais › 02 › 01 › 4 Utilizando as bibliotecas pagas` (nó nível 4 criado) com `classifiedBy 'caption'`.
+  - Só legendas: `[video(10,CAP_BONUS_F002)]` → `strategy 'captions'`, módulo `01 Bônus Iniciantes` › seção `01 Subindo de nível` › aula `Aula 01`.
   - Cronológico: `[video(5,'b'), video(3,'a')]` → `strategy 'chronological'`, um módulo `'Aulas'`, ordem `[3,5]`.
   - Ordem por código: guia com `#F002 #F001` e vídeos `video(20,'#F001 …')`, `video(10,'#F002 …')` → ordem `F001, F002`.
   - Sem lugar: guia + `video(9,'Aula extra')` → em `unassigned`.
@@ -262,7 +262,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
   - `listChats`: `getDialogs`, só canais e grupos; `PeerRef` com `accessHash` do entity (o `StringSession` não guarda entidades entre reinícios — sempre reconstrua `Api.InputPeerChannel`/`InputPeerChat` a partir do `PeerRef`).
   - `iterHistory`: `client.iterMessages(inputPeer, { reverse: true })` embrulhado em `withFloodWait`; mapeia vídeo (`message.video` ou documento `video/*`, duração do `DocumentAttributeVideo`) e documento (`fileName` do `DocumentAttributeFilename`).
   - `openMedia`: busca a mensagem por id, monta `Api.InputDocumentFileLocation`; `fetchBlock(i)` = `client.iterDownload({ file: location, offset: bigInt(i * 1048576), requestSize: 1048576, limit: 1, dcId: doc.dcId, fileSize: doc.size })` primeiro item, dentro de `withFileRefRetry` cujo `refresh` busca a mensagem de novo e atualiza `location`.
-- [ ] **Step 7:** Verificação manual (script temporário ou via app na Task 10): com credenciais reais, `listChats` retorna o canal “#10 Formação Engenheiro de Agentes de IA - Asimov”; `openMedia(...).fetchBlock(0)` devolve 1048576 bytes. Commit `feat: telegram gateway with gramjs`.
+- [ ] **Step 7:** Verificação manual (script temporário ou via app na Task 10): com credenciais reais, `listChats` retorna o canal “#10 Introdução à Programação”; `openMedia(...).fetchBlock(0)` devolve 1048576 bytes. Commit `feat: telegram gateway with gramjs`.
 
 ---
 
@@ -286,7 +286,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
   ```
 - Rascunhos ficam em memória (`Map`); `save` chama `store.saveImportedCourse` com o maior `message_id` coletado.
 
-- [ ] **Step 1:** Testes com gateway falso que emite `[textMsg(1,GUIDE_ASIMOV), video(10,CAP_F001), video(11,CAP_F058), documento #Doc001]`:
+- [ ] **Step 1:** Testes com gateway falso que emite `[textMsg(1,GUIDE_EXEMPLO), video(10,CAP_F001), video(11,CAP_F058), documento #Doc001]`:
   - `analyze` → `{ strategy:'guide', modules:2… }` conforme a árvore (módulos `01`, `Cursos Adicionais`; o `02` do guia sem aulas **não** é contado como módulo com aulas — conte só módulos que têm aula na subárvore), `lessons: 2`, `materials: 1`; `onProgress` chamado com contagem crescente.
   - `save(draftId)` → curso aparece em `store.listCourses()`; `last_synced_message_id = 11`.
   - Canal sem vídeos → `analyze` rejeita com `Error('NO_VIDEOS')`.
@@ -413,7 +413,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 
 - [ ] **Step 1:** ChatPicker: lista com busca por nome; ao escolher → `import.analyze` com barra “N mensagens lidas” via `onProgress`; aviso de espera quando o progresso parar por flood wait é aceitável como “aguardando o Telegram…”.
 - [ ] **Step 2:** ImportPreview: resumo “`X` módulos · `Y` aulas · `Z` sem módulo · `W` materiais”, origem (`guia` / `legendas` / `ordem cronológica`), botões “Importar” (`save` → abre o curso) e “Cancelar” (`discard`). Erro `NO_VIDEOS` → “Nenhum vídeo encontrado neste chat” com voltar à lista.
-- [ ] **Step 3:** Verificação manual com os canais reais “#10 Formação Engenheiro de Agentes de IA - Asimov” e “#10 Full Cycle 4.0 Juniors”: estratégia `guia`, nº de aulas coerente com o último `#F` do guia. Commit `feat: chat picker and import preview`.
+- [ ] **Step 3:** Verificação manual com os canais reais “#10 Introdução à Programação” e “#10 Design de Interfaces”: estratégia `guia`, nº de aulas coerente com o último `#F` do guia. Commit `feat: chat picker and import preview`.
 
 ---
 
@@ -427,7 +427,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 
 - [ ] **Step 1:** Library: cards com título, barra `completed/total` e botão “Continuar” (abre o player em `resume.lessonId`); botão “Importar curso” → ChatPicker.
 - [ ] **Step 2:** Course: módulos com barra própria “`completed`/`total`”; seções recolhíveis (sem barra) em qualquer profundidade; aulas com estado (não vista / % assistido / concluída ✓) e alternância manual de concluída; grupo “Sem módulo” quando `unassigned` não está vazio.
-- [ ] **Step 3:** Verificação manual: a árvore do curso Asimov bate com o guia do canal. Commit `feat: library and course screens`.
+- [ ] **Step 3:** Verificação manual: a árvore do curso Curso Exemplo bate com o guia do canal. Commit `feat: library and course screens`.
 
 ---
 
@@ -445,7 +445,7 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 - [ ] **Step 2:** Rode → FAIL. **Step 3:** Implemente. **Step 4:** Rode → PASS.
 - [ ] **Step 5:** Player: `<video src={url}>` começando em `startAtSec` (definir `currentTime` no `loadedmetadata`), `playbackRate = speed`; seletor de velocidade (0.5–2) → `setSpeed`; atalhos via `keyToAction` (ignorar quando o foco está num campo de texto); `timeupdate` → `saver.tick`; `pause`/`ended`/`beforeunload` → `saver.flush`; marca ✓ quando `saveProgress` retornar `completed`; no `ended`, sobreposição “Próxima aula em 5…” com Cancelar, depois abre `nextLessonId`; botão voltar ao curso.
 - [ ] **Step 6:** Erro do `<video>` (`MEDIA_ERR_SRC_NOT_SUPPORTED`/decode) → mensagem “Este vídeo não pode ser reproduzido aqui” + botão “Baixar e abrir no player do sistema” → `openExternally`.
-- [ ] **Step 7:** Verificação manual com aula real do Asimov: começa a tocar em < 3 s; pular para o meio responde; voltar 10 s em trecho já visto é instantâneo; fechar no meio e reabrir → retoma no mesmo segundo pelo “Continuar”; passar de 90 % → ✓ e módulo atualiza a contagem. Commit `feat: player with resume, speed, shortcuts and autoplay`.
+- [ ] **Step 7:** Verificação manual com aula real do Curso Exemplo: começa a tocar em < 3 s; pular para o meio responde; voltar 10 s em trecho já visto é instantâneo; fechar no meio e reabrir → retoma no mesmo segundo pelo “Continuar”; passar de 90 % → ✓ e módulo atualiza a contagem. Commit `feat: player with resume, speed, shortcuts and autoplay`.
 
 ---
 
@@ -456,5 +456,5 @@ Tabelas (via `PRAGMA user_version`, migração 1): `courses(id, peer_json, title
 
 - [ ] **Step 1:** Configure alvo Linux `deb`, `appId` `local.course-platform`, `productName` “Cursos do Telegram”, `linux.executableName` `course-platform`, `linux.category` `Education`, `linux.maintainer` `Cursos do Telegram <noreply@localhost>` (nenhum e-mail pessoal); sem auto-update, sem assinatura. Não configure o alvo Windows agora.
 - [ ] **Step 2:** `npm run build && npm run dist` → `.deb` gerado em `dist/`. Peça ao autor para instalar (`sudo apt install ./dist/<arquivo>.deb`) e abra pelo menu de aplicativos: setup/login funcionam a partir do instalado (`node:sqlite` e GramJS presentes no pacote).
-- [ ] **Step 3:** Roteiro manual com os cursos reais: importar Asimov e Full Cycle (guia em 2 mensagens) e um 3º curso; conferir estrutura; assistir 2 aulas seguidas com avanço automático; fechar e retomar; desligar a internet e tocar trecho já em cache. Anote problemas encontrados como itens do Plano 2/3.
+- [ ] **Step 3:** Roteiro manual com os cursos reais: importar Curso Exemplo e Design de Interfaces (guia em 2 mensagens) e um 3º curso; conferir estrutura; assistir 2 aulas seguidas com avanço automático; fechar e retomar; desligar a internet e tocar trecho já em cache. Anote problemas encontrados como itens do Plano 2/3.
 - [ ] **Step 4:** Commit `build: linux deb package`.

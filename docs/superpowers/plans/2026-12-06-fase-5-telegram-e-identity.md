@@ -222,7 +222,7 @@ Hoje a regra aparece duas vezes: `gramjs-gateway.ts` marca `kind: 'video'` por a
 
 - [ ] **Step 1: Testes**
   - `import-service.test.ts`, num `describe('chats')`:
-    - `lists chats with an opaque id and no Telegram identity`: o resultado é `[{ id: 'channel:123', title: 'Asimov', kind: 'channel' }]`, e `JSON.stringify` dele não contém `accessHash`;
+    - `lists chats with an opaque id and no Telegram identity`: o resultado é `[{ id: 'channel:123', title: 'Curso Exemplo', kind: 'channel' }]`, e `JSON.stringify` dele não contém `accessHash`;
     - `analyzes a listed chat by its id`;
     - `rejects an unlisted chat without reading history`: rejeita com `CHAT_NOT_FOUND`, e `iterHistory` não foi chamado.
   - Os testes de `analyzeLatest` existentes passam a chamar `await imports.listChats()` antes. O fake do gateway ganha `listChats`.

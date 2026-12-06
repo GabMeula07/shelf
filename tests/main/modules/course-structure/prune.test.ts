@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { classify, pruneEmpty } from '../../../../src/main/modules/course-structure'
 import type { DraftLesson, DraftNode } from '../../../../src/main/modules/course-structure/types'
-import { CAP_F001, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
+import { CAP_F001, GUIDE_EXEMPLO, textMsg, video } from '../../../fixtures/messages'
 
 const lesson: DraftLesson = {
   messageId: 1,
@@ -46,7 +46,7 @@ describe('pruneEmpty', () => {
   })
 
   it('removes the branches a guide lists without videos', () => {
-    const modules = pruneEmpty(classify([textMsg(1, GUIDE_ASIMOV), video(2, CAP_F001)]).modules)
+    const modules = pruneEmpty(classify([textMsg(1, GUIDE_EXEMPLO), video(2, CAP_F001)]).modules)
     expect(modules).toHaveLength(1)
     expect(modules[0].title).toContain('Comece por aqui')
   })

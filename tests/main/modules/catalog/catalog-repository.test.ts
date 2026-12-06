@@ -3,15 +3,15 @@ import { CatalogRepository, readingOrder } from '../../../../src/main/modules/ca
 import { classify } from '../../../../src/main/modules/course-structure'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import type { CoursePeer } from '../../../../src/main/modules/catalog'
-import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
+import { CAP_F001, CAP_F058, GUIDE_EXEMPLO, textMsg, video } from '../../../fixtures/messages'
 
 const peer: CoursePeer = { kind: 'channel', id: '123', accessHash: '456' }
 const course = classify([
-  textMsg(1, GUIDE_ASIMOV),
+  textMsg(1, GUIDE_EXEMPLO),
   video(9, 'Aula extra'),
   video(10, CAP_F001),
   video(11, CAP_F058),
-  video(12, '#F005 O que é Agno')
+  video(12, '#F005 O que é Python')
 ])
 
 let db: Db
@@ -21,7 +21,7 @@ let courseId: string
 beforeEach(() => {
   db = openDatabase(':memory:')
   repo = new CatalogRepository(db)
-  courseId = repo.saveImportedCourse(peer, 'Asimov', course, 12)
+  courseId = repo.saveImportedCourse(peer, 'Curso Exemplo', course, 12)
 })
 
 afterEach(() => db.close())
@@ -29,7 +29,12 @@ afterEach(() => db.close())
 describe('catalog repository', () => {
   it('monta a estrutura com módulos, seções e aulas em ordem, sem progresso', () => {
     const structure = repo.getCourseStructure(courseId)
-    expect(structure).toMatchObject({ id: courseId, title: 'Asimov', strategy: 'guide', speed: 1 })
+    expect(structure).toMatchObject({
+      id: courseId,
+      title: 'Curso Exemplo',
+      strategy: 'guide',
+      speed: 1
+    })
     type Shaped = { kind: string; number: string | null; title: string }
     const shape = (n: {
       kind: string
@@ -52,7 +57,7 @@ describe('catalog repository', () => {
 
   it('lists courses with lessons in reading order', () => {
     const [summary] = repo.listCourses()
-    expect(summary).toMatchObject({ id: courseId, title: 'Asimov' })
+    expect(summary).toMatchObject({ id: courseId, title: 'Curso Exemplo' })
     expect(summary.lessons).toEqual(readingOrder(repo.getCourseStructure(courseId)))
   })
 
@@ -84,7 +89,7 @@ describe('catalog repository', () => {
     const broken = structuredClone(course)
     broken.unassigned[0].title = null as unknown as string
     expect(() => repo.saveImportedCourse(peer, 'Quebrado', broken, 1)).toThrow()
-    expect(repo.listCourses().map((c) => c.title)).toEqual(['Asimov'])
+    expect(repo.listCourses().map((c) => c.title)).toEqual(['Curso Exemplo'])
   })
 
   describe('find course by peer', () => {
