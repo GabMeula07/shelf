@@ -1,3 +1,4 @@
+import { ArrowLeft, Check, Circle, Play } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { AppApi } from '../../../shared/api'
 import type { CourseTree } from '../../../shared/types'
@@ -47,7 +48,7 @@ export function Player({ lessonId, onBack, onOpenLesson }: Props): React.JSX.Ele
   return (
     <div ref={stage} className="player">
       <button type="button" className="crumb" onClick={onBack}>
-        ← Voltar ao curso
+        <ArrowLeft size={16} /> Voltar ao curso
       </button>
       {/* a chave garante que a posição de uma aula nunca é gravada em outra */}
       <Lesson key={lessonId} lessonId={lessonId} stage={stage} onOpenLesson={onOpenLesson} />
@@ -329,7 +330,8 @@ function Video({ playback, stage, onOpenLesson }: VideoProps): React.JSX.Element
             onMouseDown={(event) => event.preventDefault()}
             onClick={toggleCompleted}
           >
-            {completed ? 'Concluída ✓' : 'Marcar como concluída'}
+            {completed && <Check size={16} />}
+            {completed ? 'Concluída' : 'Marcar como concluída'}
           </button>
         </div>
         {saveFailed && <p role="alert">Não foi possível salvar o progresso.</p>}
@@ -364,7 +366,7 @@ function SectionPanel({ courseId, lessonId, onOpenLesson }: PanelProps): React.J
       <h2>{section.title}</h2>
       {section.lessons.map((lesson) => {
         const current = lesson.id === lessonId
-        const icon = current ? '▶' : lesson.status === 'completed' ? '✓' : '○'
+        const Icon = current ? Play : lesson.status === 'completed' ? Check : Circle
         return (
           <button
             key={lesson.id}
@@ -376,7 +378,7 @@ function SectionPanel({ courseId, lessonId, onOpenLesson }: PanelProps): React.J
             aria-label={`${heading(lesson)}, ${current ? 'aula atual' : lessonLabel(lesson)}`}
             onClick={() => !current && onOpenLesson(lesson.id)}
           >
-            <span aria-hidden="true">{icon}</span> {heading(lesson)}
+            <Icon size={16} /> {heading(lesson)}
           </button>
         )
       })}

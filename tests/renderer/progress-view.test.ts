@@ -14,7 +14,7 @@ describe('lessonLabel', () => {
     expect(lessonLabel({ status: 'in-progress', watchedPercent: null })).toBe('em andamento')
   })
 
-  it('is "concluída ✓" for a completed lesson', () => {
-    expect(lessonLabel({ status: 'completed', watchedPercent: null })).toBe('concluída ✓')
+  it('is "concluída" for a completed lesson', () => {
+    expect(lessonLabel({ status: 'completed', watchedPercent: null })).toBe('concluída')
   })
 })

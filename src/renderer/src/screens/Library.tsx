@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight, Play, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CourseCard } from '../../../shared/types'
 import { courseCover } from '../cover'
@@ -74,9 +75,7 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                       aria-label={`Continuar aula ${resume.title}`}
                       onClick={() => onPlay(course.id, resume.lessonId)}
                     >
-                      <svg width="36" height="36" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M8 5v14l11-7z" fill="var(--accent)" />
-                      </svg>
+                      <Play size={36} color="var(--accent)" fill="var(--accent)" />
                     </button>
                     <div className="hero-body">
                       <div className="dim">Continue de onde parou</div>
@@ -104,10 +103,10 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
               <h2>Seus cursos</h2>
               <div className="lib-arrows">
                 <button type="button" aria-label="Cursos anteriores" onClick={() => scroll(-1)}>
-                  <span aria-hidden="true">‹</span>
+                  <ChevronLeft size={20} />
                 </button>
                 <button type="button" aria-label="Próximos cursos" onClick={() => scroll(1)}>
-                  <span aria-hidden="true">›</span>
+                  <ChevronRight size={20} />
                 </button>
               </div>
             </div>
@@ -167,9 +166,7 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                 aria-label="Importar novo curso"
                 onClick={onImport}
               >
-                <span aria-hidden="true" className="add-plus">
-                  +
-                </span>
+                <Plus size={32} aria-hidden="true" />
                 <span className="add-title">Importar curso</span>
                 <span className="dim">Escolha um canal ou grupo</span>
               </button>
