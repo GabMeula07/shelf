@@ -162,3 +162,25 @@
   flex: 1 1 160px;
   min-width: 0;
 }
+
+.sticky .error {
+  background: var(--surface-1);
+}
+
+.module > summary:focus-visible,
+.section > summary:focus-visible {
+  outline-offset: -2px;
+}
+.section > summary {
+  list-style: none;
+}
+.section > summary::-webkit-details-marker {
+  display: none;
+}
+.section > summary::before {
+  content: '▸ ';
+  white-space: pre;
+}
+.section[open] > summary::before {
+  content: '▾ ';
+}

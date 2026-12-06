@@ -5,7 +5,7 @@
   background: var(--bg);
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   color: var(--text);
 }
 
@@ -29,7 +29,7 @@
 .panel {
   background: var(--glass-strong);
   border-radius: var(--radius-panel) 0 0 var(--radius-panel);
-  flex: 999 1 560px;
+  flex: 1 1 0;
   min-width: 0;
   max-width: none;
   margin: 0;

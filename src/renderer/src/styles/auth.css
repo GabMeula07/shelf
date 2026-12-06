@@ -5,7 +5,7 @@
   background: var(--bg);
   position: relative;
   isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   display: flex;
   align-items: center;
   justify-content: center;
