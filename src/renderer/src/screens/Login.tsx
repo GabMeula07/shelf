@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { AuthLayout } from '../components/AuthLayout'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, normalizePhone } from '../errors/messages'
 import { useRefocus, useRequest } from '../useRequest'
@@ -9,19 +10,28 @@ type Props = { onDone: () => void; onSetup: () => void }
 
 const FIELDS = {
   phone: {
-    label: 'Telefone (formato internacional)',
+    step: 2,
+    heading: 'Entre com seu telefone',
+    help: 'Use o formato internacional. O Telegram vai enviar um código.',
+    label: 'Telefone',
     type: 'tel',
-    placeholder: '+55 11 91234-5678',
+    placeholder: '+55 11 90000-0000',
     submit: 'Enviar código'
   },
   code: {
-    label: 'Código enviado pelo Telegram',
+    step: 3,
+    heading: 'Digite o código',
+    help: 'Veja a mensagem que chegou no seu Telegram.',
+    label: 'Código de verificação',
     type: 'text',
-    placeholder: '',
+    placeholder: '00000',
     submit: 'Entrar'
   },
   password: {
-    label: 'Senha da verificação em duas etapas',
+    step: 4,
+    heading: 'Senha de duas etapas',
+    help: 'Só aparece se a sua conta tiver verificação em duas etapas.',
+    label: 'Senha',
     type: 'password',
     placeholder: '',
     submit: 'Confirmar'
@@ -84,10 +94,9 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
   }
 
   return (
-    <main>
-      <h1>Entrar no Telegram</h1>
+    <AuthLayout step={field.step} heading={field.heading} help={field.help}>
       <form id="login" onSubmit={submit}>
-        <label key={step}>
+        <label className="field" key={step}>
           {field.label}
           <input
             ref={input}
@@ -102,7 +111,7 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
             onChange={(e) => (step === 'phone' ? setPhone : setSecret)(e.target.value)}
           />
         </label>
-        <button type="submit" disabled={request.busy}>
+        <button type="submit" className="btn-primary" disabled={request.busy}>
           {request.busy ? 'Aguarde…' : field.submit}
         </button>
       </form>
@@ -114,16 +123,16 @@ export function Login({ onDone, onSetup }: Props): React.JSX.Element {
       )}
       <ErrorBox request={request} formId="login" onRestart={restart} onSetup={onSetup} />
 
-      <nav>
+      <div className="auth-links">
         {step !== 'phone' && (
-          <button type="button" disabled={request.busy} onClick={restart}>
+          <button type="button" className="auth-link" disabled={request.busy} onClick={restart}>
             Trocar número
           </button>
         )}
-        <button type="button" disabled={request.busy} onClick={onSetup}>
+        <button type="button" className="auth-link" disabled={request.busy} onClick={onSetup}>
           Alterar credenciais
         </button>
-      </nav>
-    </main>
+      </div>
+    </AuthLayout>
   )
 }
