@@ -1,0 +1,49 @@
+{
+  "brand": "Shelf",
+  "tagline": "Seus cursos do Telegram, organizados.",
+  "brief": "Aplicativo desktop local (self-hosted) que transforma canais e grupos lineares do Telegram em cursos estruturados por módulos, com streaming sob demanda e retomada exata do ponto de parada.",
+  "adjectives": [
+    "organizado",
+    "calmo",
+    "focado"
+  ],
+  "criteria": "Distinto do azul predominante em educação e no próprio Telegram; legível a 16 px; sólido em uma cor e equilibrado em fundos claros e escuros.",
+  "industry": "software",
+  "mockups": [
+    "app-icon",
+    "readme",
+    "website",
+    "terminal",
+    "favicon-tab",
+    "sticker"
+  ],
+  "nav": [
+    "Biblioteca",
+    "Importar",
+    "Download"
+  ],
+  "brand_color": "#1B3B36",
+  "tile_color": "#1B3B36",
+  "greyscale": false,
+  "final": true,
+  "designer": "Shelf Brand System",
+  "concepts": [
+    {
+      "name": "Shelf — Leaning Volume",
+      "symbol": "../source/shelf-symbol-color.svg",
+      "lockup": "../source/shelf-horizontal-color.svg",
+      "stacked": "../source/shelf-stacked-color.svg",
+      "symbol_on_tile": "../source/shelf-symbol-dark-color.svg",
+      "symbol_on_dark": "../source/shelf-symbol-dark-color.svg",
+      "lockup_on_dark": "../source/shelf-horizontal-dark-color.svg",
+      "stacked_on_dark": "../source/shelf-stacked-dark-color.svg",
+      "idea": "Dois módulos verticais e um volume suavemente inclinado (15°) repousam sobre uma prateleira horizontal calma.",
+      "rationale": [
+        "Traduz o nome Shelf e a retomada de estudo em 4 formas geométricas puras, sem clichês literais do Telegram.",
+        "Paleta proprietária em Pine Ink (#1B3B36) + Study Amber (#C86D3B) destaca o módulo ativo e separa os tons mesmo em escala de cinza.",
+        "Espaçamentos de 18–22 unidades preservam leitura limpa até em 16 px (favicon e bandeja do sistema), com versão ótica dedicada para tamanhos pequenos e versão negativa afinada."
+      ]
+    }
+  ],
+  "recommendation": "Identidade final aprovada para o aplicativo desktop Shelf: símbolo autônomo em Pine Ink e Study Amber, lockups horizontal e empilhado com tipografia geométrica proprietária em vetores, além do conjunto completo de ícones web/desktop."
+}

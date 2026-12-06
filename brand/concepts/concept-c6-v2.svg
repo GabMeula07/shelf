@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="title">
+  <title id="title">Shelf — Concept C6 v2</title>
+  <g id="symbol">
+    <path fill="#111111" d="M 72 32 H 142 V 118 L 162 98 L 182 118 V 32 H 184 A 40 40 0 0 1 224 72 V 184 A 40 40 0 0 1 184 224 H 72 A 40 40 0 0 1 32 184 V 178 H 158 A 14 14 0 0 0 172 164 A 14 14 0 0 0 158 150 H 32 V 72 A 40 40 0 0 1 72 32 Z"/>
+  </g>
+</svg>
