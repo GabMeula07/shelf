@@ -1,8 +1,6 @@
 // Sem importar o Electron: o cofre e a conexão chegam de fora.
 import type { SecretStore, Secrets } from '../identity'
-import type { PeerRef } from '../../../shared/types'
-import type { TelegramMessage } from './gateway'
-import type { MediaHandle, TelegramGateway } from './gateway'
+import type { MediaHandle, PeerRef, TelegramGateway, TelegramMessage } from './gateway'
 
 export type { Secrets }
 

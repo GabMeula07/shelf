@@ -16,6 +16,10 @@ const stripComments = (source: string): string =>
  * (da linha `export` até a próxima declaração exportada), para um tipo recursivo não contar
  * como uso de si mesmo.
  */
+/** S2: o código cita `accessHash` fora de comentários. */
+export const mentionsAccessHash = (source: string): boolean =>
+  /\baccessHash\b/.test(stripComments(source))
+
 export function unusedSharedTypes(sharedSource: string, consumers: string[]): string[] {
   const shared = stripComments(sharedSource)
   const sources = consumers.map(stripComments)
@@ -45,6 +49,20 @@ describe('shared/types.ts só com os DTOs do renderer', () => {
       .map((abs) => readFileSync(abs, 'utf8'))
     const shared = readFileSync(resolve(ROOT, SHARED_TYPES), 'utf8')
     expect(unusedSharedTypes(shared, consumers)).toEqual([])
+  })
+
+  it('S2: accessHash não aparece em shared, renderer nem preload', () => {
+    const offenders = listSourceFiles(ROOT)
+      .map((abs) => ({ abs, file: relative(ROOT, abs).split('\\').join('/') }))
+      .filter(({ file }) => /^src\/(shared|renderer|preload)\//.test(file))
+      .filter(({ abs }) => mentionsAccessHash(readFileSync(abs, 'utf8')))
+      .map(({ file }) => file)
+    expect(offenders).toEqual([])
+  })
+
+  it('mentionsAccessHash ignora comentários', () => {
+    expect(mentionsAccessHash('type P = { accessHash: string }')).toBe(true)
+    expect(mentionsAccessHash('// sem accessHash aqui\nconst x = 1')).toBe(false)
   })
 
   describe('unusedSharedTypes (casos sintéticos)', () => {

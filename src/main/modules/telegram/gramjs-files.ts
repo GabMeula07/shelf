@@ -1,7 +1,6 @@
 import { Api, helpers } from 'telegram'
-import type { PeerRef } from '../../../shared/types'
 import { receivedAt, type GramjsContext } from './gramjs-client'
-import type { MediaHandle, TelegramFiles } from './gateway'
+import type { MediaHandle, PeerRef, TelegramFiles } from './gateway'
 import { documentOf, toInputPeer } from './gramjs-reader'
 import { withFileRefRetry, withFloodWait } from './retry'
 

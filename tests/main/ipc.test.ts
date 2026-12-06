@@ -30,7 +30,6 @@ let services: {
   learning: Record<string, ReturnType<typeof vi.fn>>
   playback: { open: ReturnType<typeof vi.fn>; exportLesson: ReturnType<typeof vi.fn> }
   identity: Record<string, ReturnType<typeof vi.fn>>
-  connection: { gateway: object }
   imports: Record<string, ReturnType<typeof vi.fn>>
 }
 
@@ -59,8 +58,8 @@ beforeEach(() => {
       signIn: vi.fn(async () => 'ok'),
       checkPassword: vi.fn()
     },
-    connection: { gateway: { listChats: vi.fn(async () => []) } },
     imports: {
+      listChats: vi.fn(async () => []),
       analyzeLatest: vi.fn(async () => ({ draftId: 'd' })),
       cancel: vi.fn(),
       save: vi.fn()
@@ -162,5 +161,12 @@ describe('IPC', () => {
     services.identity.signIn.mockResolvedValue('needs-password')
     await expect(invoke('auth:signIn', '123')).resolves.toBe('needs-password')
     expect(services.identity.signIn).toHaveBeenCalledWith('123')
+  })
+
+  it('chats:list routes to the import session', async () => {
+    services.imports.listChats.mockResolvedValue([{ id: 'channel:1', title: 't', kind: 'channel' }])
+    await expect(invoke('chats:list')).resolves.toEqual([
+      { id: 'channel:1', title: 't', kind: 'channel' }
+    ])
   })
 })

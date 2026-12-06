@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TelegramConnection, type Secrets } from '../../../../src/main/modules/telegram/connection'
 import type { MediaHandle, TelegramGateway } from '../../../../src/main/modules/telegram/gateway'
 import type { TelegramMessage } from '../../../../src/main/modules/telegram'
-import type { PeerRef } from '../../../../src/shared/types'
+import type { PeerRef } from '../../../../src/main/modules/telegram'
 
 const saved: Secrets = { apiId: 1, apiHash: 'fake', session: 'fake-session' }
 const peer: PeerRef = { kind: 'channel', id: '1', accessHash: '2' }

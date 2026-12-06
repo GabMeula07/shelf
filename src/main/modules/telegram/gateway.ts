@@ -1,6 +1,8 @@
-import type { ChatSummary, PeerRef } from '../../../shared/types'
+/** Como o Telegram endereça um chat: `chat` é o grupo básico; canais e supergrupos são `channel`. */
+export type PeerRef = { kind: 'channel' | 'chat'; id: string; accessHash: string | null }
 
-export type { ChatSummary }
+/** Um chat da conta. `kind` é o que a tela mostra: um supergrupo é `peer.kind: 'channel'`, `kind: 'group'`. */
+export type TelegramChat = { peer: PeerRef; title: string; kind: 'channel' | 'group' }
 
 /** Uma mensagem do histórico, já fora dos tipos do GramJS. */
 export type TelegramMessage = {
@@ -42,7 +44,7 @@ export interface TelegramAuth {
 }
 
 export interface TelegramReader {
-  listChats(): Promise<ChatSummary[]>
+  listChats(): Promise<TelegramChat[]>
   /** Do mais antigo ao mais novo. `onFloodWait` substitui o aviso geral nesta leitura. */
   iterHistory(
     peer: PeerRef,
