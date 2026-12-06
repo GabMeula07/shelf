@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { AuthLayout } from '../components/AuthLayout'
 import { ErrorBox } from '../ErrorBox'
 import { useRefocus, useRequest } from '../useRequest'
 
@@ -17,17 +18,21 @@ export function Setup({ onDone }: { onDone: () => void }): React.JSX.Element {
   }
 
   return (
-    <main>
-      <h1>Configuração</h1>
-      <p>
-        Para acessar o Telegram, o app precisa das suas credenciais de API: crie em{' '}
-        <a href="https://my.telegram.org" target="_blank" rel="noreferrer">
-          my.telegram.org › API development tools
-        </a>
-        .
-      </p>
+    <AuthLayout
+      step={1}
+      heading="Conecte sua API do Telegram"
+      help={
+        <>
+          Crie as chaves em{' '}
+          <a href="https://my.telegram.org" target="_blank" rel="noreferrer" className="accent">
+            my.telegram.org
+          </a>
+          , em “API development tools”.
+        </>
+      }
+    >
       <form id="setup" onSubmit={submit}>
-        <label>
+        <label className="field">
           api_id
           <input
             ref={input}
@@ -41,7 +46,7 @@ export function Setup({ onDone }: { onDone: () => void }): React.JSX.Element {
             onChange={(e) => setApiId(e.target.value)}
           />
         </label>
-        <label>
+        <label className="field">
           api_hash
           <input
             type="password"
@@ -52,11 +57,11 @@ export function Setup({ onDone }: { onDone: () => void }): React.JSX.Element {
             onChange={(e) => setApiHash(e.target.value)}
           />
         </label>
-        <button type="submit" disabled={request.busy}>
-          {request.busy ? 'Salvando…' : 'Salvar'}
+        <button type="submit" className="btn-primary" disabled={request.busy}>
+          {request.busy ? 'Salvando…' : 'Salvar e continuar'}
         </button>
       </form>
       <ErrorBox request={request} formId="setup" />
-    </main>
+    </AuthLayout>
   )
 }

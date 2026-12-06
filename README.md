@@ -10,7 +10,7 @@ Organizador pessoal de estudos para desktop que transforma canais e grupos do se
 
 O núcleo do aplicativo já está **funcional para uso diário** (login, importação de chats, organização automática, biblioteca local e player com cache e retomada).
 
-O projeto está em transição de identidade: a interface atual ainda passa por uma **refatoração completa de frontend** para adotar a nova marca **Shelf**, por isso alguns nomes internos e pacotes atuais ainda aparecem como `course-platform` ou `Cursos do Telegram`.
+O projeto está em transição de identidade: o front foi refeito a partir do protótipo de telas e já usa a marca **Shelf**, mas alguns nomes internos e pacotes ainda aparecem como `course-platform` ou `Cursos do Telegram`.
 
 ---
 
@@ -40,7 +40,7 @@ O projeto está em transição de identidade: a interface atual ainda passa por 
 sudo apt install ./course-platform_1.0.0_amd64.deb
 ```
 
-*(Caso prefira usar `dpkg`: `sudo dpkg -i course-platform_1.0.0_amd64.deb && sudo apt-get install -f`.)*
+_(Caso prefira usar `dpkg`: `sudo dpkg -i course-platform_1.0.0_amd64.deb && sudo apt-get install -f`.)_
 
 > **Requisito no Linux:** para salvar sua sessão do Telegram com segurança, é necessário ter um cofre de senhas ativo e desbloqueado no ambiente gráfico (`gnome-keyring` / `libsecret` ou `kwallet`).
 

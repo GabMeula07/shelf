@@ -1,0 +1,170 @@
+.shell {
+  display: flex;
+  flex-wrap: wrap;
+  min-height: 100vh;
+  background: var(--bg);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: var(--text);
+}
+
+.shell-orb-a {
+  top: -140px;
+  left: 28%;
+  width: 520px;
+  height: 520px;
+  background: var(--accent);
+}
+
+.shell-orb-b {
+  bottom: -180px;
+  right: -100px;
+  width: 620px;
+  height: 620px;
+  background: #5b6cf0;
+  opacity: 0.16;
+}
+
+.panel {
+  background: var(--glass-strong);
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.side {
+  margin-top: 0;
+  width: 216px;
+  flex: 0 0 216px;
+  padding: 20px 0 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brand {
+  padding: 4px 24px 22px 12px;
+}
+
+.shelf-logo {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+
+.nt {
+  position: relative;
+  display: block;
+  padding: 12px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  margin-right: 12px;
+  background: none;
+  color: var(--text-dim);
+  text-align: left;
+  transition:
+    background 0.2s,
+    margin 0.2s,
+    border-radius 0.2s;
+}
+
+.nt[aria-current] {
+  background: var(--glass-strong);
+  border-radius: 12px 0 0 12px;
+  margin-right: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.nt:focus-visible {
+  background: var(--glass-strong);
+  border-radius: 12px 0 0 12px;
+  margin-right: 0;
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .nt:hover {
+    background: var(--glass-strong);
+    border-radius: 12px 0 0 12px;
+    margin-right: 0;
+    color: var(--text);
+  }
+}
+
+/* cantos invertidos que ligam o item ao painel */
+.nt::before,
+.nt::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.nt::before {
+  top: -17px;
+  background: radial-gradient(circle at 0 0, transparent 16px, var(--glass-strong) 16.5px);
+}
+.nt::after {
+  bottom: -17px;
+  background: radial-gradient(circle at 0 100%, transparent 16px, var(--glass-strong) 16.5px);
+}
+.nt[aria-current]::before,
+.nt[aria-current]::after,
+.nt:focus-visible::before,
+.nt:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .nt:hover::before,
+  .nt:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nt {
+    transition: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .side {
+    width: 100%;
+    flex: 1 1 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    padding: 12px 12px 0;
+    gap: 4px 6px;
+  }
+  .brand {
+    flex: 1 1 100%;
+    padding: 4px 8px 10px;
+  }
+  .side .nt {
+    margin-right: 0;
+    border-radius: 12px 12px 0 0;
+  }
+  .side .nt::before,
+  .side .nt::after {
+    display: none;
+  }
+  .panel {
+    border-radius: 0;
+    flex-basis: 100%;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
+import { heading, nextLesson } from '../course-view'
+import { formatClock } from '../format'
 import { lessonLabel } from '../progress-view'
 import { useRequest } from '../useRequest'
 
@@ -16,32 +18,38 @@ type Actions = {
   toggle: (lessonId: string, completed: boolean) => void
 }
 
-// Fora do componente: as seções abertas continuam abertas na volta do player.
+// Fora do componente: o que está aberto ou fechado continua assim na volta do player.
 const openSections = new Set<string>()
-
-const heading = (item: { number: string | null; title: string }): string =>
-  item.number ? `${item.number} ${item.title}` : item.title
+const closedModules = new Set<string>()
 
 function Lessons(props: { lessons: LessonView[]; actions: Actions }): React.JSX.Element | null {
   const { lessons, actions } = props
   if (lessons.length === 0) return null
   return (
     <ul className="lessons">
-      {lessons.map((lesson) => (
-        <li key={lesson.id}>
-          <button type="button" className="link" onClick={() => actions.play(lesson.id)}>
-            {heading(lesson)}
-          </button>
-          <small>{lessonLabel(lesson)}</small>
-          <input
-            type="checkbox"
-            aria-label={`Concluída: ${heading(lesson)}`}
-            title="Concluída"
-            checked={lesson.status === 'completed'}
-            onChange={(e) => actions.toggle(lesson.id, e.target.checked)}
-          />
-        </li>
-      ))}
+      {lessons.map((lesson) => {
+        const done = lesson.status === 'completed'
+        return (
+          <li key={lesson.id} className={done ? 'lesson done' : 'lesson'}>
+            <button
+              type="button"
+              className="lesson-mark"
+              aria-pressed={done}
+              aria-label={`Concluída: ${heading(lesson)}`}
+              title="Concluída"
+              onClick={() => actions.toggle(lesson.id, !done)}
+            >
+              <span aria-hidden="true">{done ? '✓' : '○'}</span>
+            </button>
+            <button type="button" className="lesson-play" onClick={() => actions.play(lesson.id)}>
+              {lesson.code && <span className="mono faint">{lesson.code}</span>}
+              <span className="lesson-title">{heading(lesson)}</span>
+              <span className="dim">{lessonLabel(lesson)}</span>
+              <span className="mono faint">{formatClock(lesson.durationSec)}</span>
+            </button>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -58,22 +66,37 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
 
   if (node.kind === 'module') {
     const done = node.total > 0 && node.completedCount === node.total
+    const percent = node.total > 0 ? Math.round((node.completedCount / node.total) * 100) : 0
     return (
-      <section className="module">
-        <h2>
-          <span>{heading(node)}</span>
-          <small>
-            {node.completedCount}/{node.total}
-            {done && ' ✓'}
-          </small>
-        </h2>
-        <progress
-          aria-label={`Progresso de ${heading(node)}`}
-          value={node.completedCount}
-          max={node.total || 1}
-        />
+      <details
+        className="module gb"
+        open={!closedModules.has(node.id)}
+        onToggle={(e) => {
+          if (e.currentTarget.open) closedModules.delete(node.id)
+          else closedModules.add(node.id)
+        }}
+      >
+        <summary>
+          <h2>{heading(node)}</h2>
+          <span className="module-progress dim">
+            <span
+              className="bar bar-thin"
+              role="progressbar"
+              aria-label={`Progresso de ${heading(node)}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <span className="fill" style={{ width: `${percent}%` }} />
+            </span>
+            <span className={done ? 'accent' : undefined}>
+              {node.completedCount}/{node.total}
+              {done && ' ✓'}
+            </span>
+          </span>
+        </summary>
         {content}
-      </section>
+      </details>
     )
   }
 
@@ -86,7 +109,7 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
         else openSections.delete(node.id)
       }}
     >
-      <summary>{heading(node)}</summary>
+      <summary className="dim">{heading(node)}</summary>
       {content}
     </details>
   )
@@ -126,27 +149,42 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
   }
 
   const actions: Actions = { play: onPlay, toggle }
+  const next = tree ? nextLesson(tree) : null
 
   return (
-    <main className="wide">
-      <nav>
-        <button type="button" onClick={onBack}>
-          Voltar à biblioteca
-        </button>
-      </nav>
+    <div className="course">
+      <button type="button" className="crumb" onClick={onBack}>
+        ← Biblioteca
+      </button>
       {loadError ? (
         <ErrorBox request={{ error: loadError, busy: false }} onRetry={reload} />
       ) : !tree ? (
-        <p>Carregando…</p>
+        <p role="status">Carregando…</p>
       ) : (
         <>
-          <h1>{tree.title}</h1>
-          <progress
-            aria-label="Progresso do curso"
-            value={tree.completedCount}
-            max={tree.total || 1}
-          />
-          <p>{tree.percent}%</p>
+          <div className="course-head">
+            <h1>{tree.title}</h1>
+            {next && (
+              <button type="button" className="btn-primary" onClick={() => onPlay(next.id)}>
+                {next.code ? `Continuar ${next.code}` : 'Continuar'}
+              </button>
+            )}
+          </div>
+          <div className="course-progress dim">
+            <div
+              className="bar bar-thin"
+              role="progressbar"
+              aria-label="Progresso do curso"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={tree.total > 0 ? tree.percent : 0}
+            >
+              <div className="fill" style={{ width: `${tree.total > 0 ? tree.percent : 0}%` }} />
+            </div>
+            <span>
+              {tree.total > 0 ? tree.percent : 0}% · {tree.completedCount} de {tree.total} aulas
+            </span>
+          </div>
           <div className="sticky">
             <ErrorBox
               request={marking}
@@ -157,13 +195,13 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
             <Node key={node.id} node={node} actions={actions} />
           ))}
           {tree.unassigned.length > 0 && (
-            <section className="module">
+            <section className="module unassigned">
               <h2>Sem módulo</h2>
               <Lessons lessons={tree.unassigned} actions={actions} />
             </section>
           )}
         </>
       )}
-    </main>
+    </div>
   )
 }
