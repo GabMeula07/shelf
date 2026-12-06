@@ -1,23 +1,16 @@
 import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
-import type { ImportService } from './import/import-service'
-import { LatestOnly, whileCurrent } from './import/latest-only'
-import type { BlockCache } from './media/block-cache'
-import { lessonResolver, type LessonExports } from './media/lesson-media'
-import type { MediaServer } from './media/media-server'
-import type { CatalogRepository } from './modules/catalog'
+import type { ImportService } from './modules/import'
+import type { Playback } from './modules/playback'
 import type { Learning } from './modules/learning'
 import type { TelegramConnection } from './modules/telegram'
 
 type Services = {
-  catalog: CatalogRepository
   learning: Learning
-  cache: BlockCache
-  server: MediaServer
+  playback: Playback
   connection: TelegramConnection
   imports: ImportService
-  exports: LessonExports
 }
 
 function handle<A extends unknown[]>(
@@ -45,10 +38,16 @@ function handle(channel: string, fn: (...args: never[]) => unknown, withSender =
 
 type Args<F> = F extends (...args: infer A) => unknown ? A : never
 
+/** Envia ao renderer que pediu, enquanto ele existir. */
+const toSender =
+  (sender: Electron.WebContents, channel: string) =>
+  (value: number): void => {
+    if (!sender.isDestroyed()) sender.send(channel, value)
+  }
+
 export function registerIpc(services: Services): void {
-  const { catalog, learning, cache, server, connection, imports, exports } = services
+  const { learning, playback, connection, imports } = services
   const gw = connection.gateway
-  const resolve = lessonResolver(catalog, gw)
 
   handle('auth:status', () => connection.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -60,48 +59,38 @@ export function registerIpc(services: Services): void {
 
   handle('chats:list', () => gw.listChats())
 
-  const analyses = new LatestOnly()
   handle(
     'import:analyze',
-    (sender, ...[chat]: Args<AppApi['import']['analyze']>) => {
-      const signal = analyses.next()
-      const emit = (channel: string): ((value: number) => void) =>
-        whileCurrent(signal, (value: number) => {
-          if (!sender.isDestroyed()) sender.send(channel, value)
-        })
-      return imports.analyze(chat, emit('import:progress'), signal, emit('import:floodWait'))
-    },
+    (sender, ...[chat]: Args<AppApi['import']['analyze']>) =>
+      imports.analyzeLatest(chat, {
+        onProgress: toSender(sender, 'import:progress'),
+        onFloodWait: toSender(sender, 'import:floodWait')
+      }),
     true
   )
-  handle('import:cancelAnalyze', () => analyses.cancel())
+  handle('import:cancelAnalyze', () => imports.cancelAnalysis())
   handle('import:save', (draftId: string) => imports.save(draftId))
   handle('import:discard', (draftId: string) => imports.discard(draftId))
 
   handle('library:list', () => learning.listCourses())
   handle('library:course', (id: string) => learning.getCourseTree(id))
 
-  handle('player:open', (lessonId: string) => {
+  handle('player:open', (lessonId: string) => ({
     // primeiro o banco: um id desconhecido não chega ao cache nem à URL
-    const playback = learning.getLessonPlayback(lessonId)
-    cache.setActive(lessonId)
-    cache.enforceLimit()
-    return { ...playback, url: server.urlFor(lessonId) }
-  })
+    ...learning.getLessonPlayback(lessonId),
+    url: playback.open(lessonId)
+  }))
   handle('player:saveProgress', (...[id, pos, dur]: Args<AppApi['player']['saveProgress']>) =>
     learning.saveProgress(id, pos, dur)
   )
   handle('player:setCompleted', (...[id, done]: Args<AppApi['player']['setCompleted']>) =>
     learning.setCompleted(id, done)
   )
-  handle('player:setSpeed', (...[courseId, speed]: Args<AppApi['player']['setSpeed']>) => {
-    if (!Number.isFinite(speed) || speed <= 0) throw new Error('INVALID_SPEED')
+  handle('player:setSpeed', (...[courseId, speed]: Args<AppApi['player']['setSpeed']>) =>
     learning.setCourseSpeed(courseId, speed)
-  })
+  )
   handle('player:openExternally', async (lessonId: string) => {
-    const { title } = catalog.getLesson(lessonId)
-    const src = await resolve(lessonId)
-    const path = await exports.export(cache, lessonId, src, title)
     // openPath não rejeita: devolve a mensagem de erro
-    if (await shell.openPath(path)) throw new Error('OPEN_FAILED')
+    if (await shell.openPath(await playback.exportLesson(lessonId))) throw new Error('OPEN_FAILED')
   })
 }

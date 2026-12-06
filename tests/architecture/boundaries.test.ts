@@ -1,6 +1,13 @@
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { collectImports, collectUnresolved, unitOf, type Edge } from './import-graph'
+import { relative } from 'node:path'
+import {
+  collectImports,
+  collectUnresolved,
+  listSourceFiles,
+  unitOf,
+  type Edge
+} from './import-graph'
 
 // Dependências permitidas entre módulos (do roadmap).
 const ALLOWED_MODULE_DEPS: Record<string, string[]> = {
@@ -23,7 +30,26 @@ export function staleViolations(edges: Edge[], known: string[]): string[] {
   return known.filter((k) => !present.has(k))
 }
 
-const edges = collectImports(resolve(__dirname, '../..'))
+const ROOT = resolve(__dirname, '../..')
+const edges = collectImports(ROOT)
+
+// Só a raiz de composição e o roteador do IPC ligam vários módulos.
+const COMPOSERS = ['src/main/index.ts', 'src/main/ipc.ts']
+
+// Em src/main, fora de modules/ e platform/, só estes arquivos existem.
+const MAIN_ROOT_FILES = ['src/main/index.ts', 'src/main/ipc.ts', 'src/main/ipc-errors.ts']
+
+/** Arquivos fora de módulos (legacy) com arestas para dois ou mais módulos distintos. */
+export function multiModuleImporters(all: Edge[]): string[] {
+  const targets = new Map<string, Set<string>>()
+  for (const e of all) {
+    const to = unitOf(e.to)
+    if (unitOf(e.from) !== 'legacy' || !to.startsWith('module:')) continue
+    if (!targets.has(e.from)) targets.set(e.from, new Set())
+    targets.get(e.from)?.add(to)
+  }
+  return [...targets].filter(([, mods]) => mods.size > 1).map(([file]) => file)
+}
 
 const moduleName = (unit: string): string => unit.slice('module:'.length)
 
@@ -67,7 +93,7 @@ function violations(isViolation: (e: Edge) => boolean): string[] {
 
 describe('fronteiras entre módulos', () => {
   it('todo import relativo resolve para um arquivo', () => {
-    expect(collectUnresolved(resolve(__dirname, '../..'))).toEqual([])
+    expect(collectUnresolved(ROOT)).toEqual([])
   })
 
   it('R1: shared só importa shared', () => {
@@ -102,6 +128,18 @@ describe('fronteiras entre módulos', () => {
 
   it('R8: preload só importa preload ou shared', () => {
     expect(violations(isR8)).toEqual([])
+  })
+
+  it('R9: só index.ts e ipc.ts importam vários módulos', () => {
+    expect(multiModuleImporters(edges).filter((f) => !COMPOSERS.includes(f))).toEqual([])
+  })
+
+  it('R10: em src/main, fora de modules/ e platform/, só index.ts, ipc.ts e ipc-errors.ts', () => {
+    const stray = listSourceFiles(ROOT)
+      .map((abs) => relative(ROOT, abs).split('\\').join('/'))
+      .filter((file) => file.startsWith('src/main/') && unitOf(file) === 'legacy')
+      .filter((file) => !MAIN_ROOT_FILES.includes(file))
+    expect(stray).toEqual([])
   })
 
   it('staleViolations devolve as entradas que não ocorrem mais', () => {
@@ -143,6 +181,27 @@ describe('fronteiras entre módulos', () => {
     it('R6', () => {
       expect(isR6(edge(m('catalog', 'a.ts'), 'src/main/ipc.ts'))).toBe(true)
       expect(isR6(edge(m('catalog', 'a.ts'), 'src/shared/b.ts'))).toBe(false)
+    })
+
+    it('R9', () => {
+      expect(
+        multiModuleImporters([
+          edge('src/main/x.ts', m('catalog', 'index.ts')),
+          edge('src/main/x.ts', m('learning', 'index.ts'))
+        ])
+      ).toEqual(['src/main/x.ts'])
+      expect(
+        multiModuleImporters([
+          edge('src/main/x.ts', m('catalog', 'index.ts')),
+          edge('src/main/x.ts', m('catalog', 'types.ts'))
+        ])
+      ).toEqual([])
+      expect(
+        multiModuleImporters([
+          edge(m('import', 'a.ts'), m('catalog', 'index.ts')),
+          edge(m('import', 'a.ts'), m('telegram', 'index.ts'))
+        ])
+      ).toEqual([])
     })
 
     it('R8', () => {

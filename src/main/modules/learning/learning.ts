@@ -20,8 +20,12 @@ export class Learning {
   ) {}
 
   listCourses(): CourseCard[] {
-    return this.catalog.listCourses().map(({ id, title, lessons }) => {
-      const progress = this.progress.forLessons(lessons.map((lesson) => lesson.id))
+    const courses = this.catalog.listCourses()
+    // uma leitura para a biblioteca inteira, não uma por curso
+    const progress = this.progress.forLessons(
+      courses.flatMap(({ lessons }) => lessons.map((lesson) => lesson.id))
+    )
+    return courses.map(({ id, title, lessons }) => {
       let last: StructureLesson | null = null
       let lastAt = -Infinity
       let completed = 0
@@ -131,6 +135,7 @@ export class Learning {
   }
 
   setCourseSpeed(courseId: string, speed: number): void {
+    if (!Number.isFinite(speed) || speed <= 0) throw new Error('INVALID_SPEED')
     this.catalog.setCourseSpeed(courseId, speed)
   }
 }
