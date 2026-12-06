@@ -2,9 +2,11 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, truncateSync, unlinkSync } 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LibraryStore } from '../../../src/main/db/library-store'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
+import { CACHE_LIMIT_DEFAULT_BYTES, CacheIndex } from '../../../src/main/modules/playback'
 import type { MediaHandle } from '../../../src/main/modules/telegram'
+import { Settings } from '../../../src/main/platform/settings'
 
 const SIZE = 2.5 * BLOCK
 const source = Buffer.alloc(SIZE)
@@ -18,26 +20,30 @@ const media = (): MediaHandle & { fetchBlock: ReturnType<typeof vi.fn> } => ({
 })
 
 let dir: string
-let store: LibraryStore
+let db: Db
+let index: CacheIndex
+let settings: Settings
 let cache: BlockCache
 let clock: number
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'blocks-'))
-  store = new LibraryStore(':memory:')
-  cache = new BlockCache(dir, store)
+  db = openDatabase(':memory:')
+  index = new CacheIndex(db)
+  settings = new Settings(db)
+  cache = new BlockCache(dir, index, settings)
   clock = 1000
   vi.spyOn(Date, 'now').mockImplementation(() => ++clock)
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
-  store.close()
+  db.close()
   rmSync(dir, { recursive: true, force: true })
 })
 
 const file = (id: string): string => join(dir, `${id}.bin`)
-const present = (id: string): number[] => [...(store.getCacheEntry(id)?.present ?? [])]
+const present = (id: string): number[] => [...(index.get(id)?.present ?? [])]
 
 describe('BlockCache.getBlock', () => {
   it('downloads once and serves the same bytes from disk', async () => {
@@ -58,7 +64,7 @@ describe('BlockCache.getBlock', () => {
     const src = media()
     expect((await cache.getBlock('a', src, 2)).length).toBe(524288)
     expect((await cache.getBlock('a', src, 2)).length).toBe(524288)
-    expect(store.getCacheEntry('a')).toMatchObject({ totalBlocks: 3, bytesCached: 524288 })
+    expect(index.get('a')).toMatchObject({ totalBlocks: 3, bytesCached: 524288 })
     expect(present('a')).toEqual([0, 0, 1])
   })
 
@@ -66,7 +72,7 @@ describe('BlockCache.getBlock', () => {
     const src = media()
     await Promise.all([2, 0, 1].map((i) => cache.getBlock('a', src, i)))
     expect(present('a')).toEqual([1, 1, 1])
-    expect(store.getCacheEntry('a')?.bytesCached).toBe(SIZE)
+    expect(index.get('a')?.bytesCached).toBe(SIZE)
     expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
     expect(src.fetchBlock).toHaveBeenCalledTimes(3)
   })
@@ -79,7 +85,7 @@ describe('BlockCache.getBlock', () => {
       cache.getBlock('a', src, 0)
     ])
     expect(results.map((r) => r.status)).toEqual(['rejected', 'rejected'])
-    expect(store.getCacheEntry('a')).toBeNull()
+    expect(index.get('a')).toBeNull()
     expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
     expect(src.fetchBlock).toHaveBeenCalledTimes(2)
   })
@@ -88,7 +94,7 @@ describe('BlockCache.getBlock', () => {
     const src = media()
     src.fetchBlock.mockResolvedValueOnce(Buffer.alloc(10))
     await expect(cache.getBlock('a', src, 0)).rejects.toThrow('block 0')
-    expect(store.getCacheEntry('a')).toBeNull()
+    expect(index.get('a')).toBeNull()
   })
 
   it('rejects an index outside the media', async () => {
@@ -101,13 +107,13 @@ describe('BlockCache.getBlock', () => {
     mkdirSync(file('a')) // a directory where the cache file should go
     const src = media()
     expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
-    expect(store.getCacheEntry('a')).toBeNull()
+    expect(index.get('a')).toBeNull()
     expect((await cache.getBlock('a', src, 0)).equals(block(0))).toBe(true)
     expect(src.fetchBlock).toHaveBeenCalledTimes(2)
   })
 
   it('serves a downloaded block when the index cannot be saved', async () => {
-    vi.spyOn(store, 'putCacheEntry').mockImplementation(() => {
+    vi.spyOn(index, 'put').mockImplementation(() => {
       throw new Error('SQLITE_FULL')
     })
     expect((await cache.getBlock('a', media(), 1)).equals(block(1))).toBe(true)
@@ -116,7 +122,7 @@ describe('BlockCache.getBlock', () => {
   it('reuses blocks after reopening', async () => {
     await cache.getBlock('a', media(), 1)
     const src = media()
-    const got = await new BlockCache(dir, store).getBlock('a', src, 1)
+    const got = await new BlockCache(dir, index, settings).getBlock('a', src, 1)
     expect(got.equals(block(1))).toBe(true)
     expect(src.fetchBlock).not.toHaveBeenCalled()
   })
@@ -158,7 +164,7 @@ describe('BlockCache.prefetch', () => {
     // an unhandled rejection would fail the vitest run
     cache.prefetch('a', src, 0, 2)
     await new Promise((resolve) => setTimeout(resolve, 10))
-    expect(store.getCacheEntry('a')).toBeNull()
+    expect(index.get('a')).toBeNull()
   })
 })
 
@@ -169,10 +175,10 @@ describe('BlockCache.enforceLimit', () => {
       await cache.getBlock(id, media(), 1)
     }
   }
-  const kept = (): string[] => store.listCacheEntriesByLastAccess().map((e) => e.lessonId)
+  const kept = (): string[] => index.listByLastAccess().map((e) => e.lessonId)
 
   it('removes the least recently used lesson', async () => {
-    store.setSetting('cache.limitBytes', String(2 * BLOCK))
+    settings.set('cache.limitBytes', String(2 * BLOCK))
     await fill()
     cache.enforceLimit()
     expect(kept()).toEqual(['b'])
@@ -181,7 +187,7 @@ describe('BlockCache.enforceLimit', () => {
   })
 
   it('never removes the active lesson', async () => {
-    store.setSetting('cache.limitBytes', String(2 * BLOCK))
+    settings.set('cache.limitBytes', String(2 * BLOCK))
     await fill()
     cache.setActive('a')
     cache.enforceLimit()
@@ -193,19 +199,26 @@ describe('BlockCache.enforceLimit', () => {
     await fill()
     cache.enforceLimit()
     expect(kept()).toEqual(['a', 'b'])
-    const entry = store.getCacheEntry('a')!
-    store.putCacheEntry({ ...entry, bytesCached: 5368709120 - 2 * BLOCK + 1 })
+    const entry = index.get('a')!
+    index.put({ ...entry, bytesCached: CACHE_LIMIT_DEFAULT_BYTES - 2 * BLOCK + 1 })
     cache.enforceLimit()
     expect(kept()).toEqual(['b'])
   })
 
+  it('usa o limite padrão único quando não há setting', async () => {
+    expect(CACHE_LIMIT_DEFAULT_BYTES).toBe(5368709120)
+    await cache.getBlock('a', media(), 0)
+    cache.enforceLimit()
+    expect(kept()).toEqual(['a'])
+  })
+
   it('stays consistent when a lesson is evicted during a download', async () => {
-    store.setSetting('cache.limitBytes', '0')
+    settings.set('cache.limitBytes', '0')
     await cache.getBlock('a', media(), 0)
     const pending = cache.getBlock('a', media(), 1)
     cache.enforceLimit()
     expect((await pending).equals(block(1))).toBe(true)
     expect(present('a')).toEqual([0, 1, 0])
-    expect(store.getCacheEntry('a')?.bytesCached).toBe(BLOCK)
+    expect(index.get('a')?.bytesCached).toBe(BLOCK)
   })
 })

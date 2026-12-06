@@ -1,16 +1,18 @@
 import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
-import type { LibraryStore } from './db/library-store'
 import type { ImportService } from './import/import-service'
 import { LatestOnly, whileCurrent } from './import/latest-only'
 import type { BlockCache } from './media/block-cache'
 import { lessonResolver, type LessonExports } from './media/lesson-media'
 import type { MediaServer } from './media/media-server'
+import type { CatalogRepository } from './modules/catalog'
+import type { Learning } from './modules/learning'
 import type { TelegramConnection } from './modules/telegram'
 
 type Services = {
-  store: LibraryStore
+  catalog: CatalogRepository
+  learning: Learning
   cache: BlockCache
   server: MediaServer
   connection: TelegramConnection
@@ -44,9 +46,9 @@ function handle(channel: string, fn: (...args: never[]) => unknown, withSender =
 type Args<F> = F extends (...args: infer A) => unknown ? A : never
 
 export function registerIpc(services: Services): void {
-  const { store, cache, server, connection, imports, exports } = services
+  const { catalog, learning, cache, server, connection, imports, exports } = services
   const gw = connection.gateway
-  const resolve = lessonResolver(store, gw)
+  const resolve = lessonResolver(catalog, gw)
 
   handle('auth:status', () => connection.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -75,28 +77,28 @@ export function registerIpc(services: Services): void {
   handle('import:save', (draftId: string) => imports.save(draftId))
   handle('import:discard', (draftId: string) => imports.discard(draftId))
 
-  handle('library:list', () => store.listCourses())
-  handle('library:course', (id: string) => store.getCourseTree(id))
+  handle('library:list', () => learning.listCourses())
+  handle('library:course', (id: string) => learning.getCourseTree(id))
 
   handle('player:open', (lessonId: string) => {
     // primeiro o banco: um id desconhecido não chega ao cache nem à URL
-    const playback = store.getLessonPlayback(lessonId)
+    const playback = learning.getLessonPlayback(lessonId)
     cache.setActive(lessonId)
     cache.enforceLimit()
     return { ...playback, url: server.urlFor(lessonId) }
   })
   handle('player:saveProgress', (...[id, pos, dur]: Args<AppApi['player']['saveProgress']>) =>
-    store.saveProgress(id, pos, dur)
+    learning.saveProgress(id, pos, dur)
   )
   handle('player:setCompleted', (...[id, done]: Args<AppApi['player']['setCompleted']>) =>
-    store.setCompleted(id, done)
+    learning.setCompleted(id, done)
   )
   handle('player:setSpeed', (...[courseId, speed]: Args<AppApi['player']['setSpeed']>) => {
     if (!Number.isFinite(speed) || speed <= 0) throw new Error('INVALID_SPEED')
-    store.setCourseSpeed(courseId, speed)
+    learning.setCourseSpeed(courseId, speed)
   })
   handle('player:openExternally', async (lessonId: string) => {
-    const { title } = store.getLessonPlayback(lessonId)
+    const { title } = catalog.getLesson(lessonId)
     const src = await resolve(lessonId)
     const path = await exports.export(cache, lessonId, src, title)
     // openPath não rejeita: devolve a mensagem de erro

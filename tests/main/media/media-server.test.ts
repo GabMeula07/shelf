@@ -3,7 +3,9 @@ import { Agent, get, request, type IncomingMessage } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LibraryStore } from '../../../src/main/db/library-store'
+import { CacheIndex } from '../../../src/main/modules/playback'
+import { Settings } from '../../../src/main/platform/settings'
+import { openDatabase, type Db } from '../../../src/main/platform/db/database'
 import { BLOCK, BlockCache } from '../../../src/main/media/block-cache'
 import { MediaServer } from '../../../src/main/media/media-server'
 import type { MediaHandle } from '../../../src/main/modules/telegram'
@@ -23,7 +25,7 @@ const media = (size = SIZE): FakeMedia => ({
 })
 
 let dir: string
-let store: LibraryStore
+let db: Db
 let cache: BlockCache
 let server: MediaServer
 let src: FakeMedia
@@ -31,8 +33,8 @@ let resolve: ReturnType<typeof vi.fn<(id: string) => Promise<MediaHandle>>>
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'media-'))
-  store = new LibraryStore(':memory:')
-  cache = new BlockCache(dir, store)
+  db = openDatabase(':memory:')
+  cache = new BlockCache(dir, new CacheIndex(db), new Settings(db))
   src = media()
   resolve = vi.fn<(id: string) => Promise<MediaHandle>>(async () => src)
   server = new MediaServer(cache, resolve)
@@ -42,7 +44,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await server.stop()
   vi.restoreAllMocks()
-  store.close()
+  db.close()
   rmSync(dir, { recursive: true, force: true })
 })
 
