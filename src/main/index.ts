@@ -55,7 +55,7 @@ async function startServices(): Promise<void> {
     checkPassword: (password) => gw.checkPassword(password),
     reset: () => connection.close()
   })
-  registerIpc({ identity, learning, playback, connection, imports })
+  registerIpc({ identity, learning, playback, imports })
 
   // o banco só fecha depois que o servidor de mídia parou de ler dele
   app.on(

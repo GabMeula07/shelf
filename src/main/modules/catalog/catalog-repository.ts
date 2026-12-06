@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import type { PeerRef } from '../../../shared/types'
 import type { Db } from '../../platform/db/database'
 import { readingOrder } from './reading-order'
 import type {
   CatalogLesson,
+  CoursePeer,
   CourseStructure,
   CourseSummary,
   ImportedCourse,
@@ -79,7 +79,7 @@ export class CatalogRepository {
   constructor(private readonly db: Db) {}
 
   saveImportedCourse(
-    peer: PeerRef,
+    peer: CoursePeer,
     title: string,
     c: ImportedCourse,
     lastMessageId: number
@@ -153,7 +153,7 @@ export class CatalogRepository {
   }
 
   // the access hash is not part of a chat's identity
-  findCourseByPeer({ kind, id }: PeerRef): string | null {
+  findCourseByPeer({ kind, id }: CoursePeer): string | null {
     const row = this.db.get<{ id: string }>(
       `SELECT id FROM courses
        WHERE json_extract(peer_json, '$.kind') = ? AND json_extract(peer_json, '$.id') = ?`,
@@ -200,7 +200,7 @@ export class CatalogRepository {
     return {
       ...toStructureLesson(row),
       courseId: row.course_id,
-      peer: JSON.parse(course.peer_json) as PeerRef,
+      peer: JSON.parse(course.peer_json) as CoursePeer,
       messageId: row.message_id,
       sizeBytes: row.size_bytes,
       mimeType: row.mime_type

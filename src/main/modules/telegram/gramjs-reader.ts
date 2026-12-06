@@ -1,7 +1,6 @@
 import { Api, helpers } from 'telegram'
-import type { PeerRef } from '../../../shared/types'
 import type { GramjsContext } from './gramjs-client'
-import type { ChatSummary, TelegramMessage, TelegramReader } from './gateway'
+import type { PeerRef, TelegramChat, TelegramMessage, TelegramReader } from './gateway'
 import { resumeOnFloodWait, withFloodWait } from './retry'
 
 // O StringSession não guarda entidades entre reinícios: o peer sai sempre do PeerRef.
@@ -16,7 +15,7 @@ export function toInputPeer(peer: PeerRef): Api.TypeInputPeer {
   })
 }
 
-function toChatSummary(entity: unknown): ChatSummary | null {
+function toTelegramChat(entity: unknown): TelegramChat | null {
   if (entity instanceof Api.Channel) {
     if (entity.left || !entity.accessHash) return null
     return {
@@ -64,7 +63,7 @@ export function gramjsReader(ctx: GramjsContext): TelegramReader {
   return {
     async listChats() {
       const dialogs = await withFloodWait(() => client.getDialogs({}), undefined, onFloodWait)
-      return dialogs.flatMap((dialog) => toChatSummary(dialog.entity) ?? [])
+      return dialogs.flatMap((dialog) => toTelegramChat(dialog.entity) ?? [])
     },
 
     async *iterHistory(peer, onProgress, onHistoryWait = onFloodWait) {

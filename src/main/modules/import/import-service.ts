@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { ImportSummary, PeerRef } from '../../../shared/types'
+import type { ChatSummary, ImportSummary } from '../../../shared/types'
 import type { CatalogRepository } from '../catalog'
 import {
   classify,
@@ -8,7 +8,7 @@ import {
   type DraftNode,
   type RawMessage
 } from '../course-structure'
-import type { ChatSummary, TelegramGateway } from '../telegram'
+import type { PeerRef, TelegramChat, TelegramGateway } from '../telegram'
 import { LatestOnly, whileCurrent } from './latest-only'
 
 export type { ImportSummary }
@@ -19,6 +19,9 @@ export type AnalysisListeners = {
   onFloodWait(seconds: number): void
 }
 
+/** Estável entre listas e sem `accessHash`. */
+const chatId = (peer: PeerRef): string => `${peer.kind}:${peer.id}`
+
 type Draft = { peer: PeerRef; title: string; course: ClassifiedCourse; lastMessageId: number }
 
 const countLessons = (nodes: DraftNode[]): number =>
@@ -26,6 +29,8 @@ const countLessons = (nodes: DraftNode[]): number =>
 
 export class ImportService {
   private readonly drafts = new Map<string, Draft>()
+  /** Os chats da última lista, pelo id opaco que a tela recebe. */
+  private chats = new Map<string, TelegramChat>()
   private readonly analyses = new LatestOnly()
   /** O rascunho da sessão de importação: um por vez. */
   private current: string | null = null
@@ -37,7 +42,7 @@ export class ImportService {
 
   /** Abortada, para na próxima mensagem, não guarda rascunho e rejeita com `CANCELLED`. */
   async analyze(
-    chat: ChatSummary,
+    chat: TelegramChat,
     onProgress: (fetched: number) => void,
     signal?: AbortSignal,
     onFloodWait?: (seconds: number) => void
@@ -82,14 +87,24 @@ export class ImportService {
   async analyzeLatest(chat: ChatSummary, listeners: AnalysisListeners): Promise<ImportSummary> {
     const signal = this.analyses.next()
     this.discardCurrent()
+    // só chats da última lista: a tela não tem como pedir outro
+    const listed = this.chats.get(chat.id)
+    if (!listed) throw new Error('CHAT_NOT_FOUND')
     const summary = await this.analyze(
-      chat,
+      listed,
       whileCurrent(signal, (fetched: number) => listeners.onProgress(fetched)),
       signal,
       whileCurrent(signal, (seconds: number) => listeners.onFloodWait(seconds))
     )
     this.current = summary.draftId
     return summary
+  }
+
+  /** Os chats da conta, sem a identidade do Telegram. Uma nova lista substitui a anterior. */
+  async listChats(): Promise<ChatSummary[]> {
+    const chats = await this.gw.listChats()
+    this.chats = new Map(chats.map((chat) => [chatId(chat.peer), chat]))
+    return chats.map((chat) => ({ id: chatId(chat.peer), title: chat.title, kind: chat.kind }))
   }
 
   /** Interrompe a análise em curso e descarta o rascunho que houver. Sem nada, não faz nada. */

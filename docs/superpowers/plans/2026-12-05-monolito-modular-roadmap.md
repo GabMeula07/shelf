@@ -4,7 +4,7 @@
 
 **Spec:** [`docs/domain-analysis.md`](../../domain-analysis.md). Os contextos, os problemas e a ordem de refatoração vêm de lá.
 
-**Linha de base (main `a2aebb7`, 2026-12-05):** `npm test` com 252 testes passando em 27 arquivos; `npm run typecheck` e `npm run lint` sem erros. Ao fim da fase 3: 332 testes em 41 arquivos. Ao fim da fase 4: 397 testes em 44 arquivos.
+**Linha de base (main `a2aebb7`, 2026-12-05):** `npm test` com 252 testes passando em 27 arquivos; `npm run typecheck` e `npm run lint` sem erros. Ao fim da fase 3: 332 testes em 41 arquivos. Ao fim da fase 4: 397 testes em 44 arquivos. Ao fim da fase 5: 412 testes em 45 arquivos.
 
 ## Arquitetura alvo
 
@@ -60,7 +60,7 @@ Cada fase é um plano próprio, executável e testável sozinho. Só a fase 1 es
 | 2 ✅ | Repositórios por contexto (concluída em `refactor/fase-2-repositorios`) | `LibraryStore` dividido em `catalog` (CatalogRepository), `learning` (ProgressRepository), `playback` (CacheIndex) e `platform/settings`; um `DatabaseSync` compartilhado; limite de cache com fonte única | 3, 8 |
 | 3 ✅ | [Módulos de fluxo](2026-12-05-fase-3-modulos-de-fluxo.md) (concluída em `refactor/fase-3-modulos-de-fluxo`) | `modules/import` (ImportService, LatestOnly, poda de módulos vazios movida para course-structure); `modules/playback` (block-cache, media-server, lesson-resolver e lesson-exports, com um único resolver); `ipc.ts` só roteia; validação de velocidade vai para learning | 5, 6 |
 | 4 ✅ | [Linguagem publicada](2026-12-06-fase-4-linguagem-publicada.md) (concluída em `refactor/fase-4-linguagem-publicada`) | `LessonPlayback` sem `peer`/`messageId`; erros de domínio com ação (`SESSION_LOST`, `OFFLINE`, `TELEGRAM_BUSY`...); `ImportSession` no main no lugar de `renderer/import-job.ts`; o estado de progresso vem pronto do main; `shared/types.ts` encolhe para os DTOs do renderer | 1, 2 (resto), 4, 7, 12–14 |
-| 5 | Telegram e Identity | `identity` extraído de `connection.ts` e de `secrets.ts`; `gramjs-gateway.ts` dividido em auth, leitura e arquivos; a regra "vídeo, então aula" em um só lugar; `PeerRef.kind` e `ChatSummary.kind` alinhados | 9, 11, aresta Telegram→Structure |
+| 5 ✅ | [Telegram e Identity](2026-12-06-fase-5-telegram-e-identity.md) (concluída em `refactor/fase-5-telegram-e-identity`) | `identity` extraído de `connection.ts` e de `secrets.ts`; `gramjs-gateway.ts` dividido em auth, leitura e arquivos; a regra "vídeo, então aula" em um só lugar; `PeerRef.kind` e `ChatSummary.kind` alinhados | 9, 11, aresta Telegram→Structure |
 | 6 | Integridade do schema | Migração v2: `FOREIGN KEY`, `UNIQUE(course_id, message_id)`, colunas reservadas documentadas; testes que abrem um banco v1 real | 10, 18 |
 
 Fases 2 e 5 são independentes entre si. Todas as outras dependem da anterior.
@@ -81,4 +81,13 @@ Fases 2 e 5 são independentes entre si. Todas as outras dependem da anterior.
   - um especificador com `$`.
 - Regra T4 (`tests/architecture/tables.test.ts`): um `export const` de uma linha com SQL em minúsculas e tabela entre aspas (`export const q = 'select * from "x"'`) ainda escapa, porque a remoção de imports engole a linha. A fase 3 tratou o caso de várias linhas, não este. Hoje nenhum código cai nele.
 - O comentário do `will-quit` em `index.ts` diz que o servidor parou de ler do banco; na verdade ele fechou as conexões, e um prefetch ou uma exportação em curso pode terminar depois do `db.close()` (o erro é engolido hoje).
-- Fase 5: `auth:*` e `chats:list` ainda chamam `connection.gateway` direto no `ipc.ts`.
+- Fase 4 (pontos menores da revisão final, antes só na descrição da PR #4):
+  - um `CANCELLED` de uma análise que ainda é a atual deixaria a tela presa em "analisando" (`ChatPicker.tsx` retorna sem parar o `stall` nem limpar a espera). Hoje não acontece: a tela sempre invalida antes;
+  - `ImportService.analyze()` continua público e cria rascunhos fora da regra "um por vez". Só os testes o chamam direto;
+  - a ordem entre `errorMessage` e `message` em `telegramErrorCode` não tem teste;
+  - não há teste automático da corrida no `ChatPicker`; ela depende da conferência manual.
+
+## Vocabulário: dois nomes para "grupo", de propósito
+
+`PeerRef.kind` (`channel` / `chat`, no módulo telegram) é como o Telegram **endereça** um chat: `chat` é o grupo básico, e canais e supergrupos são `channel`. É também o valor gravado em `courses.peer_json` (o catálogo o declara como `CoursePeer`). `ChatSummary.kind` (`channel` / `group`, em `shared/`) é o que a **tela** mostra: um supergrupo é `peer.kind: 'channel'` e `kind: 'group'`. Desde a fase 5 a tela só vê o segundo, com um `id` opaco (`<peer.kind>:<peer.id>`, sem `accessHash`), e as duas palavras não se misturam (problema 11 da análise).
+

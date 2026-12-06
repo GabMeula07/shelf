@@ -1,8 +1,6 @@
 /** Como o curso foi organizado: pelo guia, pelas legendas ou pela ordem das mensagens. */
 export type CourseStrategy = 'guide' | 'captions' | 'chronological'
 
-export type PeerRef = { kind: 'channel' | 'chat'; id: string; accessHash: string | null }
-
 export type LessonStatus = 'not-started' | 'in-progress' | 'completed'
 
 export type LessonView = {
@@ -72,4 +70,5 @@ export type ImportSummary = {
   materials: number
 }
 
-export type ChatSummary = { peer: PeerRef; title: string; kind: 'channel' | 'group' }
+/** Um chat que pode virar curso. `id` é opaco para a tela. */
+export type ChatSummary = { id: string; title: string; kind: 'channel' | 'group' }

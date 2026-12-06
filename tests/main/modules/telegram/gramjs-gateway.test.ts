@@ -6,7 +6,7 @@ import { MemorySession } from 'telegram/sessions'
 import { createGramjsGateway } from '../../../../src/main/modules/telegram/gramjs-gateway'
 import type { MediaHandle, TelegramGateway } from '../../../../src/main/modules/telegram/gateway'
 import type { TelegramMessage } from '../../../../src/main/modules/telegram'
-import type { PeerRef } from '../../../../src/shared/types'
+import type { PeerRef } from '../../../../src/main/modules/telegram'
 
 // Nada aqui abre conexão: os métodos de rede do TelegramClient são substituídos.
 const MB = 1024 * 1024

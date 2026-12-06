@@ -4,10 +4,11 @@ import { Learning, ProgressRepository } from '../../../../src/main/modules/learn
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { classify } from '../../../../src/main/modules/course-structure'
 import type { DraftLesson } from '../../../../src/main/modules/course-structure/types'
-import type { CourseTree, NodeView, PeerRef } from '../../../../src/shared/types'
+import type { CourseTree, NodeView } from '../../../../src/shared/types'
+import type { CoursePeer } from '../../../../src/main/modules/catalog'
 import { CAP_F001, CAP_F058, GUIDE_ASIMOV, textMsg, video } from '../../../fixtures/messages'
 
-const peer: PeerRef = { kind: 'channel', id: '123', accessHash: '456' }
+const peer: CoursePeer = { kind: 'channel', id: '123', accessHash: '456' }
 const course = classify([
   textMsg(1, GUIDE_ASIMOV),
   video(9, 'Aula extra'),

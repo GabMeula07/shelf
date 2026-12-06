@@ -197,7 +197,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
           )}
           <ul className="chats">
             {found.map((chat) => (
-              <li key={`${chat.peer.kind}:${chat.peer.id}`}>
+              <li key={chat.id}>
                 <button type="button" onClick={() => analyze(chat)}>
                   <span>{chat.title}</span>
                   <small>{chat.kind === 'channel' ? 'canal' : 'grupo'}</small>

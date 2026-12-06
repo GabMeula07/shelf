@@ -5,13 +5,11 @@ import type { Identity } from './modules/identity'
 import type { ImportService } from './modules/import'
 import type { Playback } from './modules/playback'
 import type { Learning } from './modules/learning'
-import type { TelegramConnection } from './modules/telegram'
 
 type Services = {
   identity: Identity
   learning: Learning
   playback: Playback
-  connection: TelegramConnection
   imports: ImportService
 }
 
@@ -48,8 +46,7 @@ const toSender =
   }
 
 export function registerIpc(services: Services): void {
-  const { identity, learning, playback, connection, imports } = services
-  const gw = connection.gateway
+  const { identity, learning, playback, imports } = services
 
   handle('auth:status', () => identity.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -59,7 +56,7 @@ export function registerIpc(services: Services): void {
   handle('auth:signIn', (code: string) => identity.signIn(code))
   handle('auth:checkPassword', (password: string) => identity.checkPassword(password))
 
-  handle('chats:list', () => gw.listChats())
+  handle('chats:list', () => imports.listChats())
 
   handle(
     'import:analyze',
