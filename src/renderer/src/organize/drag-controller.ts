@@ -4,6 +4,8 @@ import { animate, createDraggable, type Draggable } from 'animejs'
 import {
   dropIndex,
   pickZone,
+  slideLayout,
+  staticSlotTop,
   toCommand,
   type Command,
   type Dragged,
@@ -122,38 +124,6 @@ export function createDragController(
     if (instant) requestAnimationFrame(() => root.classList.remove('org-instant'))
   }
 
-  /**
-   * Dentro da mesma lista, os vizinhos deslizam para abrir o espaço do item, medidos pelas
-   * alturas reais (módulos e seções têm alturas diferentes). Entre listas o layout não mexe:
-   * quem abre espaço empurraria o que vem depois da lista.
-   */
-  function layoutFor(
-    s: Session,
-    zone: LiveZone,
-    index: number
-  ): { shifts: Map<HTMLElement, number>; slotTop: number } {
-    const others = zone.items
-      .map((el, i) => ({ el, rect: zone.rects[i] }))
-      .filter((x) => x.el !== s.el)
-    const gap = zone.rects.length > 1 ? Math.max(0, zone.rects[1].top - zone.rects[0].bottom) : 0
-    const shifts = new Map<HTMLElement, number>()
-    let y = zone.rects[0]?.top ?? zone.rect.top
-    let slotTop = y
-    for (let k = 0; k <= others.length; k++) {
-      if (k === index) {
-        slotTop = y
-        y += s.height + gap
-      }
-      if (k < others.length) {
-        const { el, rect } = others[k]
-        const dy = y - rect.top
-        if (Math.abs(dy) > 0.5) shifts.set(el, dy)
-        y += rect.bottom - rect.top + gap
-      }
-    }
-    return { shifts, slotTop }
-  }
-
   function showTarget(s: Session, target: Target | null): void {
     root.querySelectorAll('.is-drop-target, .is-drop-zone').forEach((el) => {
       el.classList.remove('is-drop-target', 'is-drop-zone')
@@ -164,19 +134,19 @@ export function createDragController(
       const { zone, index } = target
       if (zone.appendAt !== null) {
         zone.el.classList.add('is-drop-target')
-      } else if (zone === s.homeZone) {
-        const layout = layoutFor(s, zone, index)
-        next = layout.shifts
-        lineTop = layout.slotTop - 2
       } else {
-        zone.el.classList.add('is-drop-zone')
-        const rects = zone.rects
-        lineTop =
-          index < rects.length
-            ? rects[index].top - 2
-            : rects.length > 0
-              ? rects[rects.length - 1].bottom + 2
-              : zone.rect.top + 2
+        const sameList = zone === s.homeZone
+        const home = sameList ? s.homeIndex : null
+        // entre listas o layout não mexe (empurraria o que vem depois da lista); sem animação,
+        // nem os vizinhos da própria lista: a linha fica onde o item de fato cai
+        if (sameList && !reducedMotion()) {
+          const layout = slideLayout(zone.rects, home, s.height, index)
+          next = new Map([...layout.shifts].map(([i, dy]) => [zone.items[i], dy]))
+          lineTop = layout.slotTop - 2
+        } else {
+          if (!sameList) zone.el.classList.add('is-drop-zone')
+          lineTop = staticSlotTop(zone.rects, home, index, zone.rect.top)
+        }
       }
     }
     if (!reducedMotion()) {

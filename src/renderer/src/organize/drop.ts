@@ -60,3 +60,50 @@ export function toCommand(dragged: Dragged, zone: Zone, position: number): Comma
     ? { op: 'moveLesson', id: dragged.id, nodeId: zone.parentId, position }
     : { op: 'moveNode', id: dragged.id, parentId: zone.parentId, position }
 }
+
+/**
+ * Com o item arrastado fora do lugar, os vizinhos da mesma lista deslizam para abrir o espaço.
+ * `rects` são todos os itens da lista (o arrastado em `homeIndex`, ou `null` se veio de outra
+ * lista), `height` a altura dele e `index` onde cai, entre os demais. Devolve quanto cada item
+ * (pelo índice em `rects`) desce (+) ou sobe (−) e onde o espaço começa. Mede pelas alturas reais.
+ */
+export function slideLayout(
+  rects: Rect[],
+  homeIndex: number | null,
+  height: number,
+  index: number
+): { shifts: Map<number, number>; slotTop: number } {
+  const others = rects.map((rect, i) => ({ rect, i })).filter(({ i }) => i !== homeIndex)
+  const gap = rects.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 0
+  const shifts = new Map<number, number>()
+  let y = rects[0]?.top ?? 0
+  let slotTop = y
+  for (let k = 0; k <= others.length; k++) {
+    if (k === index) {
+      slotTop = y
+      y += height + gap
+    }
+    if (k < others.length) {
+      const { rect, i } = others[k]
+      const dy = y - rect.top
+      if (Math.abs(dy) > 0.5) shifts.set(i, dy)
+      y += rect.bottom - rect.top + gap
+    }
+  }
+  return { shifts, slotTop }
+}
+
+/**
+ * Onde a linha de soltar fica quando os vizinhos NÃO deslizam (outra lista, ou movimento
+ * reduzido): no layout parado, logo acima do item que vem depois ou abaixo do último.
+ */
+export function staticSlotTop(
+  rects: Rect[],
+  homeIndex: number | null,
+  index: number,
+  emptyTop: number
+): number {
+  const others = rects.filter((_, i) => i !== homeIndex)
+  if (index < others.length) return others[index].top - 2
+  return others.length > 0 ? others[others.length - 1].bottom + 2 : emptyTop + 2
+}

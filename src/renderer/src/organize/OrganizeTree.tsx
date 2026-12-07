@@ -1,4 +1,4 @@
-import { ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
 import { normalizeTitle } from '../../../shared/titles'
@@ -7,6 +7,7 @@ import { heading } from '../course-view'
 import { useRequest } from '../useRequest'
 import { InlineTitle } from './InlineTitle'
 import { createDragController, type DragController } from './drag-controller'
+import { createSerial } from './serial'
 import type { Command, Dragged } from './drop'
 import { endPosition, moveTargets, type MoveTarget } from './targets'
 
@@ -25,35 +26,84 @@ const Grip = (): React.JSX.Element => (
   </span>
 )
 
-function MoveSelect(props: {
+/**
+ * "Mover para…" como menu aberto à mão: um `<select>` fecharia a escolha no primeiro ↓ do teclado,
+ * movendo o item sem a pessoa ter confirmado nada.
+ */
+function MoveMenu(props: {
   tree: CourseTree
   dragged: Dragged
   label: string
   onMove: MoveFn
 }): React.JSX.Element | null {
   const { tree, dragged, label, onMove } = props
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
   const targets = moveTargets(tree, dragged)
+
+  useEffect(() => {
+    if (!open) return
+    const outside = (e: MouseEvent): void => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', outside)
+    return () => document.removeEventListener('mousedown', outside)
+  }, [open])
+
   if (targets.length === 0) return null
+
+  function step(e: React.KeyboardEvent, by: number): void {
+    const items = [...(box.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])]
+    const at = items.indexOf(document.activeElement as HTMLElement)
+    items[(at + by + items.length) % items.length]?.focus()
+    e.preventDefault()
+  }
+
   return (
-    <select
+    <div
       className="org-move"
-      aria-label={`Mover ${label} para…`}
-      value=""
-      onChange={(e) => {
-        const target = targets[Number(e.target.value)]
-        if (target) onMove(dragged, target)
+      ref={box}
+      onKeyDown={(e) => {
+        if (!open) return
+        if (e.key === 'Escape') {
+          e.stopPropagation()
+          setOpen(false)
+          box.current?.querySelector<HTMLElement>('button')?.focus()
+        } else if (e.key === 'ArrowDown') step(e, 1)
+        else if (e.key === 'ArrowUp') step(e, -1)
       }}
     >
-      <option value="" disabled>
-        Mover para…
-      </option>
-      {targets.map((target, i) => (
-        // espaços do começo recuam a seção; o HTML os engoliria
-        <option key={i} value={i}>
-          {target.label.replace(/^ +/, (spaces) => ' '.repeat(spaces.length))}
-        </option>
-      ))}
-    </select>
+      <button
+        type="button"
+        className="btn-ghost org-move-btn"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Mover ${label} para…`}
+        onClick={() => setOpen((on) => !on)}
+      >
+        Mover… <ChevronDown size={14} aria-hidden />
+      </button>
+      {open && (
+        <ul className="org-move-menu" role="menu">
+          {targets.map((target, i) => (
+            <li key={i} role="none">
+              <button
+                type="button"
+                role="menuitem"
+                autoFocus={i === 0}
+                onClick={() => {
+                  setOpen(false)
+                  onMove(dragged, target)
+                }}
+              >
+                {/* o recuo da seção: o HTML engoliria espaços comuns */}
+                {target.label.replace(/^ +/, (spaces) => '\u00a0'.repeat(spaces.length))}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 
@@ -92,7 +142,7 @@ function LessonList(props: {
             label={`aula ${heading(lesson)}`}
             onCommit={(title) => act(() => window.api.organize.renameLesson(lesson.id, title))}
           />
-          <MoveSelect
+          <MoveMenu
             tree={tree}
             dragged={{ type: 'lesson', id: lesson.id }}
             label={`a aula ${heading(lesson)}`}
@@ -165,7 +215,7 @@ function NodeBlock(props: {
           onCommit={(title) => act(() => window.api.organize.renameNode(node.id, title))}
         />
         <span className="dim org-count">{node.total} aulas</span>
-        <MoveSelect
+        <MoveMenu
           tree={tree}
           dragged={dragged}
           label={`${isModule ? 'o módulo' : 'a seção'} ${heading(node)}`}
@@ -220,14 +270,23 @@ export function OrganizeTree({ tree, onChange }: Props): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement>(null)
   const controller = useRef<DragController | null>(null)
 
-  // um comando por vez (useRequest); a tela recarrega do banco quando ele termina
-  const act: Act = (task) => {
-    last.current = task
-    void request.run(async () => {
-      await task()
-      await onChange()
+  // Um comando por vez e na ordem em que chegaram (o `run` do useRequest descartaria o segundo).
+  // Devolve se o comando e o recarregamento deram certo.
+  const serial = useRef(createSerial())
+  const execute = (cmd: () => Promise<void>): Promise<boolean> =>
+    serial.current(async () => {
+      let ok = false
+      last.current = cmd
+      await request.run(async () => {
+        await cmd()
+        // o comando já valeu: "tentar de novo" só recarrega (repetir criaria outro módulo)
+        last.current = () => Promise.resolve()
+        await onChange()
+        ok = true
+      })
+      return ok
     })
-  }
+  const act: Act = (cmd) => void execute(cmd)
 
   const move: MoveFn = (dragged, target) =>
     act(() =>
@@ -246,29 +305,14 @@ export function OrganizeTree({ tree, onChange }: Props): React.JSX.Element {
 
   // o controlador vive enquanto a tela vive; o comando certo vem sempre da renderização mais nova
   const dragCommand = useRef<(command: Command) => Promise<void>>(() => Promise.resolve())
-  const runDrag = (command: Command): Promise<void> => {
-    let failed = false
-    const task = async (): Promise<void> => {
-      try {
-        if (command.op === 'moveLesson') {
-          await window.api.organize.moveLesson(command.id, command.nodeId, command.position)
-        } else {
-          await window.api.organize.moveNode(command.id, command.parentId, command.position)
-        }
-      } catch (error) {
-        failed = true
-        throw error
-      }
-    }
-    last.current = task
-    return request
-      .run(async () => {
-        await task()
-        await onChange()
-      })
-      .then(() => {
-        if (failed) throw new Error('command failed')
-      })
+  const runDrag = async (command: Command): Promise<void> => {
+    const ok = await execute(() =>
+      command.op === 'moveLesson'
+        ? window.api.organize.moveLesson(command.id, command.nodeId, command.position)
+        : window.api.organize.moveNode(command.id, command.parentId, command.position)
+    )
+    // falhar (o comando ou o recarregamento) devolve o item ao lugar
+    if (!ok) throw new Error('command failed')
   }
 
   useEffect(() => {

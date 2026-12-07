@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   dropIndex,
+  slideLayout,
+  staticSlotTop,
   pickZone,
   toCommand,
   zoneAccepts,
@@ -122,5 +124,40 @@ describe('toCommand', () => {
       parentId: null,
       position: 1
     })
+  })
+})
+
+describe('slideLayout e staticSlotTop', () => {
+  // três linhas de 40 px, coladas: A [0,40] B [40,80] C [80,120]
+  const rows = [rect(0, 0, 100, 40), rect(0, 40, 100, 80), rect(0, 80, 100, 120)]
+
+  it('arrastar A para depois de B: B sobe, C fica, e o espaço abre entre B e C', () => {
+    const { shifts, slotTop } = slideLayout(rows, 0, 40, 1)
+    expect([...shifts]).toEqual([[1, -40]])
+    expect(slotTop).toBe(40)
+  })
+
+  it('arrastar C para antes de A: A e B descem', () => {
+    const { shifts, slotTop } = slideLayout(rows, 2, 40, 0)
+    expect([...shifts]).toEqual([
+      [0, 40],
+      [1, 40]
+    ])
+    expect(slotTop).toBe(0)
+  })
+
+  it('vindo de outra lista, nada sobe: só quem fica depois do espaço desce', () => {
+    const { shifts } = slideLayout(rows, null, 40, 1)
+    expect([...shifts]).toEqual([
+      [1, 40],
+      [2, 40]
+    ])
+  })
+
+  it('sem animação a linha fica no layout parado: arrastar A para depois de B cai antes de C', () => {
+    expect(staticSlotTop(rows, 0, 1, 0)).toBe(78)
+    expect(staticSlotTop(rows, 0, 2, 0)).toBe(122)
+    expect(staticSlotTop(rows, null, 0, 0)).toBe(-2)
+    expect(staticSlotTop([], null, 0, 50)).toBe(52)
   })
 })
