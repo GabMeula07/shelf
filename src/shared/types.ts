@@ -40,6 +40,8 @@ export type CourseTree = {
 export type CourseCard = {
   id: string
   title: string
+  /** Foto do chat como `data:` URL; null usa a capa gerada. */
+  coverUrl: string | null
   total: number
   completedCount: number
   percent: number
@@ -67,6 +69,10 @@ export type ImportSummary = {
   /** Todas as aulas, inclusive as sem módulo. */
   lessons: number
   unassigned: number
+  /** Vídeos fora do curso (provável propaganda do fim do chat); o usuário pode incluí-los. */
+  extras: { messageId: number; title: string }[]
+  /** Foto do chat como `data:` URL, ou null (a tela usa a capa gerada). */
+  coverDataUrl: string | null
   materials: number
 }
 

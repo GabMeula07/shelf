@@ -55,5 +55,7 @@ export type ClassifiedCourse = {
   strategy: CourseStrategy
   modules: DraftNode[]
   unassigned: DraftLesson[]
+  /** Vídeos sem código depois da última aula do guia (provável propaganda): ficam fora do curso. */
+  extras: DraftLesson[]
   materials: DraftMaterial[]
 }

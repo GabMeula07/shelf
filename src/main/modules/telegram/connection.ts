@@ -44,6 +44,7 @@ export class TelegramConnection {
     signIn: (code) => this.persisting((gw) => gw.signIn(code)),
     checkPassword: (password) => this.persisting((gw) => gw.checkPassword(password)),
     listChats: () => this.call((gw) => gw.listChats()),
+    chatPhoto: (peer) => this.call((gw) => gw.chatPhoto(peer)),
     iterHistory: (...args) => this.history(...args),
     openMedia: (peer, messageId) => this.media(peer, messageId)
   }

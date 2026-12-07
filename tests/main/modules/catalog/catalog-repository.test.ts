@@ -109,4 +109,34 @@ describe('catalog repository', () => {
     const id = repo.saveImportedCourse(group, 'Grupo', course, 12)
     expect(repo.findCourseByPeer(group)).toBe(id)
   })
+
+  describe('capa', () => {
+    it('lists courses without a cover or a recorded attempt', () => {
+      expect(repo.coursesWithoutCover()).toEqual([{ id: courseId, peer }])
+      expect(repo.listCourses()[0].coverPath).toBeNull()
+    })
+
+    it('stores the cover and stops listing the course', () => {
+      repo.setCover(courseId, '/x/c.jpg', 5)
+      expect(repo.listCourses()[0].coverPath).toBe('/x/c.jpg')
+      expect(repo.coursesWithoutCover()).toEqual([])
+    })
+
+    it('records a failed attempt so it is not retried', () => {
+      repo.setCover(courseId, null, 5)
+      expect(repo.listCourses()[0].coverPath).toBeNull()
+      expect(repo.coursesWithoutCover()).toEqual([])
+    })
+
+    it('saves the cover path with an imported course', () => {
+      const id = repo.saveImportedCourse(
+        { kind: 'channel', id: '9', accessHash: '1' },
+        'Outro',
+        course,
+        12,
+        { path: '/y.jpg' }
+      )
+      expect(repo.listCourses().find((c) => c.id === id)?.coverPath).toBe('/y.jpg')
+    })
+  })
 })

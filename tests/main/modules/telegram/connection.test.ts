@@ -28,6 +28,7 @@ const gateway = (over: Partial<TelegramGateway> = {}): TelegramGateway => ({
   signIn: async () => 'ok',
   checkPassword: async () => {},
   listChats: async () => [],
+  chatPhoto: async () => null,
   iterHistory: async function* () {
     yield* []
   },

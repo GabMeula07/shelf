@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ImportSummary } from '../../../shared/types'
+import { ChatAvatar } from '../components/ChatAvatar'
 import { ErrorBox } from '../ErrorBox'
 import { useRequest } from '../useRequest'
 
@@ -21,16 +22,22 @@ const STRATEGY: Record<ImportSummary['strategy'], string> = {
 export function ImportPreview(props: Props): React.JSX.Element {
   const { summary, notice, onSaved, onCancel, onSessionExpired } = props
   const request = useRequest()
+  const [includeExtras, setIncludeExtras] = useState(false)
   // sem rascunho ou já importado, importar de novo não adianta
   const dead = request.error && request.error.action === 'none'
 
   function save(): void {
-    void request.run(async () => onSaved(await window.api.import.save(summary.draftId)))
+    void request.run(async () =>
+      onSaved(await window.api.import.save(summary.draftId, { includeExtras }))
+    )
   }
 
   return (
     <div className="import import-narrow">
-      <h1 className="import-title">{summary.title}</h1>
+      <div className="import-head">
+        <ChatAvatar id={summary.draftId} title={summary.title} src={summary.coverDataUrl} large />
+        <h1 className="import-title">{summary.title}</h1>
+      </div>
       <div role="status" className="dim">
         Organização: <strong className="strong">{STRATEGY[summary.strategy]}</strong>
       </div>
@@ -52,6 +59,32 @@ export function ImportPreview(props: Props): React.JSX.Element {
           {summary.materials === 1 ? 'material' : 'materiais'}
         </div>
       </div>
+      {summary.extras.length > 0 && (
+        <section role="status" className="gb glass import-extras">
+          <p>
+            <strong className="strong">
+              {summary.extras.length === 1
+                ? '1 mensagem fora do curso'
+                : `${summary.extras.length} mensagens fora do curso`}
+            </strong>{' '}
+            (provável propaganda no fim do chat):
+          </p>
+          <ul>
+            {summary.extras.map((extra) => (
+              <li key={extra.messageId}>{extra.title}</li>
+            ))}
+          </ul>
+          <label>
+            <input
+              type="checkbox"
+              checked={includeExtras}
+              disabled={request.busy}
+              onChange={(e) => setIncludeExtras(e.target.checked)}
+            />{' '}
+            Incluir como aulas sem módulo
+          </label>
+        </section>
+      )}
       {notice}
       <ErrorBox request={request} onRetry={save} onLogin={onSessionExpired} />
       <div className="import-actions">

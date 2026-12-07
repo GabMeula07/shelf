@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { CatalogRepository } from '../../../../src/main/modules/catalog'
+import { CatalogRepository, CoverStore } from '../../../../src/main/modules/catalog'
 import { Learning, ProgressRepository } from '../../../../src/main/modules/learning'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { ImportService } from '../../../../src/main/modules/import/import-service'
@@ -90,14 +90,23 @@ describe('analyze', () => {
       modules: 2,
       lessons: 2,
       unassigned: 0,
+      extras: [],
+      coverDataUrl: null,
       materials: 1
     })
     expect(learning.listCourses()).toEqual([])
   })
 
   it('counts unassigned lessons among the lessons', async () => {
-    const summary = await service([...history, video(12, 'Aula extra')]).analyze(chat, () => {})
+    const summary = await service([...history, video(5, 'Aula solta')]).analyze(chat, () => {})
     expect(summary).toMatchObject({ modules: 2, lessons: 3, unassigned: 1 })
+  })
+
+  it('reports uncoded videos after the last listed lesson as extras, not lessons', async () => {
+    const promo = video(20, 'Promo\n= Algo')
+    const summary = await service([...history, promo]).analyze(chat, () => {})
+    expect(summary.extras).toEqual([{ messageId: 20, title: 'Promo' }])
+    expect(summary).toMatchObject({ lessons: 2, unassigned: 0 })
   })
 
   it('reports growing progress', async () => {
@@ -119,6 +128,97 @@ describe('analyze', () => {
     const again = new ImportService(gateway, catalog).analyze(chat, () => {})
     await expect(again).rejects.toThrow(new Error('ALREADY_IMPORTED'))
     expect(iterHistory).not.toHaveBeenCalled()
+  })
+})
+
+describe('foto do chat', () => {
+  const photo = Buffer.from('img')
+  const withPhoto = (chatPhoto: () => Promise<Buffer | null>): ImportService => {
+    const { gateway } = fakeGateway(history)
+    return new ImportService(
+      { ...gateway, chatPhoto } as unknown as TelegramGateway,
+      catalog,
+      new CoverStore(join(dir, 'covers'))
+    )
+  }
+
+  it('brings the photo as a data URL in the summary', async () => {
+    const summary = await withPhoto(async () => photo).analyze(chat, () => {})
+    expect(summary.coverDataUrl).toBe(`data:image/jpeg;base64,${photo.toString('base64')}`)
+  })
+
+  it('stores the photo with the course', async () => {
+    const imports = withPhoto(async () => photo)
+    const id = imports.save((await imports.analyze(chat, () => {})).draftId)
+    expect(existsSync(join(dir, 'covers', `${id}.jpg`))).toBe(true)
+    expect(catalog.listCourses()[0].coverPath).toBe(join(dir, 'covers', `${id}.jpg`))
+  })
+
+  it('has no cover when the chat has no photo', async () => {
+    const imports = withPhoto(async () => null)
+    const summary = await imports.analyze(chat, () => {})
+    expect(summary.coverDataUrl).toBeNull()
+    const id = imports.save(summary.draftId)
+    expect(existsSync(join(dir, 'covers', `${id}.jpg`))).toBe(false)
+  })
+
+  it('does not fail the analysis when the photo fails', async () => {
+    const imports = withPhoto(async () => {
+      throw new Error('boom')
+    })
+    await expect(imports.analyze(chat, () => {})).resolves.toMatchObject({ coverDataUrl: null })
+  })
+})
+
+describe('chatPhoto (seletor)', () => {
+  const setup = (): { imports: ImportService; chatPhoto: Mock } => {
+    const chatPhoto = vi.fn(async () => Buffer.from('img'))
+    const { gateway } = fakeGateway(history)
+    const imports = new ImportService(
+      { ...gateway, chatPhoto } as unknown as TelegramGateway,
+      catalog
+    )
+    return { imports, chatPhoto }
+  }
+
+  it('gives a listed chat photo as a data URL, once', async () => {
+    const { imports, chatPhoto } = setup()
+    await imports.listChats()
+    const url = `data:image/jpeg;base64,${Buffer.from('img').toString('base64')}`
+    await expect(imports.chatPhoto(listed.id)).resolves.toBe(url)
+    await expect(imports.chatPhoto(listed.id)).resolves.toBe(url)
+    expect(chatPhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('is null for an unknown chat', async () => {
+    await expect(setup().imports.chatPhoto('channel:999')).resolves.toBeNull()
+  })
+
+  it('is null when the chat has no photo', async () => {
+    const { imports, chatPhoto } = setup()
+    chatPhoto.mockResolvedValue(null as never)
+    await imports.listChats()
+    await expect(imports.chatPhoto(listed.id)).resolves.toBeNull()
+  })
+})
+
+describe('save with extras', () => {
+  const withPromo = [...history, video(20, 'Promo\n= Algo')]
+
+  it('leaves the extras out by default', async () => {
+    const imports = service(withPromo)
+    const id = imports.save((await imports.analyze(chat, () => {})).draftId)
+    expect(learning.getCourseTree(id).total).toBe(2)
+  })
+
+  it('includes the extras as lessons without a module when asked', async () => {
+    const imports = service(withPromo)
+    const id = imports.save((await imports.analyze(chat, () => {})).draftId, {
+      includeExtras: true
+    })
+    const tree = learning.getCourseTree(id)
+    expect(tree.total).toBe(3)
+    expect(tree.unassigned.map((l) => l.title)).toEqual(['Promo'])
   })
 })
 

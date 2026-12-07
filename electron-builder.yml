@@ -17,6 +17,10 @@ linux:
   icon: build/icon.png
   executableName: shelf
   syncDesktopName: true
+  desktop:
+    entry:
+      # caminho absoluto: o nome "shelf" colide com ícones de temas (ex.: MacTahoe)
+      Icon: /opt/Shelf/resources/app.asar.unpacked/resources/icon.png
   category: Education
   synopsis: Seus cursos do Telegram, organizados
   description: Organizador pessoal de estudos que transforma canais e grupos do seu Telegram em cursos, com progresso, retomada e streaming sob demanda.

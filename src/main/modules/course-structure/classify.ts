@@ -123,13 +123,23 @@ export function classify(msgs: RawMessage[]): ClassifiedCourse {
     const all = createNode(0, null, 'Aulas')
     all.lessons = entries.map((entry) => entry.lesson)
     const modules = all.lessons.length ? [all] : []
-    return { strategy: 'chronological', modules, unassigned: [], materials }
+    return { strategy: 'chronological', modules, unassigned: [], extras: [], materials }
   }
 
   const byCode = new Map<string, DraftNode>()
   const guideNodes = new Set<DraftNode>()
   const roots = fromGuide(parseGuide(guide.map((msg) => msg.text)).roots, 0, byCode, guideNodes)
   const unassigned: DraftLesson[] = []
+  const extras: DraftLesson[] = []
+  // a tail of uncoded videos after the last lesson the guide lists is not part of the course
+  const lastListed = guide.length
+    ? Math.max(
+        0,
+        ...entries
+          .filter(({ lesson }) => lesson.code && byCode.has(lesson.code))
+          .map(({ lesson }) => lesson.messageId)
+      )
+    : 0
 
   const place = (node: DraftNode, lesson: DraftLesson, classifiedBy: ClassifiedBy): void => {
     node.lessons.push({ ...lesson, classifiedBy })
@@ -138,6 +148,7 @@ export function classify(msgs: RawMessage[]): ClassifiedCourse {
   for (const { lesson, path } of entries) {
     const listed = lesson.code ? byCode.get(lesson.code) : undefined
     if (listed) place(listed, lesson, 'guide')
+    else if (!lesson.code && lastListed > 0 && lesson.messageId > lastListed) extras.push(lesson)
     else if (path.length) place(descend(roots, path), lesson, 'caption')
     else unassigned.push(lesson)
   }
@@ -146,6 +157,7 @@ export function classify(msgs: RawMessage[]): ClassifiedCourse {
     strategy: guide.length ? 'guide' : 'captions',
     modules: sortTree(roots, guideNodes),
     unassigned: unassigned.sort(compareLessons),
+    extras,
     materials
   }
 }

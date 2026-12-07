@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CatalogRepository } from '../../../../src/main/modules/catalog'
+import { CatalogRepository, CoverStore } from '../../../../src/main/modules/catalog'
 import { Learning, ProgressRepository } from '../../../../src/main/modules/learning'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { classify } from '../../../../src/main/modules/course-structure'
@@ -54,6 +57,26 @@ afterEach(() => {
   db.close()
 })
 
+describe('capa do curso', () => {
+  it('has no cover URL for a course without photo', () => {
+    expect(learning.listCourses()[0].coverUrl).toBeNull()
+  })
+
+  it('exposes the stored photo as a data URL', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'learning-'))
+    try {
+      const covers = new CoverStore(dir)
+      catalog.setCover(courseId, covers.save(courseId, Buffer.from('img')), 1)
+      const withCovers = new Learning(catalog, progress, Date.now, covers)
+      expect(withCovers.listCourses()[0].coverUrl).toBe(
+        `data:image/jpeg;base64,${Buffer.from('img').toString('base64')}`
+      )
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('course tree', () => {
   it('reproduces modules, sections and lessons in order', () => {
     const tree = learning.getCourseTree(courseId)
@@ -104,6 +127,7 @@ describe('progress', () => {
       {
         id: courseId,
         title: 'Curso Exemplo',
+        coverUrl: null,
         total: 4,
         completedCount: 0,
         percent: 0,
@@ -352,6 +376,7 @@ describe('library', () => {
       {
         id: courseId,
         title: 'Curso Exemplo',
+        coverUrl: null,
         total: 4,
         completedCount: 1,
         percent: 25,
@@ -360,6 +385,7 @@ describe('library', () => {
       {
         id: otherId,
         title: 'Outro',
+        coverUrl: null,
         total: 2,
         completedCount: 0,
         percent: 0,

@@ -160,6 +160,47 @@ describe('openMedia', () => {
   })
 })
 
+describe('chatPhoto', () => {
+  const stub = (download: () => Promise<Buffer | string | undefined>): void => {
+    vi.spyOn(TelegramClient.prototype, 'getEntity').mockResolvedValue({} as never)
+    vi.spyOn(TelegramClient.prototype, 'downloadProfilePhoto').mockImplementation(download as never)
+  }
+
+  it('returns the photo bytes', async () => {
+    stub(async () => Buffer.from([1, 2, 3]))
+    await expect((await gateway()).chatPhoto(peer)).resolves.toEqual(Buffer.from([1, 2, 3]))
+  })
+
+  it('is null when the chat has no photo', async () => {
+    stub(async () => Buffer.alloc(0))
+    await expect((await gateway()).chatPhoto(peer)).resolves.toBeNull()
+  })
+
+  it('rejects when Telegram fails, so callers can tell it from "no photo"', async () => {
+    stub(async () => {
+      throw new Error('PEER_ID_INVALID')
+    })
+    await expect((await gateway()).chatPhoto(peer)).rejects.toThrow('PEER_ID_INVALID')
+  })
+
+  it('waits out a FLOOD_WAIT on the entity lookup', async () => {
+    vi.useFakeTimers()
+    const getEntity = vi
+      .spyOn(TelegramClient.prototype, 'getEntity')
+      .mockRejectedValueOnce(
+        Object.assign(new Error('FLOOD'), { seconds: 2, errorMessage: 'FLOOD' })
+      )
+      .mockResolvedValue({} as never)
+    vi.spyOn(TelegramClient.prototype, 'downloadProfilePhoto').mockResolvedValue(
+      Buffer.from([1]) as never
+    )
+    const promise = (await gateway()).chatPhoto(peer)
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(promise).resolves.toEqual(Buffer.from([1]))
+    expect(getEntity).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('isAuthorized', () => {
   const stub = (error?: object): void => {
     vi.spyOn(TelegramClient.prototype, 'invoke').mockImplementation(async (request) => {
