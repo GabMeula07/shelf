@@ -83,7 +83,8 @@ O ideal é **um subdomínio para um contexto**, e é quase o que este projeto pe
 | Conta e credenciais | Generic | `telegram/secrets.ts`, `secure-storage.ts`, telas Setup e Login | 7/10 ✅ |
 | Plataforma desktop | Generic | `index.ts`, `startup.ts`, `navigation.ts`, `paths.ts`, `ipc.ts`, `preload` | 4/10 ❌ |
 | Configurações | Generic | tabela `settings`, `getSetting` e `setSetting` no store | 3/10 ❌ |
-| Organização manual e sincronização | Core (futuro, Plano 2) | ainda não existe; `last_synced_message_id` já está no schema | n/a |
+| Organização manual | Core | `CourseOrganizer` em `modules/catalog` (renomear, mover, criar e apagar módulo); marcas `title_locked` e `position_locked` gravadas, ainda não lidas | n/a |
+| Sincronização de aulas novas | Core (futuro) | ainda não existe; `last_synced_message_id` já está no schema | n/a |
 | Materiais | Supporting (futuro, Plano 4) | tabela `materials` escrita, nunca lida | n/a |
 
 Por que o progresso é Core: o PRD mede o sucesso por "concluir o primeiro módulo" e põe o medo de "perder onde parou" no centro do problema. A regra de conclusão a 90% e a de retomada a 98% (`progress.ts`) são do produto, não técnicas.

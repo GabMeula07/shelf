@@ -32,6 +32,7 @@ let services: {
   identity: Record<string, ReturnType<typeof vi.fn>>
   imports: Record<string, ReturnType<typeof vi.fn>>
   coverBackfill: { run: ReturnType<typeof vi.fn> }
+  organizer: Record<string, ReturnType<typeof vi.fn>>
 }
 
 beforeEach(() => {
@@ -65,7 +66,15 @@ beforeEach(() => {
       cancel: vi.fn(),
       save: vi.fn()
     },
-    coverBackfill: { run: vi.fn(async () => 0) }
+    coverBackfill: { run: vi.fn(async () => 0) },
+    organizer: {
+      renameNode: vi.fn(),
+      renameLesson: vi.fn(),
+      createModule: vi.fn(() => 'novo'),
+      moveNode: vi.fn(),
+      moveLesson: vi.fn(),
+      deleteModule: vi.fn()
+    }
   }
   registerIpc(services as unknown as Parameters<typeof registerIpc>[0])
 })
@@ -85,12 +94,41 @@ describe('IPC', () => {
       'import:save',
       'library:course',
       'library:list',
+      'organize:createModule',
+      'organize:deleteModule',
+      'organize:moveLesson',
+      'organize:moveNode',
+      'organize:renameLesson',
+      'organize:renameNode',
       'player:open',
       'player:openExternally',
       'player:saveProgress',
       'player:setCompleted',
       'player:setSpeed'
     ])
+  })
+
+  it('organize:* calls the organizer with the arguments in order', async () => {
+    await invoke('organize:renameNode', 'n1', 'Novo')
+    await invoke('organize:renameLesson', 'l1', 'Aula')
+    await expect(invoke('organize:createModule', 'c1', 'Módulo')).resolves.toBe('novo')
+    await invoke('organize:moveNode', 'n1', null, 2)
+    await invoke('organize:moveLesson', 'l1', 'n2', 0)
+    await invoke('organize:deleteModule', 'n1')
+    const o = services.organizer
+    expect(o.renameNode).toHaveBeenCalledWith('n1', 'Novo')
+    expect(o.renameLesson).toHaveBeenCalledWith('l1', 'Aula')
+    expect(o.createModule).toHaveBeenCalledWith('c1', 'Módulo')
+    expect(o.moveNode).toHaveBeenCalledWith('n1', null, 2)
+    expect(o.moveLesson).toHaveBeenCalledWith('l1', 'n2', 0)
+    expect(o.deleteModule).toHaveBeenCalledWith('n1')
+  })
+
+  it('organize:moveNode lets the published code cross the IPC', async () => {
+    services.organizer.moveNode.mockImplementation(() => {
+      throw new Error('INVALID_MOVE')
+    })
+    await expect(invoke('organize:moveNode', 'n1', 'n2', 0)).rejects.toThrow(/^INVALID_MOVE$/)
   })
 
   it('player:open rejects an unknown lesson before touching the cache', async () => {

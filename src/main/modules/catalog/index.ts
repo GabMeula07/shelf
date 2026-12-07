@@ -7,6 +7,9 @@ export type {
   CourseStructure,
   CourseSummary,
   ImportedCourse,
+  ImportedLesson,
+  ImportedNode,
   StructureLesson,
   StructureNode
 } from './types'
+export { CourseOrganizer } from './organizer'

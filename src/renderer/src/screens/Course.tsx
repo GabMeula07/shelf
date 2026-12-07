@@ -6,6 +6,7 @@ import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { heading, nextLesson } from '../course-view'
 import { formatClock } from '../format'
 import { lessonLabel } from '../progress-view'
+import { OrganizeTree } from '../organize/OrganizeTree'
 import { useRequest } from '../useRequest'
 
 type Props = {
@@ -126,6 +127,7 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
   const [tree, setTree] = useState<CourseTree | null>(null)
   const [loadError, setLoadError] = useState<ErrorInfo | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [organizing, setOrganizing] = useState(false)
   const marking = useRequest()
   const lastMark = useRef<[string, boolean] | null>(null)
 
@@ -171,11 +173,21 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
         <>
           <div className="course-head">
             <h1>{tree.title}</h1>
-            {next && (
-              <button type="button" className="btn-primary" onClick={() => onPlay(next.id)}>
-                {next.code ? `Continuar ${next.code}` : 'Continuar'}
+            <div className="course-actions">
+              <button
+                type="button"
+                className="btn-ghost"
+                aria-pressed={organizing}
+                onClick={() => setOrganizing((on) => !on)}
+              >
+                {organizing ? 'Concluir' : 'Organizar'}
               </button>
-            )}
+              {next && !organizing && (
+                <button type="button" className="btn-primary" onClick={() => onPlay(next.id)}>
+                  {next.code ? `Continuar ${next.code}` : 'Continuar'}
+                </button>
+              )}
+            </div>
           </div>
           <div className="course-progress dim">
             <div
@@ -198,14 +210,23 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
               onRetry={() => lastMark.current && toggle(...lastMark.current)}
             />
           </div>
-          {tree.modules.map((node) => (
-            <Node key={node.id} node={node} actions={actions} />
-          ))}
-          {tree.unassigned.length > 0 && (
-            <section className="module unassigned">
-              <h2>Sem módulo</h2>
-              <Lessons lessons={tree.unassigned} actions={actions} />
-            </section>
+          {organizing ? (
+            <OrganizeTree
+              tree={tree}
+              onChange={async () => setTree(await window.api.library.course(courseId))}
+            />
+          ) : (
+            <>
+              {tree.modules.map((node) => (
+                <Node key={node.id} node={node} actions={actions} />
+              ))}
+              {tree.unassigned.length > 0 && (
+                <section className="module unassigned">
+                  <h2>Sem módulo</h2>
+                  <Lessons lessons={tree.unassigned} actions={actions} />
+                </section>
+              )}
+            </>
           )}
         </>
       )}
