@@ -30,7 +30,7 @@ describe('openDatabase', () => {
         value: 'v'
       })
       expect(reopened.get<{ user_version: number }>('PRAGMA user_version')).toEqual({
-        user_version: 5
+        user_version: 6
       })
       reopened.close()
     } finally {

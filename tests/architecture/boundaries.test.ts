@@ -17,7 +17,8 @@ const ALLOWED_MODULE_DEPS: Record<string, string[]> = {
   telegram: ['identity'],
   identity: [],
   import: ['telegram', 'course-structure', 'catalog'],
-  playback: ['telegram', 'catalog']
+  playback: ['telegram', 'catalog'],
+  materials: ['telegram', 'catalog', 'course-structure']
 }
 
 // Catraca: só se removem entradas daqui, nunca se adicionam.

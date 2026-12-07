@@ -16,6 +16,8 @@ const TABLE_OWNERS: Record<string, Unit> = {
   progress: 'module:learning',
   cache_entries: 'module:playback',
   offline_lessons: 'module:playback',
+  material_packages: 'module:materials',
+  material_files: 'module:materials',
   settings: 'platform'
 }
 

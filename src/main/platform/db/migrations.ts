@@ -148,6 +148,28 @@ export const MIGRATIONS: readonly string[] = [
     PRIMARY KEY (node_id, lesson_id)
   );
   CREATE INDEX offline_by_lesson ON offline_lessons (lesson_id);
+  `,
+  // v6: materiais extraídos e a ligação de cada arquivo (spec de materiais §Decisões).
+  // Sem FK: o módulo de materiais não depende das tabelas do catálogo.
+  `
+  CREATE TABLE material_packages (
+    course_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    dir TEXT NOT NULL,
+    extracted_at INTEGER NOT NULL,
+    PRIMARY KEY (course_id, name)
+  );
+  CREATE TABLE material_files (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL,
+    package_name TEXT NOT NULL,
+    rel_path TEXT NOT NULL,
+    link_kind TEXT NOT NULL,
+    link_id TEXT NOT NULL,
+    linked_by TEXT NOT NULL,
+    UNIQUE (course_id, package_name, rel_path)
+  );
+  CREATE INDEX material_files_by_link ON material_files (course_id, link_kind, link_id);
   `
 ]
 

@@ -45,6 +45,7 @@ src/
 | identity | (nenhum) |
 | import | telegram, course-structure, catalog |
 | playback | telegram, catalog |
+| materials *(depois da fase 6)* | telegram, catalog, course-structure |
 
 Todo módulo pode importar `shared/` e `platform/`. Só `main/index.ts` e `main/ipc.ts` importam vários módulos.
 
