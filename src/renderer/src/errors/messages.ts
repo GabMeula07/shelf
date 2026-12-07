@@ -41,6 +41,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   INVALID_MOVE: 'Não dá para mover isso para lá.',
   INVALID_TITLE: 'O título não pode ficar vazio nem passar de 200 caracteres.',
   NODE_NOT_FOUND: 'Este item não está mais no curso.',
+  INVALID_CACHE_LIMIT: 'Use um limite de pelo menos 1 GB. O limite anterior continua valendo.',
   CANCELLED: GENERIC,
   UNKNOWN: GENERIC
 }

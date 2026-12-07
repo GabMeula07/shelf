@@ -28,7 +28,7 @@ const playback = { lessonId: 'l1', title: 'Aula' }
 
 let services: {
   learning: Record<string, ReturnType<typeof vi.fn>>
-  playback: { open: ReturnType<typeof vi.fn>; exportLesson: ReturnType<typeof vi.fn> }
+  playback: Record<string, ReturnType<typeof vi.fn>>
   identity: Record<string, ReturnType<typeof vi.fn>>
   imports: Record<string, ReturnType<typeof vi.fn>>
   coverBackfill: { run: ReturnType<typeof vi.fn> }
@@ -51,14 +51,20 @@ beforeEach(() => {
     },
     playback: {
       open: vi.fn(() => 'http://u'),
-      exportLesson: vi.fn(async () => '/tmp/aula.mp4')
+      exportLesson: vi.fn(async () => '/tmp/aula.mp4'),
+      cacheUsage: vi.fn(() => ({ usedBytes: 1, limitBytes: 2 })),
+      setCacheLimit: vi.fn(),
+      listOffline: vi.fn(() => []),
+      makeOffline: vi.fn(),
+      releaseOffline: vi.fn()
     },
     identity: {
       status: vi.fn(),
       setCredentials: vi.fn(),
       sendCode: vi.fn(),
       signIn: vi.fn(async () => 'ok'),
-      checkPassword: vi.fn()
+      checkPassword: vi.fn(),
+      signOut: vi.fn()
     },
     imports: {
       listChats: vi.fn(async () => []),
@@ -86,7 +92,10 @@ describe('IPC', () => {
       'auth:sendCode',
       'auth:setCredentials',
       'auth:signIn',
+      'auth:signOut',
       'auth:status',
+      'cache:setLimit',
+      'cache:usage',
       'chats:list',
       'chats:photo',
       'import:analyze',
@@ -94,6 +103,9 @@ describe('IPC', () => {
       'import:save',
       'library:course',
       'library:list',
+      'offline:list',
+      'offline:make',
+      'offline:release',
       'organize:createModule',
       'organize:deleteModule',
       'organize:moveLesson',
@@ -122,6 +134,30 @@ describe('IPC', () => {
     expect(o.moveNode).toHaveBeenCalledWith('n1', null, 2)
     expect(o.moveLesson).toHaveBeenCalledWith('l1', 'n2', 0)
     expect(o.deleteModule).toHaveBeenCalledWith('n1')
+  })
+
+  it('cache:* and offline:* call the playback with the arguments in order', async () => {
+    await expect(invoke('cache:usage')).resolves.toEqual({ usedBytes: 1, limitBytes: 2 })
+    await invoke('cache:setLimit', 2147483648)
+    await expect(invoke('offline:list')).resolves.toEqual([])
+    await invoke('offline:make', 'n1')
+    await invoke('offline:release', 'n1')
+    const p = services.playback
+    expect(p.setCacheLimit).toHaveBeenCalledWith(2147483648)
+    expect(p.makeOffline).toHaveBeenCalledWith('n1')
+    expect(p.releaseOffline).toHaveBeenCalledWith('n1')
+  })
+
+  it('cache:setLimit lets INVALID_CACHE_LIMIT cross the IPC', async () => {
+    services.playback.setCacheLimit.mockImplementation(() => {
+      throw new Error('INVALID_CACHE_LIMIT')
+    })
+    await expect(invoke('cache:setLimit', 5)).rejects.toThrow(/^INVALID_CACHE_LIMIT$/)
+  })
+
+  it('auth:signOut calls the identity', async () => {
+    await invoke('auth:signOut')
+    expect(services.identity.signOut).toHaveBeenCalledOnce()
   })
 
   it('organize:moveNode lets the published code cross the IPC', async () => {

@@ -1,4 +1,12 @@
-import type { ChatSummary, CourseCard, CourseTree, ImportSummary, LessonPlayback } from './types'
+import type {
+  CacheUsage,
+  ChatSummary,
+  CourseCard,
+  CourseTree,
+  ImportSummary,
+  LessonPlayback,
+  OfflineModule
+} from './types'
 
 export type { ChatSummary }
 
@@ -12,6 +20,8 @@ export interface AppApi {
     sendCode(phone: string): Promise<void>
     signIn(code: string): Promise<'ok' | 'needs-password'>
     checkPassword(password: string): Promise<void>
+    /** Encerra a sessão do Telegram. Biblioteca, progresso e cache ficam. */
+    signOut(): Promise<void>
   }
   chats: {
     list(): Promise<ChatSummary[]>
@@ -44,6 +54,19 @@ export interface AppApi {
     moveLesson(id: string, nodeId: string | null, position: number): Promise<void>
     /** Aulas diretas vão para "Sem módulo"; as seções viram módulos. */
     deleteModule(id: string): Promise<void>
+  }
+  cache: {
+    usage(): Promise<CacheUsage>
+    /** Recusa menos de 1 GB com `INVALID_CACHE_LIMIT`; vale na hora. */
+    setLimit(bytes: number): Promise<void>
+  }
+  /** Módulos baixados por inteiro, fora do limite do cache. */
+  offline: {
+    list(): Promise<OfflineModule[]>
+    /** Começa (ou retoma) o download das aulas do módulo; volta logo, o download segue. */
+    make(nodeId: string): Promise<void>
+    /** Para o download e apaga do disco as aulas do módulo. */
+    release(nodeId: string): Promise<void>
   }
   player: {
     open(lessonId: string): Promise<LessonPlayback & { url: string }>

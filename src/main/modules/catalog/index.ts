@@ -3,6 +3,7 @@ export { CoverStore, toDataUrl } from './cover-store'
 export { readingOrder } from './reading-order'
 export type {
   CatalogLesson,
+  CatalogNode,
   CoursePeer,
   CourseStructure,
   CourseSummary,

@@ -3,14 +3,21 @@ import { trackPointer } from '../lib/glow'
 import { ShelfLogo } from './ShelfLogo'
 
 type Props = {
-  active: 'library' | 'import' | null
+  active: 'library' | 'import' | 'settings' | null
   onLibrary: () => void
   onImport: () => void
+  onSettings: () => void
   children: ReactNode
 }
 
 /** Sidebar, orbs de fundo e a área de conteúdo das telas de dentro do app. */
-export function Shell({ active, onLibrary, onImport, children }: Props): React.JSX.Element {
+export function Shell({
+  active,
+  onLibrary,
+  onImport,
+  onSettings,
+  children
+}: Props): React.JSX.Element {
   return (
     <div className="shell" onPointerMove={trackPointer}>
       <div className="orb shell-orb-a" aria-hidden="true" />
@@ -34,6 +41,14 @@ export function Shell({ active, onLibrary, onImport, children }: Props): React.J
           onClick={onImport}
         >
           Importar curso
+        </button>
+        <button
+          type="button"
+          className="nt"
+          aria-current={active === 'settings' ? 'page' : undefined}
+          onClick={onSettings}
+        >
+          Configurações
         </button>
       </nav>
       <main className="panel">{children}</main>

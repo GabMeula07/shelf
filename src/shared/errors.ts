@@ -30,6 +30,7 @@ export const ERROR_ACTIONS = {
   INVALID_MOVE: 'none',
   INVALID_TITLE: 'none',
   NODE_NOT_FOUND: 'none',
+  INVALID_CACHE_LIMIT: 'none',
   /** A análise foi interrompida a pedido; a tela não mostra este. */
   CANCELLED: 'retry',
   UNKNOWN: 'retry'

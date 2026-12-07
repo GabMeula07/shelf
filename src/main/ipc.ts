@@ -59,6 +59,8 @@ export function registerIpc(services: Services): void {
   handle('auth:signIn', (code: string) => identity.signIn(code))
   handle('auth:checkPassword', (password: string) => identity.checkPassword(password))
 
+  handle('auth:signOut', () => identity.signOut())
+
   handle('chats:list', () => imports.listChats())
   handle('chats:photo', (id: string) => imports.chatPhoto(id))
 
@@ -99,6 +101,12 @@ export function registerIpc(services: Services): void {
     organizer.moveLesson(id, node, at)
   )
   handle('organize:deleteModule', (id: string) => organizer.deleteModule(id))
+
+  handle('cache:usage', () => playback.cacheUsage())
+  handle('cache:setLimit', (bytes: number) => playback.setCacheLimit(bytes))
+  handle('offline:list', () => playback.listOffline())
+  handle('offline:make', (nodeId: string) => playback.makeOffline(nodeId))
+  handle('offline:release', (nodeId: string) => playback.releaseOffline(nodeId))
 
   handle('player:open', (lessonId: string) => ({
     // primeiro o banco: um id desconhecido não chega ao cache nem à URL

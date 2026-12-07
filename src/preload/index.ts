@@ -26,7 +26,8 @@ const api: AppApi = {
     setCredentials: (apiId, apiHash) => invoke('auth:setCredentials', apiId, apiHash),
     sendCode: (phone) => invoke('auth:sendCode', phone),
     signIn: (code) => invoke('auth:signIn', code),
-    checkPassword: (password) => invoke('auth:checkPassword', password)
+    checkPassword: (password) => invoke('auth:checkPassword', password),
+    signOut: () => invoke('auth:signOut')
   },
   chats: { list: () => invoke('chats:list'), photo: (id) => invoke('chats:photo', id) },
   import: {
@@ -47,6 +48,15 @@ const api: AppApi = {
     moveNode: (id, parentId, position) => invoke('organize:moveNode', id, parentId, position),
     moveLesson: (id, nodeId, position) => invoke('organize:moveLesson', id, nodeId, position),
     deleteModule: (id) => invoke('organize:deleteModule', id)
+  },
+  cache: {
+    usage: () => invoke('cache:usage'),
+    setLimit: (bytes) => invoke('cache:setLimit', bytes)
+  },
+  offline: {
+    list: () => invoke('offline:list'),
+    make: (nodeId) => invoke('offline:make', nodeId),
+    release: (nodeId) => invoke('offline:release', nodeId)
   },
   player: {
     open: (lessonId) => invoke('player:open', lessonId),

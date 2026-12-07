@@ -43,6 +43,7 @@ export class TelegramConnection {
     sendCode: (phone) => this.call((gw) => gw.sendCode(phone)),
     signIn: (code) => this.persisting((gw) => gw.signIn(code)),
     checkPassword: (password) => this.persisting((gw) => gw.checkPassword(password)),
+    logOut: () => this.call((gw) => gw.logOut?.() ?? Promise.resolve()),
     listChats: () => this.call((gw) => gw.listChats()),
     chatPhoto: (peer) => this.call((gw) => gw.chatPhoto(peer)),
     iterHistory: (...args) => this.history(...args),

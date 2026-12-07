@@ -3,6 +3,7 @@ import type { Db } from '../../platform/db/database'
 import { readingOrder } from './reading-order'
 import type {
   CatalogLesson,
+  CatalogNode,
   CoursePeer,
   CourseStructure,
   CourseSummary,
@@ -224,6 +225,37 @@ export class CatalogRepository {
       courseId
     )
     return buildStructure(course, nodes, lessons)
+  }
+
+  /** Um módulo ou seção e os ids de todas as suas aulas, seções incluídas. */
+  getNode(nodeId: string): CatalogNode {
+    const row = this.db.get<{ course_id: string }>(
+      'SELECT course_id FROM nodes WHERE id = ?',
+      nodeId
+    )
+    if (!row) throw new Error('NODE_NOT_FOUND')
+    const structure = this.getCourseStructure(row.course_id)
+    const find = (nodes: StructureNode[]): StructureNode | null => {
+      for (const node of nodes) {
+        const found = node.id === nodeId ? node : find(node.children)
+        if (found) return found
+      }
+      return null
+    }
+    const node = find(structure.modules)
+    if (!node) throw new Error('NODE_NOT_FOUND')
+    const lessonIds = (n: StructureNode): string[] => [
+      ...n.lessons.map((l) => l.id),
+      ...n.children.flatMap(lessonIds)
+    ]
+    return {
+      id: node.id,
+      courseId: structure.id,
+      courseTitle: structure.title,
+      title: node.title,
+      number: node.number,
+      lessonIds: lessonIds(node)
+    }
   }
 
   getLesson(lessonId: string): CatalogLesson {

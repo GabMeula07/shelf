@@ -1,12 +1,13 @@
 import { ArrowLeft, Check, ChevronRight, Circle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
+import type { CourseTree, LessonView, NodeView, OfflineModule } from '../../../shared/types'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { heading, nextLesson } from '../course-view'
-import { formatClock } from '../format'
+import { formatClock, formatBytes, offlinePercent } from '../format'
 import { lessonLabel } from '../progress-view'
 import { OrganizeTree } from '../organize/OrganizeTree'
+import { useOffline } from '../useOffline'
 import { useRequest } from '../useRequest'
 
 type Props = {
@@ -18,6 +19,49 @@ type Props = {
 type Actions = {
   play: (lessonId: string) => void
   toggle: (lessonId: string, completed: boolean) => void
+  offline: Map<string, OfflineModule>
+  makeOffline: (nodeId: string) => void
+  releaseOffline: (nodeId: string) => void
+}
+
+function OfflineRow({ node, actions }: { node: NodeView; actions: Actions }): React.JSX.Element {
+  const current = actions.offline.get(node.id)
+  const name = heading(node)
+  if (!current) {
+    return (
+      <div className="offline-row">
+        <button type="button" className="btn-ghost" onClick={() => actions.makeOffline(node.id)}>
+          Disponibilizar offline
+        </button>
+        <span className="faint">Baixa as aulas inteiras; ficam fora do limite do cache.</span>
+      </div>
+    )
+  }
+  const percent = offlinePercent(current.cachedBytes, current.totalBytes)
+  return (
+    <div className="offline-row">
+      <span className="dim" role="status">
+        {current.state === 'done'
+          ? `Disponível offline · ${formatBytes(current.cachedBytes)}`
+          : current.state === 'downloading'
+            ? `Baixando… ${percent}%`
+            : `Download parado em ${percent}%`}
+      </span>
+      {current.state === 'paused' && (
+        <button type="button" className="btn-ghost" onClick={() => actions.makeOffline(node.id)}>
+          Continuar
+        </button>
+      )}
+      <button
+        type="button"
+        className="btn-ghost"
+        aria-label={`Liberar espaço do módulo ${name}`}
+        onClick={() => actions.releaseOffline(node.id)}
+      >
+        Liberar espaço
+      </button>
+    </div>
+  )
 }
 
 // Fora do componente: o que está aberto ou fechado continua assim na volta do player.
@@ -100,6 +144,7 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
             </span>
           </span>
         </summary>
+        <OfflineRow node={node} actions={actions} />
         {content}
       </details>
     )
@@ -129,6 +174,8 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
   const [attempt, setAttempt] = useState(0)
   const [organizing, setOrganizing] = useState(false)
   const marking = useRequest()
+  const offlineRequest = useRequest()
+  const { modules: offlineModules, refresh: refreshOffline } = useOffline()
   const lastMark = useRef<[string, boolean] | null>(null)
 
   // só o banco local: funciona sem conexão
@@ -157,7 +204,21 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
     setAttempt((n) => n + 1)
   }
 
-  const actions: Actions = { play: onPlay, toggle }
+  const actions: Actions = {
+    play: onPlay,
+    toggle,
+    offline: new Map(offlineModules.map((m) => [m.nodeId, m])),
+    makeOffline: (nodeId) =>
+      void offlineRequest.run(async () => {
+        await window.api.offline.make(nodeId)
+        await refreshOffline()
+      }),
+    releaseOffline: (nodeId) =>
+      void offlineRequest.run(async () => {
+        await window.api.offline.release(nodeId)
+        await refreshOffline()
+      })
+  }
   const next = tree ? nextLesson(tree) : null
 
   return (
@@ -209,6 +270,7 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
               request={marking}
               onRetry={() => lastMark.current && toggle(...lastMark.current)}
             />
+            <ErrorBox request={offlineRequest} />
           </div>
           {organizing ? (
             <OrganizeTree

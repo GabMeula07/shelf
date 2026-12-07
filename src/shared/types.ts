@@ -78,3 +78,20 @@ export type ImportSummary = {
 
 /** Um chat que pode virar curso. `id` é opaco para a tela. */
 export type ChatSummary = { id: string; title: string; kind: 'channel' | 'group' }
+
+/** O que conta no limite do cache de vídeo (aulas offline ficam de fora). */
+export type CacheUsage = { usedBytes: number; limitBytes: number }
+
+/** Um módulo (ou seção) disponível offline. */
+export type OfflineModule = {
+  nodeId: string
+  courseId: string
+  courseTitle: string
+  title: string
+  number: string | null
+  lessonCount: number
+  cachedBytes: number
+  totalBytes: number
+  /** `downloading`: baixando agora ou na fila; `paused`: incompleto e parado; `done`: tudo no disco. */
+  state: 'downloading' | 'paused' | 'done'
+}

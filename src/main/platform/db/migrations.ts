@@ -139,6 +139,15 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE nodes ADD COLUMN position_locked INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE lessons ADD COLUMN title_locked INTEGER NOT NULL DEFAULT 0;
   ALTER TABLE lessons ADD COLUMN position_locked INTEGER NOT NULL DEFAULT 0;
+  `,
+  // v5: módulos disponíveis offline (spec §8.5). Sem FK: um módulo nunca apaga linhas de outro.
+  `
+  CREATE TABLE offline_lessons (
+    node_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    PRIMARY KEY (node_id, lesson_id)
+  );
+  CREATE INDEX offline_by_lesson ON offline_lessons (lesson_id);
   `
 ]
 

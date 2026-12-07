@@ -2,6 +2,7 @@ import type { AuthStatus } from '../../../shared/api'
 import type { Account, SecretStore } from './types'
 
 const STATUS_TIMEOUT_MS = 8000
+const SIGN_OUT_TIMEOUT_MS = 5000
 
 /** Dono das credenciais e da sessão: diz em que passo do login o usuário está. */
 export class Identity {
@@ -40,6 +41,30 @@ export class Identity {
     const hash = typeof apiHash === 'string' ? apiHash.trim() : ''
     if (!Number.isInteger(apiId) || apiId <= 0 || !hash) throw new Error('INVALID_CREDENTIALS')
     this.store.save({ apiId, apiHash: hash, session: '' })
+    this.account.reset()
+  }
+
+  /**
+   * Encerra a sessão: pede ao Telegram que a revogue (sem rede, só apaga a cópia local) e
+   * guarda as credenciais da API para o próximo login. Biblioteca e progresso não são tocados.
+   */
+  async signOut(): Promise<void> {
+    let timer: NodeJS.Timeout | undefined
+    await Promise.race([
+      this.account.logOut().catch(() => {}),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, SIGN_OUT_TIMEOUT_MS)
+      })
+    ])
+    clearTimeout(timer)
+    const saved = this.store.load()
+    if (saved) {
+      try {
+        this.store.save({ ...saved, session: '' })
+      } catch {
+        this.store.clear()
+      }
+    }
     this.account.reset()
   }
 

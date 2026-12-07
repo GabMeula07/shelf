@@ -54,6 +54,9 @@ async function startServices(): Promise<void> {
     sendCode: (phone) => gw.sendCode(phone),
     signIn: (code) => gw.signIn(code),
     checkPassword: (password) => gw.checkPassword(password),
+    logOut: async () => {
+      await gw.logOut?.()
+    },
     reset: () => connection.close()
   })
   const coverBackfill = new CoverBackfill(connection.gateway, catalog, covers)

@@ -7,6 +7,7 @@ import { Course } from './screens/Course'
 import { Library } from './screens/Library'
 import { Login } from './screens/Login'
 import { Player } from './screens/Player'
+import { Settings } from './screens/Settings'
 import { Setup } from './screens/Setup'
 
 type Screen = AuthStatus | 'loading'
@@ -15,6 +16,7 @@ type Screen = AuthStatus | 'loading'
 type View =
   | { name: 'library' }
   | { name: 'import' }
+  | { name: 'settings' }
   | { name: 'course'; courseId: string }
   | { name: 'player'; courseId: string; lessonId: string }
 
@@ -98,6 +100,18 @@ function App(): React.JSX.Element {
               onSessionExpired={sessionExpired}
             />
           )
+        case 'settings':
+          return (
+            <Settings
+              onBack={toLibrary}
+              onOpenCourse={toCourse}
+              onSignedOut={() => {
+                // a próxima conversa com o main diz que falta entrar de novo
+                setView({ name: 'library' })
+                setScreen('needs-login')
+              }}
+            />
+          )
         case 'course':
           return (
             <Course
@@ -119,9 +133,10 @@ function App(): React.JSX.Element {
     }
     return (
       <Shell
-        active={view.name === 'import' ? 'import' : 'library'}
+        active={view.name === 'import' || view.name === 'settings' ? view.name : 'library'}
         onLibrary={toLibrary}
         onImport={() => setView({ name: 'import' })}
+        onSettings={() => setView({ name: 'settings' })}
       >
         {content()}
       </Shell>
