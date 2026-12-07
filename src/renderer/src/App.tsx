@@ -6,6 +6,7 @@ import { ChatPicker } from './screens/ChatPicker'
 import { Course } from './screens/Course'
 import { Library } from './screens/Library'
 import { Login } from './screens/Login'
+import { Materials } from './screens/Materials'
 import { Player } from './screens/Player'
 import { Settings } from './screens/Settings'
 import { Setup } from './screens/Setup'
@@ -18,6 +19,7 @@ type View =
   | { name: 'import' }
   | { name: 'settings' }
   | { name: 'course'; courseId: string }
+  | { name: 'materials'; courseId: string }
   | { name: 'player'; courseId: string; lessonId: string }
 
 function App(): React.JSX.Element {
@@ -119,8 +121,11 @@ function App(): React.JSX.Element {
               courseId={view.courseId}
               onBack={toLibrary}
               onPlay={(lessonId) => toPlayer(view.courseId, lessonId)}
+              onMaterials={() => setView({ name: 'materials', courseId: view.courseId })}
             />
           )
+        case 'materials':
+          return <Materials courseId={view.courseId} onBack={() => toCourse(view.courseId)} />
         case 'player':
           return (
             <Player

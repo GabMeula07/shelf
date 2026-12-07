@@ -3,6 +3,7 @@ import { parseCaption } from '../../../../src/main/modules/course-structure/capt
 import {
   normalizeTitle,
   sameNode,
+  sameNumber,
   splitNumber
 } from '../../../../src/main/modules/course-structure/normalize'
 import { CAP_F001, CAP_F058, CAP_BONUS_F002 } from '../../../fixtures/messages'
@@ -126,5 +127,17 @@ describe('parseCaption headings', () => {
   it('extracts the number without a code only when a hyphen follows', () => {
     expect(parseCaption('2.1 - B')).toMatchObject({ code: null, number: '2.1', title: 'B' })
     expect(parseCaption('10 dicas')).toMatchObject({ code: null, number: null, title: '10 dicas' })
+  })
+})
+
+describe('sameNumber', () => {
+  it('ignora zeros à esquerda em cada parte', () => {
+    expect(sameNumber('04.02', '4.2')).toBe(true)
+    expect(sameNumber('4.2', '4.2')).toBe(true)
+  })
+
+  it('não confunde números de tamanhos diferentes', () => {
+    expect(sameNumber('4.2', '4.20')).toBe(false)
+    expect(sameNumber('1', '1.0')).toBe(false)
   })
 })

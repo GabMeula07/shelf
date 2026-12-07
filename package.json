@@ -33,6 +33,7 @@
   "dependencies": {
     "@electron-toolkit/utils": "^4.0.0",
     "animejs": "^4.5.0",
+    "fflate": "^0.8.3",
     "telegram": "^2.26.22"
   },
   "devDependencies": {

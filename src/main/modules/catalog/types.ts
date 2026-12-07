@@ -50,6 +50,13 @@ export type CourseSummary = {
   coverPath: string | null
 }
 
+export type CatalogMaterial = {
+  id: string
+  messageId: number
+  fileName: string
+  sizeBytes: number
+}
+
 export type CatalogLesson = StructureLesson & {
   courseId: string
   peer: CoursePeer

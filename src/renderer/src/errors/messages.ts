@@ -42,6 +42,7 @@ const MESSAGES: Record<ErrorCode, string> = {
   INVALID_TITLE: 'O título não pode ficar vazio nem passar de 200 caracteres.',
   NODE_NOT_FOUND: 'Este item não está mais no curso.',
   INVALID_CACHE_LIMIT: 'Use um limite de pelo menos 1 GB. O limite anterior continua valendo.',
+  MATERIAL_NOT_FOUND: 'Este material não está mais no curso.',
   CANCELLED: GENERIC,
   UNKNOWN: GENERIC
 }

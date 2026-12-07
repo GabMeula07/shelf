@@ -33,6 +33,7 @@ let services: {
   imports: Record<string, ReturnType<typeof vi.fn>>
   coverBackfill: { run: ReturnType<typeof vi.fn> }
   organizer: Record<string, ReturnType<typeof vi.fn>>
+  materials: Record<string, ReturnType<typeof vi.fn>>
 }
 
 beforeEach(() => {
@@ -80,6 +81,13 @@ beforeEach(() => {
       moveNode: vi.fn(),
       moveLesson: vi.fn(),
       deleteModule: vi.fn()
+    },
+    materials: {
+      list: vi.fn(() => ({ packages: [], files: [] })),
+      download: vi.fn(),
+      forLesson: vi.fn(() => []),
+      link: vi.fn(),
+      resolve: vi.fn((id: string, what: string) => `/dados/${id}/${what}`)
     }
   }
   registerIpc(services as unknown as Parameters<typeof registerIpc>[0])
@@ -103,6 +111,12 @@ describe('IPC', () => {
       'import:save',
       'library:course',
       'library:list',
+      'materials:download',
+      'materials:forLesson',
+      'materials:link',
+      'materials:list',
+      'materials:open',
+      'materials:openFolder',
       'offline:list',
       'offline:make',
       'offline:release',
@@ -153,6 +167,39 @@ describe('IPC', () => {
       throw new Error('INVALID_CACHE_LIMIT')
     })
     await expect(invoke('cache:setLimit', 5)).rejects.toThrow(/^INVALID_CACHE_LIMIT$/)
+  })
+
+  it('materials:* calls the service with the arguments in order', async () => {
+    await expect(invoke('materials:list', 'c1')).resolves.toEqual({ packages: [], files: [] })
+    await invoke('materials:download', 'c1', 'p1')
+    await expect(invoke('materials:forLesson', 'l1')).resolves.toEqual([])
+    await invoke('materials:link', 'f1', 'node', 'n1')
+    const m = services.materials
+    expect(m.list).toHaveBeenCalledWith('c1')
+    expect(m.download).toHaveBeenCalledWith('c1', 'p1')
+    expect(m.forLesson).toHaveBeenCalledWith('l1')
+    expect(m.link).toHaveBeenCalledWith('f1', { kind: 'node', id: 'n1' })
+  })
+
+  it('materials:open and openFolder open the resolved path with the system', async () => {
+    openPath.mockResolvedValue('')
+    await invoke('materials:open', 'f1')
+    await invoke('materials:openFolder', 'f1')
+    expect(openPath).toHaveBeenNthCalledWith(1, '/dados/f1/file')
+    expect(openPath).toHaveBeenNthCalledWith(2, '/dados/f1/folder')
+  })
+
+  it('materials:open rejects with OPEN_FAILED when the system cannot open it', async () => {
+    openPath.mockResolvedValue('não abriu')
+    await expect(invoke('materials:open', 'f1')).rejects.toThrow(/^OPEN_FAILED$/)
+  })
+
+  it('materials:open lets MATERIAL_NOT_FOUND cross the IPC', async () => {
+    services.materials.resolve.mockImplementation(() => {
+      throw new Error('MATERIAL_NOT_FOUND')
+    })
+    await expect(invoke('materials:open', 'x')).rejects.toThrow(/^MATERIAL_NOT_FOUND$/)
+    expect(openPath).not.toHaveBeenCalled()
   })
 
   it('auth:signOut calls the identity', async () => {

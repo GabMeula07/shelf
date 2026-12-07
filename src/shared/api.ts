@@ -2,8 +2,10 @@ import type {
   CacheUsage,
   ChatSummary,
   CourseCard,
+  CourseMaterials,
   CourseTree,
   ImportSummary,
+  LessonMaterialGroup,
   LessonPlayback,
   OfflineModule
 } from './types'
@@ -67,6 +69,18 @@ export interface AppApi {
     make(nodeId: string): Promise<void>
     /** Para o download e apaga do disco as aulas do módulo. */
     release(nodeId: string): Promise<void>
+  }
+  /** Materiais do curso: baixados só quando o usuário pede e ligados à aula certa. */
+  materials: {
+    list(courseId: string): Promise<CourseMaterials>
+    /** Enfileira o pacote e volta; `list` mostra o estado enquanto ele baixa. */
+    download(courseId: string, packageId: string): Promise<void>
+    /** Os arquivos ligados à aula, à seção, ao módulo e ao curso, nessa ordem. */
+    forLesson(lessonId: string): Promise<LessonMaterialGroup[]>
+    /** Muda a ligação à mão; uma nova extração do pacote não a desfaz. */
+    link(fileId: string, kind: 'lesson' | 'node' | 'course', id: string): Promise<void>
+    open(fileId: string): Promise<void>
+    openFolder(fileId: string): Promise<void>
   }
   player: {
     open(lessonId: string): Promise<LessonPlayback & { url: string }>

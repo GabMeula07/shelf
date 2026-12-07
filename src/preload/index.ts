@@ -58,6 +58,14 @@ const api: AppApi = {
     make: (nodeId) => invoke('offline:make', nodeId),
     release: (nodeId) => invoke('offline:release', nodeId)
   },
+  materials: {
+    list: (courseId) => invoke('materials:list', courseId),
+    download: (courseId, packageId) => invoke('materials:download', courseId, packageId),
+    forLesson: (lessonId) => invoke('materials:forLesson', lessonId),
+    link: (fileId, kind, id) => invoke('materials:link', fileId, kind, id),
+    open: (fileId) => invoke('materials:open', fileId),
+    openFolder: (fileId) => invoke('materials:openFolder', fileId)
+  },
   player: {
     open: (lessonId) => invoke('player:open', lessonId),
     saveProgress: (lessonId, positionSec, durationSec) =>

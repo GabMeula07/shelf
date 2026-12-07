@@ -17,6 +17,9 @@ export function splitNumber(s: string): NumberedTitle {
 // "02.01" and "2.1" are the same number
 const integerParts = (n: string): string => n.split('.').map(Number).join('.')
 
+/** "04.02" e "4.2" são o mesmo número; "4.2" e "4.20" não. */
+export const sameNumber = (a: string, b: string): boolean => integerParts(a) === integerParts(b)
+
 export function sameNode(a: NumberedTitle, b: NumberedTitle): boolean {
   const titleA = normalizeTitle(a.title)
   const titleB = normalizeTitle(b.title)

@@ -12,6 +12,7 @@ import { paths } from './platform/paths'
 import { Settings } from './platform/settings'
 import { CatalogRepository, CourseOrganizer, CoverStore } from './modules/catalog'
 import { Learning, ProgressRepository } from './modules/learning'
+import { Materials } from './modules/materials'
 import { Playback } from './modules/playback'
 import { quitAfter } from './platform/shutdown'
 import { startOrQuit } from './platform/startup'
@@ -59,6 +60,13 @@ async function startServices(): Promise<void> {
     },
     reset: () => connection.close()
   })
+  const materials = new Materials({
+    db,
+    catalog,
+    gateway: connection.gateway,
+    rootDir: paths.materialsDir(),
+    tmpDir: tmpdir()
+  })
   const coverBackfill = new CoverBackfill(connection.gateway, catalog, covers)
   registerIpc({
     identity,
@@ -66,7 +74,8 @@ async function startServices(): Promise<void> {
     playback,
     imports,
     coverBackfill,
-    organizer: new CourseOrganizer(db)
+    organizer: new CourseOrganizer(db),
+    materials
   })
 
   // o cache se fecha antes: downloads e exportações que terminarem depois não tocam o banco
@@ -74,6 +83,7 @@ async function startServices(): Promise<void> {
     'will-quit',
     quitAfter(
       async () => {
+        materials.stop()
         await playback.stop()
         db.close()
       },

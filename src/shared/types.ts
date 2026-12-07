@@ -95,3 +95,38 @@ export type OfflineModule = {
   /** `downloading`: baixando agora ou na fila; `paused`: incompleto e parado; `done`: tudo no disco. */
   state: 'downloading' | 'paused' | 'done'
 }
+
+/** Um pacote de materiais do curso: um arquivo ou as partes que formam um arquivo. */
+export type MaterialPackageView = {
+  id: string
+  name: string
+  kind: 'zip' | 'archive' | 'file'
+  parts: number
+  sizeBytes: number
+  state: 'pending' | 'downloading' | 'ready' | 'failed'
+}
+
+export type MaterialLinkView = {
+  kind: 'lesson' | 'node' | 'course'
+  id: string
+  /** Para a tela: "Aula 4.2 · Título", o título do módulo ou seção, ou "Materiais do curso". */
+  label: string
+}
+
+export type MaterialFileView = {
+  id: string
+  name: string
+  relPath: string
+  packageName: string
+  link: MaterialLinkView
+  linkedBy: 'rule' | 'manual'
+}
+
+export type CourseMaterials = { packages: MaterialPackageView[]; files: MaterialFileView[] }
+
+/** Os materiais de uma aula, do mais específico ao mais geral. */
+export type LessonMaterialGroup = {
+  scope: 'lesson' | 'section' | 'module' | 'course'
+  label: string
+  files: MaterialFileView[]
+}

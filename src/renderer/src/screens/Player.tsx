@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import type { AppApi } from '../../../shared/api'
 import type { CourseTree } from '../../../shared/types'
 import { heading, sectionOf } from '../course-view'
+import { LessonMaterials } from '../materials/LessonMaterials'
 import { lessonLabel } from '../progress-view'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
@@ -337,7 +338,10 @@ function Video({ playback, stage, onOpenLesson }: VideoProps): React.JSX.Element
         {saveFailed && <p role="alert">Não foi possível salvar o progresso.</p>}
         <p className="faint hint">Espaço: tocar/pausar · ← →: 10 s · N: próxima · F: tela cheia</p>
       </div>
-      <SectionPanel courseId={courseId} lessonId={lessonId} onOpenLesson={onOpenLesson} />
+      <div className="player-side">
+        <SectionPanel courseId={courseId} lessonId={lessonId} onOpenLesson={onOpenLesson} />
+        <LessonMaterials lessonId={lessonId} />
+      </div>
     </div>
   )
 }
