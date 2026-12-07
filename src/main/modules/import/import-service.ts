@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { ChatSummary, ImportSummary } from '../../../shared/types'
-import type { CatalogRepository } from '../catalog'
+import { toDataUrl, type CatalogRepository, type CoverStore } from '../catalog'
 import {
   classify,
   pruneEmpty,
@@ -22,7 +22,13 @@ export type AnalysisListeners = {
 /** Estável entre listas e sem `accessHash`. */
 const chatId = (peer: PeerRef): string => `${peer.kind}:${peer.id}`
 
-type Draft = { peer: PeerRef; title: string; course: ClassifiedCourse; lastMessageId: number }
+type Draft = {
+  peer: PeerRef
+  title: string
+  course: ClassifiedCourse
+  lastMessageId: number
+  photo: Buffer | null
+}
 
 const countLessons = (nodes: DraftNode[]): number =>
   nodes.reduce((sum, node) => sum + node.lessons.length + countLessons(node.children), 0)
@@ -37,7 +43,8 @@ export class ImportService {
 
   constructor(
     private readonly gw: TelegramGateway,
-    private readonly catalog: CatalogRepository
+    private readonly catalog: CatalogRepository,
+    private readonly covers?: CoverStore
   ) {}
 
   /** Abortada, para na próxima mensagem, não guarda rascunho e rejeita com `CANCELLED`. */
@@ -67,8 +74,13 @@ export class ImportService {
     const lessons = countLessons(course.modules) + course.unassigned.length
     if (!lessons) throw new Error('NO_VIDEOS')
 
+    assertWanted()
+    // a photo is decoration: its failure never fails the analysis
+    const photo = await this.fetchPhoto(chat.peer)
+    assertWanted()
+
     const draftId = randomUUID()
-    this.drafts.set(draftId, { peer: chat.peer, title: chat.title, course, lastMessageId })
+    this.drafts.set(draftId, { peer: chat.peer, title: chat.title, course, lastMessageId, photo })
     return {
       draftId,
       title: chat.title,
@@ -77,6 +89,7 @@ export class ImportService {
       lessons,
       unassigned: course.unassigned.length,
       extras: course.extras.map(({ messageId, title }) => ({ messageId, title })),
+      coverDataUrl: photo ? toDataUrl(photo) : null,
       materials: course.materials.length
     }
   }
@@ -117,7 +130,7 @@ export class ImportService {
   save(draftId: string, options: { includeExtras?: boolean } = {}): string {
     const draft = this.drafts.get(draftId)
     if (!draft) throw new Error('DRAFT_NOT_FOUND')
-    const { peer, title, course, lastMessageId } = draft
+    const { peer, title, course, lastMessageId, photo } = draft
     this.assertNotImported(peer)
     const courseId = this.catalog.saveImportedCourse(
       peer,
@@ -131,10 +144,30 @@ export class ImportService {
       },
       lastMessageId
     )
+    this.storeCover(courseId, photo)
     // only after the catalog save succeeded: a failed save can be retried
     this.drafts.delete(draftId)
     if (this.current === draftId) this.current = null
     return courseId
+  }
+
+  private async fetchPhoto(peer: PeerRef): Promise<Buffer | null> {
+    try {
+      return await this.gw.chatPhoto(peer)
+    } catch {
+      return null
+    }
+  }
+
+  /** Best effort: the course is already saved, a missing cover only means the generated one. */
+  private storeCover(courseId: string, photo: Buffer | null): void {
+    if (!this.covers) return
+    try {
+      const path = photo ? this.covers.save(courseId, photo) : null
+      this.catalog.setCover(courseId, path, Date.now())
+    } catch {
+      // ignored on purpose
+    }
   }
 
   private discardCurrent(): void {

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { ImportSummary } from '../../../shared/types'
+import { ChatAvatar } from '../components/ChatAvatar'
 import { ErrorBox } from '../ErrorBox'
 import { useRequest } from '../useRequest'
 
@@ -33,7 +34,10 @@ export function ImportPreview(props: Props): React.JSX.Element {
 
   return (
     <div className="import import-narrow">
-      <h1 className="import-title">{summary.title}</h1>
+      <div className="import-head">
+        <ChatAvatar id={summary.draftId} title={summary.title} src={summary.coverDataUrl} large />
+        <h1 className="import-title">{summary.title}</h1>
+      </div>
       <div role="status" className="dim">
         Organização: <strong className="strong">{STRATEGY[summary.strategy]}</strong>
       </div>

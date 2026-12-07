@@ -1,6 +1,10 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
+/** `data:` URL de uma imagem JPEG. */
+export const toDataUrl = (image: Buffer): string =>
+  `data:image/jpeg;base64,${image.toString('base64')}`
+
 /** Fotos de chat guardadas em disco, uma por curso. */
 export class CoverStore {
   constructor(private readonly dir: string) {}
@@ -15,7 +19,7 @@ export class CoverStore {
   dataUrl(path: string | null): string | null {
     if (!path) return null
     try {
-      return `data:image/jpeg;base64,${readFileSync(path).toString('base64')}`
+      return toDataUrl(readFileSync(path))
     } catch {
       return null
     }

@@ -1,5 +1,5 @@
 export { CatalogRepository } from './catalog-repository'
-export { CoverStore } from './cover-store'
+export { CoverStore, toDataUrl } from './cover-store'
 export { readingOrder } from './reading-order'
 export type {
   CatalogLesson,

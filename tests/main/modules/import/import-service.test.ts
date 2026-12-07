@@ -1,9 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import { CatalogRepository } from '../../../../src/main/modules/catalog'
+import { CatalogRepository, CoverStore } from '../../../../src/main/modules/catalog'
 import { Learning, ProgressRepository } from '../../../../src/main/modules/learning'
 import { openDatabase, type Db } from '../../../../src/main/platform/db/database'
 import { ImportService } from '../../../../src/main/modules/import/import-service'
@@ -91,6 +91,7 @@ describe('analyze', () => {
       lessons: 2,
       unassigned: 0,
       extras: [],
+      coverDataUrl: null,
       materials: 1
     })
     expect(learning.listCourses()).toEqual([])
@@ -127,6 +128,45 @@ describe('analyze', () => {
     const again = new ImportService(gateway, catalog).analyze(chat, () => {})
     await expect(again).rejects.toThrow(new Error('ALREADY_IMPORTED'))
     expect(iterHistory).not.toHaveBeenCalled()
+  })
+})
+
+describe('foto do chat', () => {
+  const photo = Buffer.from('img')
+  const withPhoto = (chatPhoto: () => Promise<Buffer | null>): ImportService => {
+    const { gateway } = fakeGateway(history)
+    return new ImportService(
+      { ...gateway, chatPhoto } as unknown as TelegramGateway,
+      catalog,
+      new CoverStore(join(dir, 'covers'))
+    )
+  }
+
+  it('brings the photo as a data URL in the summary', async () => {
+    const summary = await withPhoto(async () => photo).analyze(chat, () => {})
+    expect(summary.coverDataUrl).toBe(`data:image/jpeg;base64,${photo.toString('base64')}`)
+  })
+
+  it('stores the photo with the course', async () => {
+    const imports = withPhoto(async () => photo)
+    const id = imports.save((await imports.analyze(chat, () => {})).draftId)
+    expect(existsSync(join(dir, 'covers', `${id}.jpg`))).toBe(true)
+    expect(catalog.listCourses()[0].coverPath).toBe(join(dir, 'covers', `${id}.jpg`))
+  })
+
+  it('has no cover when the chat has no photo', async () => {
+    const imports = withPhoto(async () => null)
+    const summary = await imports.analyze(chat, () => {})
+    expect(summary.coverDataUrl).toBeNull()
+    const id = imports.save(summary.draftId)
+    expect(existsSync(join(dir, 'covers', `${id}.jpg`))).toBe(false)
+  })
+
+  it('does not fail the analysis when the photo fails', async () => {
+    const imports = withPhoto(async () => {
+      throw new Error('boom')
+    })
+    await expect(imports.analyze(chat, () => {})).resolves.toMatchObject({ coverDataUrl: null })
   })
 })
 

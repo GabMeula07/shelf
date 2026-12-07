@@ -69,6 +69,8 @@ export type ImportSummary = {
   unassigned: number
   /** Vídeos fora do curso (provável propaganda do fim do chat); o usuário pode incluí-los. */
   extras: { messageId: number; title: string }[]
+  /** Foto do chat como `data:` URL, ou null (a tela usa a capa gerada). */
+  coverDataUrl: string | null
   materials: number
 }
 
