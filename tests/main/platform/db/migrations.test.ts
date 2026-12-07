@@ -129,6 +129,24 @@ const insertLesson = (id: string, courseId: string, messageId: number, nodeId = 
            VALUES ('${id}', '${courseId}', ${nodeId}, ${messageId}, 't', 1, 1, 'video/mp4', 0, 'guide')`)
 }
 
+describe('migração v4', () => {
+  it('acrescenta as marcas de edição em nodes e lessons, desligadas por padrão', () => {
+    migrate(db)
+    db.exec(`INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at)
+             VALUES ('c1', '{}', 'C', 'guide', 0, 0)`)
+    db.exec(
+      `INSERT INTO nodes (id, course_id, kind, title, ord) VALUES ('n1', 'c1', 'module', 'M', 0)`
+    )
+    insertLesson('l1', 'c1', 1)
+    expect(db.prepare('SELECT title_locked, position_locked FROM nodes').all()).toEqual([
+      { title_locked: 0, position_locked: 0 }
+    ])
+    expect(db.prepare('SELECT title_locked, position_locked FROM lessons').all()).toEqual([
+      { title_locked: 0, position_locked: 0 }
+    ])
+  })
+})
+
 describe('migração v3', () => {
   it('acrescenta as colunas de capa, nulas nos cursos existentes', () => {
     seedV1(db)

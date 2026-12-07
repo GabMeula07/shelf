@@ -132,6 +132,13 @@ export const MIGRATIONS: readonly string[] = [
   `
   ALTER TABLE courses ADD COLUMN cover_path TEXT;
   ALTER TABLE courses ADD COLUMN cover_checked_at INTEGER;
+  `,
+  // v4: marcas do que o usuário editou em Organizar curso (spec §6: title_locked, position_locked).
+  `
+  ALTER TABLE nodes ADD COLUMN title_locked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE nodes ADD COLUMN position_locked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE lessons ADD COLUMN title_locked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE lessons ADD COLUMN position_locked INTEGER NOT NULL DEFAULT 0;
   `
 ]
 
@@ -155,7 +162,14 @@ export const RESERVED_COLUMNS: readonly { table: string; column: string; reserve
     column: 'classified_by',
     reservedFor: 'reorganização manual e sincronização (spec §6, §8.8)'
   },
-  { table: 'materials', column: '*', reservedFor: 'materiais (spec §8.7)' }
+  { table: 'materials', column: '*', reservedFor: 'materiais (spec §8.7)' },
+  ...['nodes', 'lessons'].flatMap((table) =>
+    ['title_locked', 'position_locked'].map((column) => ({
+      table,
+      column,
+      reservedFor: 'sincronização: não desfazer o que o usuário editou em Organizar curso'
+    }))
+  )
 ]
 
 /**
