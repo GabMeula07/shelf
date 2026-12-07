@@ -57,3 +57,14 @@ it('runs once when called twice at the same time', async () => {
   await Promise.all([backfill.run(), backfill.run()])
   expect(chatPhoto).toHaveBeenCalledTimes(1)
 })
+
+it('keeps a course pending when the fetch fails, so it is retried later', async () => {
+  const chatPhoto = vi.fn(async (): Promise<Buffer | null> => {
+    throw new Error('offline')
+  })
+  const backfill = make(chatPhoto)
+  await expect(backfill.run()).resolves.toBe(0)
+  expect(catalog.coursesWithoutCover()).toHaveLength(1)
+  chatPhoto.mockResolvedValue(Buffer.from('img') as never)
+  await expect(backfill.run()).resolves.toBe(1)
+})

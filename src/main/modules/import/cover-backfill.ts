@@ -24,7 +24,13 @@ export class CoverBackfill {
     let stored = 0
     // um curso por vez: o Telegram limita o ritmo das buscas
     for (const { id, peer } of this.catalog.coursesWithoutCover()) {
-      const photo = await this.gw.chatPhoto(peer).catch(() => null)
+      let photo: Buffer | null
+      try {
+        photo = await this.gw.chatPhoto(peer)
+      } catch {
+        // could not ask (offline, session): leave it pending for the next time
+        continue
+      }
       this.catalog.setCover(id, photo ? this.covers.save(id, photo) : null, this.now())
       if (photo) stored += 1
     }

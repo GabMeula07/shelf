@@ -67,18 +67,16 @@ export function gramjsReader(ctx: GramjsContext): TelegramReader {
     },
 
     async chatPhoto(peer) {
-      try {
-        const entity = await client.getEntity(toInputPeer(peer))
-        const photo = await withFloodWait(
-          () => client.downloadProfilePhoto(entity, { isBig: false }),
-          undefined,
-          onFloodWait
-        )
-        return Buffer.isBuffer(photo) && photo.length > 0 ? photo : null
-      } catch {
-        // a photo is decoration: never fail the caller for it
-        return null
-      }
+      // rejects on failure: "no photo" (null) and "could not ask" must stay distinguishable
+      const photo = await withFloodWait(
+        async () => {
+          const entity = await client.getEntity(toInputPeer(peer))
+          return client.downloadProfilePhoto(entity, { isBig: false })
+        },
+        undefined,
+        onFloodWait
+      )
+      return Buffer.isBuffer(photo) && photo.length > 0 ? photo : null
     },
 
     async *iterHistory(peer, onProgress, onHistoryWait = onFloodWait) {

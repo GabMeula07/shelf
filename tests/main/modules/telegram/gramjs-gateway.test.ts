@@ -176,11 +176,28 @@ describe('chatPhoto', () => {
     await expect((await gateway()).chatPhoto(peer)).resolves.toBeNull()
   })
 
-  it('is null when Telegram fails', async () => {
+  it('rejects when Telegram fails, so callers can tell it from "no photo"', async () => {
     stub(async () => {
       throw new Error('PEER_ID_INVALID')
     })
-    await expect((await gateway()).chatPhoto(peer)).resolves.toBeNull()
+    await expect((await gateway()).chatPhoto(peer)).rejects.toThrow('PEER_ID_INVALID')
+  })
+
+  it('waits out a FLOOD_WAIT on the entity lookup', async () => {
+    vi.useFakeTimers()
+    const getEntity = vi
+      .spyOn(TelegramClient.prototype, 'getEntity')
+      .mockRejectedValueOnce(
+        Object.assign(new Error('FLOOD'), { seconds: 2, errorMessage: 'FLOOD' })
+      )
+      .mockResolvedValue({} as never)
+    vi.spyOn(TelegramClient.prototype, 'downloadProfilePhoto').mockResolvedValue(
+      Buffer.from([1]) as never
+    )
+    const promise = (await gateway()).chatPhoto(peer)
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(promise).resolves.toEqual(Buffer.from([1]))
+    expect(getEntity).toHaveBeenCalledTimes(2)
   })
 })
 
