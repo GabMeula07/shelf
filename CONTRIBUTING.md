@@ -29,8 +29,9 @@ Em português, no estilo [Conventional Commits](https://www.conventionalcommits.
 
 ## Como sair uma release
 
-1. Abra um PR de `develop` para `main` e faça o merge.
-2. Na `main`, crie e envie a tag da versão:
+1. Escreva os destaques da versão em `docs/releases/v1.1.0.md` (o nome é a tag). Fale do que muda para quem usa, por tela ou fluxo, e não de arquivos. O `v1.1.0.md` serve de modelo.
+2. Abra um PR de `develop` para `main` e faça o merge.
+3. Na `main`, crie e envie a tag da versão:
 
    ```bash
    git checkout main && git pull
@@ -38,7 +39,7 @@ Em português, no estilo [Conventional Commits](https://www.conventionalcommits.
    git push origin v1.1.0
    ```
 
-3. O workflow `.github/workflows/release.yml` roda sozinho: confere tipos, lint e testes, gera o `.deb` (Linux) e o `.exe` (Windows), calcula o `SHA256SUMS.txt` e publica tudo em **Releases**, com as notas geradas a partir dos PRs.
+4. O workflow `.github/workflows/release.yml` roda sozinho: confere tipos, lint e testes, gera o `.deb` (Linux) e o `.exe` (Windows), calcula o `SHA256SUMS.txt` e publica tudo em **Releases**, com as notas: seus destaques, o bloco de instalação (`.github/release-install.md`) e a lista de PRs gerada pelo GitHub. Sem o arquivo em `docs/releases/`, a release sai só com a instalação e a lista de PRs.
 
 A versão do app vem da tag (`v1.1.0` → `1.1.0`); não é preciso mexer no `package.json`. Tags com hífen (`v1.2.0-beta.1`) saem como **pré-release**.
 
