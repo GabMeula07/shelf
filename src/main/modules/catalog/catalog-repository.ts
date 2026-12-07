@@ -13,7 +13,14 @@ import type {
   StructureNode
 } from './types'
 
-type CourseRow = { id: string; peer_json: string; title: string; strategy: string; speed: number }
+type CourseRow = {
+  id: string
+  peer_json: string
+  title: string
+  strategy: string
+  speed: number
+  cover_path: string | null
+}
 
 type NodeRow = {
   id: string
@@ -82,7 +89,8 @@ export class CatalogRepository {
     peer: CoursePeer,
     title: string,
     c: ImportedCourse,
-    lastMessageId: number
+    lastMessageId: number,
+    cover: { path: string } | null = null
   ): string {
     const courseId = randomUUID()
 
@@ -125,14 +133,17 @@ export class CatalogRepository {
 
     this.db.transaction(() => {
       this.db.run(
-        `INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at,
+           cover_path, cover_checked_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         courseId,
         JSON.stringify(peer),
         title,
         c.strategy,
         lastMessageId,
-        Date.now()
+        Date.now(),
+        cover?.path ?? null,
+        cover ? Date.now() : null
       )
       c.modules.forEach((node, i) => insertNode(node, null, i))
       c.unassigned.forEach((lesson, i) => insertLesson(lesson, null, i))
@@ -150,6 +161,24 @@ export class CatalogRepository {
       }
     })
     return courseId
+  }
+
+  /** `path` null records an attempt that found no photo, so it is not repeated. */
+  setCover(courseId: string, path: string | null, checkedAt: number): void {
+    this.db.run(
+      'UPDATE courses SET cover_path = ?, cover_checked_at = ? WHERE id = ?',
+      path,
+      checkedAt,
+      courseId
+    )
+  }
+
+  coursesWithoutCover(): { id: string; peer: CoursePeer }[] {
+    return this.db
+      .all<{ id: string; peer_json: string }>(
+        'SELECT id, peer_json FROM courses WHERE cover_path IS NULL AND cover_checked_at IS NULL ORDER BY imported_at'
+      )
+      .map(({ id, peer_json }) => ({ id, peer: JSON.parse(peer_json) as CoursePeer }))
   }
 
   // the access hash is not part of a chat's identity
@@ -174,7 +203,12 @@ export class CatalogRepository {
         nodes.filter((row) => row.course_id === course.id),
         lessons.filter((row) => row.course_id === course.id)
       )
-      return { id: course.id, title: course.title, lessons: readingOrder(structure) }
+      return {
+        id: course.id,
+        title: course.title,
+        lessons: readingOrder(structure),
+        coverPath: course.cover_path
+      }
     })
   }
 

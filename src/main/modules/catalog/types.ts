@@ -32,7 +32,13 @@ export type CourseStructure = {
   unassigned: StructureLesson[]
 }
 
-export type CourseSummary = { id: string; title: string; lessons: StructureLesson[] }
+export type CourseSummary = {
+  id: string
+  title: string
+  lessons: StructureLesson[]
+  /** Caminho da foto do chat em disco, se houver. */
+  coverPath: string | null
+}
 
 export type CatalogLesson = StructureLesson & {
   courseId: string

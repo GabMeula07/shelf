@@ -127,6 +127,11 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX nodes_by_parent ON nodes (parent_id);
   CREATE INDEX lessons_by_course ON lessons (course_id);
   CREATE INDEX lessons_by_node ON lessons (node_id);
+  `,
+  // v3: foto do chat como capa. cover_checked_at marca que a busca já foi tentada.
+  `
+  ALTER TABLE courses ADD COLUMN cover_path TEXT;
+  ALTER TABLE courses ADD COLUMN cover_checked_at INTEGER;
   `
 ]
 

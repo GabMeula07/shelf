@@ -129,11 +129,23 @@ const insertLesson = (id: string, courseId: string, messageId: number, nodeId = 
            VALUES ('${id}', '${courseId}', ${nodeId}, ${messageId}, 't', 1, 1, 'video/mp4', 0, 'guide')`)
 }
 
+describe('migração v3', () => {
+  it('acrescenta as colunas de capa, nulas nos cursos existentes', () => {
+    seedV1(db)
+    migrate(db)
+    expect(version()).toBe(MIGRATIONS.length)
+    expect(db.prepare('SELECT cover_path, cover_checked_at FROM courses').all()).toEqual([
+      { cover_path: null, cover_checked_at: null },
+      { cover_path: null, cover_checked_at: null }
+    ])
+  })
+})
+
 describe('migração v2', () => {
   it('migra um curso v1 com progresso e cache', () => {
     seedV1(db)
     const before = snapshot()
-    migrate(db)
+    migrate(db, 2)
     expect(version()).toBe(2)
     expect(snapshot()).toEqual(before)
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([])
@@ -144,7 +156,7 @@ describe('migração v2', () => {
     const catalog = new CatalogRepository(asDb(db))
     const courses = catalog.listCourses()
     const structure = catalog.getCourseStructure('c1')
-    migrate(db)
+    migrate(db, 2)
     expect(catalog.listCourses()).toEqual(courses)
     expect(catalog.getCourseStructure('c1')).toEqual(structure)
     expect(catalog.findCourseByPeer({ kind: 'chat', id: '77', accessHash: '0' })).toBe('c1')

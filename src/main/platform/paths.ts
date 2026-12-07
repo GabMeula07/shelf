@@ -6,5 +6,6 @@ export const paths = {
   userData: (): string => app.getPath('userData'),
   db: (): string => join(paths.userData(), 'library.db'),
   cacheDir: (): string => join(paths.userData(), 'cache'),
+  coversDir: (): string => join(paths.userData(), 'covers'),
   secrets: (): string => join(paths.userData(), 'secrets.bin')
 }
