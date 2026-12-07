@@ -38,6 +38,11 @@ const MESSAGES: Record<ErrorCode, string> = {
     'Este curso já está na biblioteca. A sincronização de aulas novas chega depois.',
   DRAFT_NOT_FOUND: 'A prévia não está mais disponível. Escolha o chat de novo.',
   OPEN_FAILED: 'O sistema não conseguiu abrir o vídeo baixado.',
+  INVALID_MOVE: 'Não dá para mover isso para lá.',
+  INVALID_TITLE: 'O título não pode ficar vazio nem passar de 200 caracteres.',
+  NODE_NOT_FOUND: 'Este item não está mais no curso.',
+  INVALID_CACHE_LIMIT: 'Use um limite de pelo menos 1 GB. O limite anterior continua valendo.',
+  MATERIAL_NOT_FOUND: 'Este material não está mais no curso.',
   CANCELLED: GENERIC,
   UNKNOWN: GENERIC
 }

@@ -1,0 +1,291 @@
+.organize {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.org-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 54px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.org-section > .org-head {
+  min-height: 48px;
+  font-weight: 500;
+  border-top: 1px solid #2a3238;
+}
+.org-body {
+  padding: 0 8px 8px;
+}
+.org-section > .org-body {
+  padding-left: 24px;
+}
+.org-count {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.org-chev {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text-dim);
+}
+.org-chev svg {
+  transition: transform 0.2s;
+}
+.org-chev svg[data-open='true'] {
+  transform: rotate(90deg);
+}
+
+.org-lessons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.org-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 8px;
+}
+.org-item:hover {
+  background: var(--glass);
+}
+.org-empty {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.inline-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.inline-title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  min-width: 0;
+}
+.inline-title-btn svg {
+  flex: none;
+  opacity: 0.5;
+}
+.inline-title-btn:hover svg,
+.inline-title-btn:focus-visible svg {
+  opacity: 1;
+}
+.inline-title-text {
+  overflow-wrap: anywhere;
+}
+.inline-title-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+}
+
+.org-move {
+  position: relative;
+  flex: none;
+}
+.org-move-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-dim);
+}
+.org-move-menu {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 240px;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 4px 0 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--surface-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-thumb);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  transform-origin: top right;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+@starting-style {
+  .org-move-menu {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+.org-move-menu button {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.org-move-menu button:hover,
+.org-move-menu button:focus-visible {
+  background: var(--glass-button);
+}
+.org-delete {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.org-new {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+.org-new input {
+  flex: 1 1 240px;
+  min-height: 44px;
+}
+.org-new .btn-ghost {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .org-chev svg {
+    transition: none;
+  }
+}
+
+.course-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* arrastar e soltar */
+.organize {
+  position: relative;
+}
+.org-modules {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.org-grip {
+  flex: none;
+  width: 28px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: grab;
+  touch-action: none;
+}
+.org-grip:hover {
+  color: var(--text);
+}
+.organize[data-busy] .org-grip {
+  pointer-events: none;
+}
+
+/* a variável é herdada: sem zerar, itens dentro de um bloco deslocado se deslocariam em dobro */
+.organize [data-drag-item] {
+  --shift: 0px;
+}
+/* os vizinhos abrem espaço deslizando; `translate` não briga com o `transform` do anime.js */
+.organize[data-dragging] [data-drag-item] {
+  translate: 0 var(--shift, 0px);
+  transition: translate 220ms var(--ease-out);
+}
+.organize.org-instant [data-drag-item] {
+  transition: none;
+}
+.organize[data-dragging] [data-drag-item].is-lifted {
+  translate: none;
+  transition: scale 150ms var(--ease-out);
+}
+.is-lifted {
+  position: relative;
+  z-index: 10;
+  scale: 1.015;
+  background: var(--surface-3);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.45),
+    0 0 0 1px var(--line-strong);
+  border-radius: var(--radius-thumb);
+  transition: scale 150ms var(--ease-out);
+}
+.org-drop-line {
+  position: absolute;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 12px rgba(111, 211, 176, 0.6);
+  pointer-events: none;
+  z-index: 9;
+}
+.org-drop-line[hidden] {
+  display: none;
+}
+.is-drop-zone {
+  outline: 1px dashed rgba(111, 211, 176, 0.55);
+  outline-offset: 4px;
+  border-radius: var(--radius-thumb);
+}
+.org-head.is-drop-target {
+  background: rgba(111, 211, 176, 0.12);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-thumb);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .organize[data-dragging] [data-drag-item],
+  .is-lifted {
+    transition: none;
+  }
+  .is-lifted {
+    scale: none;
+  }
+  @starting-style {
+    .org-move-menu {
+      scale: 1;
+    }
+  }
+}

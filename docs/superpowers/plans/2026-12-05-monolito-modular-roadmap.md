@@ -45,6 +45,7 @@ src/
 | identity | (nenhum) |
 | import | telegram, course-structure, catalog |
 | playback | telegram, catalog |
+| materials *(depois da fase 6)* | telegram, catalog, course-structure |
 
 Todo módulo pode importar `shared/` e `platform/`. Só `main/index.ts` e `main/ipc.ts` importam vários módulos.
 
@@ -54,6 +55,8 @@ Todo módulo pode importar `shared/` e `platform/`. Só `main/index.ts` e `main/
 - `progress` e `cache_entries` ficam sem FK de propósito: um módulo não apaga linhas de outro por cascata. Quem apagar uma aula (Plano 2) limpa progresso e cache;
 - as colunas gravadas e nunca lidas estão em `RESERVED_COLUMNS` (`migrations.ts`), com um teste que falha se alguma sumir;
 - uma migração que falha volta atrás e deixa o banco na versão anterior.
+
+> **Depois da fase 6:** o módulo `materials` (spec `2026-12-07-materiais-design.md`) entrou na arquitetura, dono de `material_packages` e `material_files` (migração v6), com as arestas `telegram`, `catalog` e `course-structure`.
 
 ## Fases
 

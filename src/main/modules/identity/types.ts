@@ -14,6 +14,8 @@ export type Account = {
   sendCode(phone: string): Promise<void>
   signIn(code: string): Promise<'ok' | 'needs-password'>
   checkPassword(password: string): Promise<void>
+  /** Revoga a sessão no Telegram. Pode falhar (sem rede): quem chama segue mesmo assim. */
+  logOut(): Promise<void>
   /** Descarta a conexão atual: a próxima chamada conecta com as credenciais novas. */
   reset(): void
 }

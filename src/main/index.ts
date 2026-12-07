@@ -5,13 +5,14 @@ import { pathToFileURL } from 'node:url'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { openDatabase } from './platform/db/database'
-import { ImportService } from './modules/import'
+import { CoverBackfill, ImportService } from './modules/import'
 import { registerIpc } from './ipc'
 import { isAppUrl, isExternalUrlAllowed } from './platform/navigation'
 import { paths } from './platform/paths'
 import { Settings } from './platform/settings'
-import { CatalogRepository } from './modules/catalog'
+import { CatalogRepository, CourseOrganizer, CoverStore } from './modules/catalog'
 import { Learning, ProgressRepository } from './modules/learning'
+import { Materials } from './modules/materials'
 import { Playback } from './modules/playback'
 import { quitAfter } from './platform/shutdown'
 import { startOrQuit } from './platform/startup'
@@ -29,7 +30,8 @@ async function startServices(): Promise<void> {
   const db = openDatabase(paths.db())
   const settings = new Settings(db)
   const catalog = new CatalogRepository(db)
-  const learning = new Learning(catalog, new ProgressRepository(db))
+  const covers = new CoverStore(paths.coversDir())
+  const learning = new Learning(catalog, new ProgressRepository(db), undefined, covers)
   const connection = new TelegramConnection(secrets, (creds, onSession, onFloodWait) =>
     createGramjsGateway(creds, onSession, {
       onFloodWait: (seconds) => {
@@ -46,22 +48,42 @@ async function startServices(): Promise<void> {
     cacheDir: paths.cacheDir(),
     tmpRoot: tmpdir()
   })
-  const imports = new ImportService(connection.gateway, catalog)
+  const imports = new ImportService(connection.gateway, catalog, covers)
   const gw = connection.gateway
   const identity = new Identity(secrets, {
     isAuthorized: () => gw.isAuthorized(),
     sendCode: (phone) => gw.sendCode(phone),
     signIn: (code) => gw.signIn(code),
     checkPassword: (password) => gw.checkPassword(password),
+    logOut: async () => {
+      await gw.logOut?.()
+    },
     reset: () => connection.close()
   })
-  registerIpc({ identity, learning, playback, imports })
+  const materials = new Materials({
+    db,
+    catalog,
+    gateway: connection.gateway,
+    rootDir: paths.materialsDir(),
+    tmpDir: tmpdir()
+  })
+  const coverBackfill = new CoverBackfill(connection.gateway, catalog, covers)
+  registerIpc({
+    identity,
+    learning,
+    playback,
+    imports,
+    coverBackfill,
+    organizer: new CourseOrganizer(db),
+    materials
+  })
 
   // o cache se fecha antes: downloads e exportações que terminarem depois não tocam o banco
   app.on(
     'will-quit',
     quitAfter(
       async () => {
+        materials.stop()
         await playback.stop()
         db.close()
       },
@@ -76,6 +98,11 @@ function createWindow(): void {
     height: 670,
     show: false,
     autoHideMenuBar: true,
+    title: 'Shelf',
+    // barra própria (o app desenha a faixa; o sistema só põe os botões). 40 = --titlebar-h
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0f1215', symbolColor: '#e8ecef', height: 40 },
+    trafficLightPosition: { x: 14, y: 12 },
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

@@ -23,6 +23,7 @@ const account = (over: Partial<Account> = {}): Account & { reset: Mock<() => voi
   sendCode: vi.fn(async () => {}),
   signIn: vi.fn(async () => 'ok' as const),
   checkPassword: vi.fn(async () => {}),
+  logOut: vi.fn(async () => {}),
   ...over,
   reset: vi.fn<() => void>()
 })
@@ -114,5 +115,40 @@ describe('credentials and login', () => {
     expect(await identity.signIn('123')).toBe('needs-password')
     await identity.checkPassword('senha')
     expect(acc.checkPassword).toHaveBeenCalledWith('senha')
+  })
+})
+
+describe('signOut', () => {
+  it('revokes the session, keeps the API credentials and resets the account', async () => {
+    const store = memory(saved)
+    const acc = account()
+    await new Identity(store, acc).signOut()
+    expect(acc.logOut).toHaveBeenCalledOnce()
+    expect(store.load()).toEqual({ ...saved, session: '' })
+    expect(acc.reset).toHaveBeenCalledOnce()
+  })
+
+  it('still clears the local session when Telegram cannot be reached', async () => {
+    const store = memory(saved)
+    const acc = account({ logOut: vi.fn(async () => Promise.reject(new Error('OFFLINE'))) })
+    await new Identity(store, acc).signOut()
+    expect(store.load()?.session).toBe('')
+    expect(acc.reset).toHaveBeenCalledOnce()
+  })
+
+  it('does not wait forever for a Telegram that never answers', async () => {
+    vi.useFakeTimers()
+    const store = memory(saved)
+    const acc = account({ logOut: vi.fn(() => new Promise<void>(() => {})) })
+    const done = new Identity(store, acc).signOut()
+    await vi.advanceTimersByTimeAsync(5000)
+    await done
+    expect(store.load()?.session).toBe('')
+  })
+
+  it('clears everything when the keyring refuses the save', async () => {
+    const store = memory(saved, false)
+    await new Identity(store, account()).signOut()
+    expect(store.clear).toHaveBeenCalledOnce()
   })
 })

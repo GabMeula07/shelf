@@ -23,6 +23,16 @@ export type StructureNode = {
   lessons: StructureLesson[]
 }
 
+export type CatalogNode = {
+  id: string
+  courseId: string
+  courseTitle: string
+  title: string
+  number: string | null
+  /** Todas as aulas do nó, na ordem do curso, das seções também. */
+  lessonIds: string[]
+}
+
 export type CourseStructure = {
   id: string
   title: string
@@ -32,7 +42,20 @@ export type CourseStructure = {
   unassigned: StructureLesson[]
 }
 
-export type CourseSummary = { id: string; title: string; lessons: StructureLesson[] }
+export type CourseSummary = {
+  id: string
+  title: string
+  lessons: StructureLesson[]
+  /** Caminho da foto do chat em disco, se houver. */
+  coverPath: string | null
+}
+
+export type CatalogMaterial = {
+  id: string
+  messageId: number
+  fileName: string
+  sizeBytes: number
+}
 
 export type CatalogLesson = StructureLesson & {
   courseId: string

@@ -1,0 +1,107 @@
+/* carregando com a marca: livros entram em sequência sobre a prateleira parada */
+.shelf-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  /* só aparece se a espera passar de 300 ms: carregamento rápido não pisca */
+  animation: loader-in var(--dur-ui) var(--ease-out) 300ms both;
+}
+.shelf-loader-md .shelf-loader-mark {
+  width: 72px;
+}
+.shelf-loader-sm .shelf-loader-mark {
+  width: 44px;
+}
+.shelf-loader-label {
+  font-size: 13px;
+}
+
+.shelf-loader .book {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: book-in 1800ms var(--ease-out) infinite both;
+}
+/* 80 ms entre um livro e o próximo */
+.shelf-loader .book-2 {
+  animation-delay: 80ms;
+}
+.shelf-loader .book-3 {
+  animation-delay: 160ms;
+}
+
+/* cada trecho tem a própria curva: entrada em ease-out, saída suave */
+@keyframes book-in {
+  0% {
+    opacity: 0;
+    translate: 0 -16%;
+    animation-timing-function: var(--ease-out);
+  }
+  28% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  80% {
+    opacity: 1;
+    translate: 0 0;
+    animation-timing-function: ease;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+}
+/* o livro inclinado tomba sobre o vizinho em vez de só descer */
+.shelf-loader .book-3 {
+  animation-name: book-lean;
+}
+@keyframes book-lean {
+  0% {
+    opacity: 0;
+    translate: 0 -16%;
+    rotate: 14deg;
+    animation-timing-function: var(--ease-out);
+  }
+  28% {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  80% {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 0deg;
+    animation-timing-function: ease;
+  }
+  94%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* sem movimento: os livros ficam no lugar e só pulsam em opacidade */
+@media (prefers-reduced-motion: reduce) {
+  .shelf-loader .book,
+  .shelf-loader .book-3 {
+    animation: loader-pulse 1600ms ease-in-out infinite alternate;
+  }
+  .shelf-loader .book-2,
+  .shelf-loader .book-3 {
+    animation-delay: 0ms;
+  }
+}
+@keyframes loader-pulse {
+  from {
+    opacity: 0.3;
+  }
+}

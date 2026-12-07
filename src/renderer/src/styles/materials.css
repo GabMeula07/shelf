@@ -1,0 +1,98 @@
+.materials h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+.materials-extracted {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pkg {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pkg-info {
+  flex: 1 1 320px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pkg [role='status'] {
+  flex-basis: 100%;
+}
+
+.file-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 20px;
+  gap: 0;
+}
+.file-list {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+@starting-style {
+  .file-list {
+    opacity: 0;
+  }
+}
+.file-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.file-list li:last-child {
+  border-bottom: 0;
+}
+.file-name {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.file-link {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.file-link select {
+  min-height: 44px;
+  max-width: 260px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--text-muted);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.lesson-materials h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lesson-materials h3 {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-dim);
+  margin-top: 8px;
+}
+.lesson-materials ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lesson-materials li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.lesson-materials li > span {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

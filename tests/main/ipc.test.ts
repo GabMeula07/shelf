@@ -28,9 +28,12 @@ const playback = { lessonId: 'l1', title: 'Aula' }
 
 let services: {
   learning: Record<string, ReturnType<typeof vi.fn>>
-  playback: { open: ReturnType<typeof vi.fn>; exportLesson: ReturnType<typeof vi.fn> }
+  playback: Record<string, ReturnType<typeof vi.fn>>
   identity: Record<string, ReturnType<typeof vi.fn>>
   imports: Record<string, ReturnType<typeof vi.fn>>
+  coverBackfill: { run: ReturnType<typeof vi.fn> }
+  organizer: Record<string, ReturnType<typeof vi.fn>>
+  materials: Record<string, ReturnType<typeof vi.fn>>
 }
 
 beforeEach(() => {
@@ -49,20 +52,42 @@ beforeEach(() => {
     },
     playback: {
       open: vi.fn(() => 'http://u'),
-      exportLesson: vi.fn(async () => '/tmp/aula.mp4')
+      exportLesson: vi.fn(async () => '/tmp/aula.mp4'),
+      cacheUsage: vi.fn(() => ({ usedBytes: 1, limitBytes: 2 })),
+      setCacheLimit: vi.fn(),
+      listOffline: vi.fn(() => []),
+      makeOffline: vi.fn(),
+      releaseOffline: vi.fn()
     },
     identity: {
       status: vi.fn(),
       setCredentials: vi.fn(),
       sendCode: vi.fn(),
       signIn: vi.fn(async () => 'ok'),
-      checkPassword: vi.fn()
+      checkPassword: vi.fn(),
+      signOut: vi.fn()
     },
     imports: {
       listChats: vi.fn(async () => []),
       analyzeLatest: vi.fn(async () => ({ draftId: 'd' })),
       cancel: vi.fn(),
       save: vi.fn()
+    },
+    coverBackfill: { run: vi.fn(async () => 0) },
+    organizer: {
+      renameNode: vi.fn(),
+      renameLesson: vi.fn(),
+      createModule: vi.fn(() => 'novo'),
+      moveNode: vi.fn(),
+      moveLesson: vi.fn(),
+      deleteModule: vi.fn()
+    },
+    materials: {
+      list: vi.fn(() => ({ packages: [], files: [] })),
+      download: vi.fn(),
+      forLesson: vi.fn(() => []),
+      link: vi.fn(),
+      resolve: vi.fn((id: string, what: string) => `/dados/${id}/${what}`)
     }
   }
   registerIpc(services as unknown as Parameters<typeof registerIpc>[0])
@@ -75,19 +100,118 @@ describe('IPC', () => {
       'auth:sendCode',
       'auth:setCredentials',
       'auth:signIn',
+      'auth:signOut',
       'auth:status',
+      'cache:setLimit',
+      'cache:usage',
       'chats:list',
+      'chats:photo',
       'import:analyze',
       'import:cancel',
       'import:save',
       'library:course',
       'library:list',
+      'materials:download',
+      'materials:forLesson',
+      'materials:link',
+      'materials:list',
+      'materials:open',
+      'materials:openFolder',
+      'offline:list',
+      'offline:make',
+      'offline:release',
+      'organize:createModule',
+      'organize:deleteModule',
+      'organize:moveLesson',
+      'organize:moveNode',
+      'organize:renameLesson',
+      'organize:renameNode',
       'player:open',
       'player:openExternally',
       'player:saveProgress',
       'player:setCompleted',
       'player:setSpeed'
     ])
+  })
+
+  it('organize:* calls the organizer with the arguments in order', async () => {
+    await invoke('organize:renameNode', 'n1', 'Novo')
+    await invoke('organize:renameLesson', 'l1', 'Aula')
+    await expect(invoke('organize:createModule', 'c1', 'Módulo')).resolves.toBe('novo')
+    await invoke('organize:moveNode', 'n1', null, 2)
+    await invoke('organize:moveLesson', 'l1', 'n2', 0)
+    await invoke('organize:deleteModule', 'n1')
+    const o = services.organizer
+    expect(o.renameNode).toHaveBeenCalledWith('n1', 'Novo')
+    expect(o.renameLesson).toHaveBeenCalledWith('l1', 'Aula')
+    expect(o.createModule).toHaveBeenCalledWith('c1', 'Módulo')
+    expect(o.moveNode).toHaveBeenCalledWith('n1', null, 2)
+    expect(o.moveLesson).toHaveBeenCalledWith('l1', 'n2', 0)
+    expect(o.deleteModule).toHaveBeenCalledWith('n1')
+  })
+
+  it('cache:* and offline:* call the playback with the arguments in order', async () => {
+    await expect(invoke('cache:usage')).resolves.toEqual({ usedBytes: 1, limitBytes: 2 })
+    await invoke('cache:setLimit', 2147483648)
+    await expect(invoke('offline:list')).resolves.toEqual([])
+    await invoke('offline:make', 'n1')
+    await invoke('offline:release', 'n1')
+    const p = services.playback
+    expect(p.setCacheLimit).toHaveBeenCalledWith(2147483648)
+    expect(p.makeOffline).toHaveBeenCalledWith('n1')
+    expect(p.releaseOffline).toHaveBeenCalledWith('n1')
+  })
+
+  it('cache:setLimit lets INVALID_CACHE_LIMIT cross the IPC', async () => {
+    services.playback.setCacheLimit.mockImplementation(() => {
+      throw new Error('INVALID_CACHE_LIMIT')
+    })
+    await expect(invoke('cache:setLimit', 5)).rejects.toThrow(/^INVALID_CACHE_LIMIT$/)
+  })
+
+  it('materials:* calls the service with the arguments in order', async () => {
+    await expect(invoke('materials:list', 'c1')).resolves.toEqual({ packages: [], files: [] })
+    await invoke('materials:download', 'c1', 'p1')
+    await expect(invoke('materials:forLesson', 'l1')).resolves.toEqual([])
+    await invoke('materials:link', 'f1', 'node', 'n1')
+    const m = services.materials
+    expect(m.list).toHaveBeenCalledWith('c1')
+    expect(m.download).toHaveBeenCalledWith('c1', 'p1')
+    expect(m.forLesson).toHaveBeenCalledWith('l1')
+    expect(m.link).toHaveBeenCalledWith('f1', { kind: 'node', id: 'n1' })
+  })
+
+  it('materials:open and openFolder open the resolved path with the system', async () => {
+    openPath.mockResolvedValue('')
+    await invoke('materials:open', 'f1')
+    await invoke('materials:openFolder', 'f1')
+    expect(openPath).toHaveBeenNthCalledWith(1, '/dados/f1/file')
+    expect(openPath).toHaveBeenNthCalledWith(2, '/dados/f1/folder')
+  })
+
+  it('materials:open rejects with OPEN_FAILED when the system cannot open it', async () => {
+    openPath.mockResolvedValue('não abriu')
+    await expect(invoke('materials:open', 'f1')).rejects.toThrow(/^OPEN_FAILED$/)
+  })
+
+  it('materials:open lets MATERIAL_NOT_FOUND cross the IPC', async () => {
+    services.materials.resolve.mockImplementation(() => {
+      throw new Error('MATERIAL_NOT_FOUND')
+    })
+    await expect(invoke('materials:open', 'x')).rejects.toThrow(/^MATERIAL_NOT_FOUND$/)
+    expect(openPath).not.toHaveBeenCalled()
+  })
+
+  it('auth:signOut calls the identity', async () => {
+    await invoke('auth:signOut')
+    expect(services.identity.signOut).toHaveBeenCalledOnce()
+  })
+
+  it('organize:moveNode lets the published code cross the IPC', async () => {
+    services.organizer.moveNode.mockImplementation(() => {
+      throw new Error('INVALID_MOVE')
+    })
+    await expect(invoke('organize:moveNode', 'n1', 'n2', 0)).rejects.toThrow(/^INVALID_MOVE$/)
   })
 
   it('player:open rejects an unknown lesson before touching the cache', async () => {
@@ -168,5 +292,12 @@ describe('IPC', () => {
     await expect(invoke('chats:list')).resolves.toEqual([
       { id: 'channel:1', title: 't', kind: 'channel' }
     ])
+  })
+
+  it('starts the cover backfill when the library is listed, without waiting or failing on it', async () => {
+    services.coverBackfill.run.mockRejectedValue(new Error('boom'))
+    services.learning.listCourses.mockReturnValue([])
+    await expect(handlers.get('library:list')?.({ sender })).resolves.toEqual([])
+    expect(services.coverBackfill.run).toHaveBeenCalledOnce()
   })
 })

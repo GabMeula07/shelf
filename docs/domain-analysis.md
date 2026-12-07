@@ -83,8 +83,9 @@ O ideal é **um subdomínio para um contexto**, e é quase o que este projeto pe
 | Conta e credenciais | Generic | `telegram/secrets.ts`, `secure-storage.ts`, telas Setup e Login | 7/10 ✅ |
 | Plataforma desktop | Generic | `index.ts`, `startup.ts`, `navigation.ts`, `paths.ts`, `ipc.ts`, `preload` | 4/10 ❌ |
 | Configurações | Generic | tabela `settings`, `getSetting` e `setSetting` no store | 3/10 ❌ |
-| Organização manual e sincronização | Core (futuro, Plano 2) | ainda não existe; `last_synced_message_id` já está no schema | n/a |
-| Materiais | Supporting (futuro, Plano 4) | tabela `materials` escrita, nunca lida | n/a |
+| Organização manual | Core | `CourseOrganizer` em `modules/catalog` (renomear, mover, criar e apagar módulo); marcas `title_locked` e `position_locked` gravadas, ainda não lidas | n/a |
+| Sincronização de aulas novas | Core (futuro) | ainda não existe; `last_synced_message_id` já está no schema | n/a |
+| Materiais | Supporting | `modules/materials` (pacotes, extração de zip, regra de ligação), tabelas `material_packages` e `material_files`; a `materials` segue no catálogo | n/a |
 
 Por que o progresso é Core: o PRD mede o sucesso por "concluir o primeiro módulo" e põe o medo de "perder onde parou" no centro do problema. A regra de conclusão a 90% e a de retomada a 98% (`progress.ts`) são do produto, não técnicas.
 
@@ -337,7 +338,7 @@ Repare que nos dois fluxos o renderer **nunca** vê `peer`, `accessHash` ou `mes
     | (não existe) | Organização (guia, legendas, cronológica) |
 
     Fixar um glossário.
-18. **Colunas escritas e nunca lidas:** `lessons.status`, `lessons.classified_by`, `courses.last_synced_message_id` e a tabela `materials`. Estão reservadas para os Planos 2 e 4. Vale documentar isso no schema.
+18. **Colunas escritas e nunca lidas:** `lessons.status`, `lessons.classified_by`, `courses.last_synced_message_id` e a tabela `materials` (esta, desde o módulo `materials`, é lida pelo catálogo). Estão reservadas para os Planos 2 e 4. Vale documentar isso no schema.
 
 ## Glossário proposto (linguagem ubíqua)
 

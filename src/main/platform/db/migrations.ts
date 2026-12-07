@@ -127,6 +127,49 @@ export const MIGRATIONS: readonly string[] = [
   CREATE INDEX nodes_by_parent ON nodes (parent_id);
   CREATE INDEX lessons_by_course ON lessons (course_id);
   CREATE INDEX lessons_by_node ON lessons (node_id);
+  `,
+  // v3: foto do chat como capa. cover_checked_at marca que a busca já foi tentada.
+  `
+  ALTER TABLE courses ADD COLUMN cover_path TEXT;
+  ALTER TABLE courses ADD COLUMN cover_checked_at INTEGER;
+  `,
+  // v4: marcas do que o usuário editou em Organizar curso (spec §6: title_locked, position_locked).
+  `
+  ALTER TABLE nodes ADD COLUMN title_locked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE nodes ADD COLUMN position_locked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE lessons ADD COLUMN title_locked INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE lessons ADD COLUMN position_locked INTEGER NOT NULL DEFAULT 0;
+  `,
+  // v5: módulos disponíveis offline (spec §8.5). Sem FK: um módulo nunca apaga linhas de outro.
+  `
+  CREATE TABLE offline_lessons (
+    node_id TEXT NOT NULL,
+    lesson_id TEXT NOT NULL,
+    PRIMARY KEY (node_id, lesson_id)
+  );
+  CREATE INDEX offline_by_lesson ON offline_lessons (lesson_id);
+  `,
+  // v6: materiais extraídos e a ligação de cada arquivo (spec de materiais §Decisões).
+  // Sem FK: o módulo de materiais não depende das tabelas do catálogo.
+  `
+  CREATE TABLE material_packages (
+    course_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    dir TEXT NOT NULL,
+    extracted_at INTEGER NOT NULL,
+    PRIMARY KEY (course_id, name)
+  );
+  CREATE TABLE material_files (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL,
+    package_name TEXT NOT NULL,
+    rel_path TEXT NOT NULL,
+    link_kind TEXT NOT NULL,
+    link_id TEXT NOT NULL,
+    linked_by TEXT NOT NULL,
+    UNIQUE (course_id, package_name, rel_path)
+  );
+  CREATE INDEX material_files_by_link ON material_files (course_id, link_kind, link_id);
   `
 ]
 
@@ -150,7 +193,14 @@ export const RESERVED_COLUMNS: readonly { table: string; column: string; reserve
     column: 'classified_by',
     reservedFor: 'reorganização manual e sincronização (spec §6, §8.8)'
   },
-  { table: 'materials', column: '*', reservedFor: 'materiais (spec §8.7)' }
+  { table: 'materials', column: '*', reservedFor: 'materiais (spec §8.7)' },
+  ...['nodes', 'lessons'].flatMap((table) =>
+    ['title_locked', 'position_locked'].map((column) => ({
+      table,
+      column,
+      reservedFor: 'sincronização: não desfazer o que o usuário editou em Organizar curso'
+    }))
+  )
 ]
 
 /**

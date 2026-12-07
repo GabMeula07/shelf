@@ -155,4 +155,34 @@ describe('classify', () => {
     const course = classify([video(1, '2.1 - B\n01 M'), video(2, '1.1 - A\n01 M')])
     expect(course.modules[0].lessons.map((l) => l.title)).toEqual(['A', 'B'])
   })
+
+  describe('extras', () => {
+    it('sets aside uncoded videos after the last guide lesson as extras', () => {
+      const course = classify([
+        textMsg(1, GUIDE_EXEMPLO),
+        video(10, CAP_F001),
+        video(11, CAP_F058),
+        video(20, 'Black Friday 11.11 Liberada\n= Plataforma organizada')
+      ])
+      expect(course.extras.map((l) => l.messageId)).toEqual([20])
+      expect(JSON.stringify(course.modules)).not.toContain('Plataforma organizada')
+      expect(course.unassigned).toEqual([])
+    })
+
+    it('keeps an uncoded video before the last guide lesson', () => {
+      const course = classify([textMsg(1, GUIDE_EXEMPLO), video(5, 'solta'), video(10, CAP_F001)])
+      expect(course.extras).toEqual([])
+      expect(course.unassigned.map((l) => l.messageId)).toEqual([5])
+    })
+
+    it('has no extras without a guide', () => {
+      expect(classify([video(10, CAP_F001), video(20, 'promo')]).extras).toEqual([])
+    })
+
+    it('has no extras when the guide lists none of the videos', () => {
+      const course = classify([textMsg(1, GUIDE_EXEMPLO), video(20, 'promo')])
+      expect(course.extras).toEqual([])
+      expect(course.unassigned.map((l) => l.messageId)).toEqual([20])
+    })
+  })
 })

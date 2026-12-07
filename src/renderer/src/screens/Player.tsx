@@ -3,12 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import type { AppApi } from '../../../shared/api'
 import type { CourseTree } from '../../../shared/types'
 import { heading, sectionOf } from '../course-view'
+import { LessonMaterials } from '../materials/LessonMaterials'
 import { lessonLabel } from '../progress-view'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { keyToAction } from '../lib/keys'
 import { ProgressSaver } from '../lib/progress-saver'
 import { useRequest } from '../useRequest'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 const SKIP_SEC = 10
@@ -84,7 +86,7 @@ function Lesson({ lessonId, stage, onOpenLesson }: LessonProps): React.JSX.Eleme
   }
 
   if (error) return <ErrorBox request={{ error, busy: false }} onRetry={reload} />
-  if (!playback) return <p role="status">Carregando…</p>
+  if (!playback) return <ShelfLoader size="sm" />
   return <Video playback={playback} stage={stage} onOpenLesson={onOpenLesson} />
 }
 
@@ -337,7 +339,10 @@ function Video({ playback, stage, onOpenLesson }: VideoProps): React.JSX.Element
         {saveFailed && <p role="alert">Não foi possível salvar o progresso.</p>}
         <p className="faint hint">Espaço: tocar/pausar · ← →: 10 s · N: próxima · F: tela cheia</p>
       </div>
-      <SectionPanel courseId={courseId} lessonId={lessonId} onOpenLesson={onOpenLesson} />
+      <div className="player-side">
+        <SectionPanel courseId={courseId} lessonId={lessonId} onOpenLesson={onOpenLesson} />
+        <LessonMaterials lessonId={lessonId} />
+      </div>
     </div>
   )
 }

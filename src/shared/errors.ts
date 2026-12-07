@@ -27,6 +27,11 @@ export const ERROR_ACTIONS = {
   ALREADY_IMPORTED: 'none',
   DRAFT_NOT_FOUND: 'none',
   OPEN_FAILED: 'retry',
+  INVALID_MOVE: 'none',
+  INVALID_TITLE: 'none',
+  NODE_NOT_FOUND: 'none',
+  INVALID_CACHE_LIMIT: 'none',
+  MATERIAL_NOT_FOUND: 'none',
   /** A análise foi interrompida a pedido; a tela não mostra este. */
   CANCELLED: 'retry',
   UNKNOWN: 'retry'

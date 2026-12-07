@@ -91,3 +91,13 @@ describe('published codes', () => {
     expect(describeError('PHONE_CODE_EXPIRED').message).toMatch(/Algo deu errado/)
   })
 })
+
+describe('organize codes', () => {
+  it('has its own text for each, not the generic one', () => {
+    for (const code of ['INVALID_MOVE', 'INVALID_TITLE', 'NODE_NOT_FOUND']) {
+      const { message, action } = describeError(code)
+      expect(message, code).not.toMatch(/Algo deu errado/)
+      expect(action, code).toBe('none')
+    }
+  })
+})

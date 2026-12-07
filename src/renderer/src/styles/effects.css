@@ -26,23 +26,27 @@
 }
 
 .fill {
-  animation: grow 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: grow 500ms var(--ease-out) both;
+  transition: width 300ms var(--ease-out);
 }
 @keyframes grow {
   from {
-    width: 0;
+    clip-path: inset(0 100% 0 0);
   }
 }
 
 .cc {
   transition:
-    transform 0.25s,
-    box-shadow 0.25s;
+    translate var(--dur-press) var(--ease-out),
+    scale var(--dur-press) var(--ease-out);
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .cc:hover {
-    transform: translateY(-4px);
+    translate: 0 -2px;
   }
+}
+.cc:active:not(:disabled) {
+  scale: 0.98;
 }
 
 .track {
@@ -70,7 +74,7 @@
   position: absolute;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity var(--dur-ui) ease;
 }
 .gb::before {
   inset: -1px;
@@ -89,6 +93,7 @@
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   animation: spin 6s linear infinite;
+  animation-play-state: paused;
 }
 .gb::after {
   inset: 0;
@@ -117,17 +122,24 @@
   .gb:hover::after {
     opacity: 1;
   }
+  .gb:hover::before {
+    animation-play-state: running;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fill {
     animation: none;
+    transition: none;
   }
   .cc {
     transition: none;
   }
   .cc:hover {
-    transform: none;
+    translate: none;
+  }
+  .cc:active:not(:disabled) {
+    scale: none;
   }
   .track {
     scroll-behavior: auto;

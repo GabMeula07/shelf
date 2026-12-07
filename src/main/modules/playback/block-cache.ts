@@ -31,7 +31,9 @@ export class BlockCache {
   constructor(
     private readonly dir: string,
     private readonly index: CacheIndex,
-    private readonly settings: Pick<Settings, 'get'>
+    private readonly settings: Pick<Settings, 'get'>,
+    // aulas fixadas por um módulo offline: ficam fora do limite
+    private readonly pinned: () => ReadonlySet<string> = () => new Set()
   ) {
     mkdirSync(dir, { recursive: true })
   }
@@ -70,11 +72,32 @@ export class BlockCache {
     this.closed = true
   }
 
+  limitBytes(): number {
+    const setting = Number(this.settings.get(CACHE_LIMIT_SETTING) ?? CACHE_LIMIT_DEFAULT_BYTES)
+    return Number.isFinite(setting) ? setting : CACHE_LIMIT_DEFAULT_BYTES
+  }
+
+  /** Bytes que contam no limite: o cache de quem assiste, sem as aulas offline. */
+  usedBytes(): number {
+    const pinned = this.pinned()
+    return this.index
+      .listByLastAccess()
+      .filter((entry) => !pinned.has(entry.lessonId))
+      .reduce((sum, entry) => sum + entry.bytesCached, 0)
+  }
+
+  /** Apaga o que há em disco da aula, a não ser que ela esteja tocando. */
+  remove(lessonId: string): void {
+    if (this.closed || lessonId === this.active) return
+    rmSync(this.path(lessonId), { force: true })
+    this.index.delete(lessonId)
+  }
+
   enforceLimit(): void {
     if (this.closed) return
-    const setting = Number(this.settings.get(CACHE_LIMIT_SETTING) ?? CACHE_LIMIT_DEFAULT_BYTES)
-    const limit = Number.isFinite(setting) ? setting : CACHE_LIMIT_DEFAULT_BYTES
-    const entries = this.index.listByLastAccess()
+    const limit = this.limitBytes()
+    const pinned = this.pinned()
+    const entries = this.index.listByLastAccess().filter((entry) => !pinned.has(entry.lessonId))
     let total = entries.reduce((sum, entry) => sum + entry.bytesCached, 0)
     for (const entry of entries) {
       if (total <= limit) return

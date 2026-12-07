@@ -3,6 +3,8 @@ import type { Db } from '../../platform/db/database'
 import { readingOrder } from './reading-order'
 import type {
   CatalogLesson,
+  CatalogMaterial,
+  CatalogNode,
   CoursePeer,
   CourseStructure,
   CourseSummary,
@@ -13,7 +15,14 @@ import type {
   StructureNode
 } from './types'
 
-type CourseRow = { id: string; peer_json: string; title: string; strategy: string; speed: number }
+type CourseRow = {
+  id: string
+  peer_json: string
+  title: string
+  strategy: string
+  speed: number
+  cover_path: string | null
+}
 
 type NodeRow = {
   id: string
@@ -82,7 +91,8 @@ export class CatalogRepository {
     peer: CoursePeer,
     title: string,
     c: ImportedCourse,
-    lastMessageId: number
+    lastMessageId: number,
+    cover: { path: string } | null = null
   ): string {
     const courseId = randomUUID()
 
@@ -125,14 +135,17 @@ export class CatalogRepository {
 
     this.db.transaction(() => {
       this.db.run(
-        `INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO courses (id, peer_json, title, strategy, last_synced_message_id, imported_at,
+           cover_path, cover_checked_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         courseId,
         JSON.stringify(peer),
         title,
         c.strategy,
         lastMessageId,
-        Date.now()
+        Date.now(),
+        cover?.path ?? null,
+        cover ? Date.now() : null
       )
       c.modules.forEach((node, i) => insertNode(node, null, i))
       c.unassigned.forEach((lesson, i) => insertLesson(lesson, null, i))
@@ -150,6 +163,24 @@ export class CatalogRepository {
       }
     })
     return courseId
+  }
+
+  /** `path` null records an attempt that found no photo, so it is not repeated. */
+  setCover(courseId: string, path: string | null, checkedAt: number): void {
+    this.db.run(
+      'UPDATE courses SET cover_path = ?, cover_checked_at = ? WHERE id = ?',
+      path,
+      checkedAt,
+      courseId
+    )
+  }
+
+  coursesWithoutCover(): { id: string; peer: CoursePeer }[] {
+    return this.db
+      .all<{ id: string; peer_json: string }>(
+        'SELECT id, peer_json FROM courses WHERE cover_path IS NULL AND cover_checked_at IS NULL ORDER BY imported_at'
+      )
+      .map(({ id, peer_json }) => ({ id, peer: JSON.parse(peer_json) as CoursePeer }))
   }
 
   // the access hash is not part of a chat's identity
@@ -174,7 +205,12 @@ export class CatalogRepository {
         nodes.filter((row) => row.course_id === course.id),
         lessons.filter((row) => row.course_id === course.id)
       )
-      return { id: course.id, title: course.title, lessons: readingOrder(structure) }
+      return {
+        id: course.id,
+        title: course.title,
+        lessons: readingOrder(structure),
+        coverPath: course.cover_path
+      }
     })
   }
 
@@ -190,6 +226,81 @@ export class CatalogRepository {
       courseId
     )
     return buildStructure(course, nodes, lessons)
+  }
+
+  /** Os documentos do chat que não são aula, na ordem das mensagens. */
+  listMaterials(courseId: string): CatalogMaterial[] {
+    return this.db
+      .all<{ id: string; message_id: number; file_name: string; size_bytes: number }>(
+        'SELECT id, message_id, file_name, size_bytes FROM materials WHERE course_id = ? ORDER BY message_id',
+        courseId
+      )
+      .map((row) => ({
+        id: row.id,
+        messageId: row.message_id,
+        fileName: row.file_name,
+        sizeBytes: row.size_bytes
+      }))
+  }
+
+  getCoursePeer(courseId: string): CoursePeer {
+    const row = this.db.get<{ peer_json: string }>(
+      'SELECT peer_json FROM courses WHERE id = ?',
+      courseId
+    )
+    if (!row) throw new Error(`course not found: ${courseId}`)
+    return JSON.parse(row.peer_json) as CoursePeer
+  }
+
+  /** Do nó mais fundo da aula até o módulo; vazio para aula sem módulo. */
+  lessonPath(lessonId: string): { courseId: string; nodeIds: string[] } {
+    const lesson = this.db.get<{ course_id: string; node_id: string | null }>(
+      'SELECT course_id, node_id FROM lessons WHERE id = ?',
+      lessonId
+    )
+    if (!lesson) throw new Error(`lesson not found: ${lessonId}`)
+    const nodeIds: string[] = []
+    let current = lesson.node_id
+    while (current) {
+      nodeIds.push(current)
+      current =
+        this.db.get<{ parent_id: string | null }>(
+          'SELECT parent_id FROM nodes WHERE id = ?',
+          current
+        )?.parent_id ?? null
+    }
+    return { courseId: lesson.course_id, nodeIds }
+  }
+
+  /** Um módulo ou seção e os ids de todas as suas aulas, seções incluídas. */
+  getNode(nodeId: string): CatalogNode {
+    const row = this.db.get<{ course_id: string }>(
+      'SELECT course_id FROM nodes WHERE id = ?',
+      nodeId
+    )
+    if (!row) throw new Error('NODE_NOT_FOUND')
+    const structure = this.getCourseStructure(row.course_id)
+    const find = (nodes: StructureNode[]): StructureNode | null => {
+      for (const node of nodes) {
+        const found = node.id === nodeId ? node : find(node.children)
+        if (found) return found
+      }
+      return null
+    }
+    const node = find(structure.modules)
+    if (!node) throw new Error('NODE_NOT_FOUND')
+    const lessonIds = (n: StructureNode): string[] => [
+      ...n.lessons.map((l) => l.id),
+      ...n.children.flatMap(lessonIds)
+    ]
+    return {
+      id: node.id,
+      courseId: structure.id,
+      courseTitle: structure.title,
+      title: node.title,
+      number: node.number,
+      lessonIds: lessonIds(node)
+    }
   }
 
   getLesson(lessonId: string): CatalogLesson {

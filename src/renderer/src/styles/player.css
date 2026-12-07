@@ -54,6 +54,16 @@
   background: rgba(0, 0, 0, 0.86);
   color: var(--text);
 }
+.countdown,
+.failure {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+@starting-style {
+  .countdown,
+  .failure {
+    opacity: 0;
+  }
+}
 .countdown-title {
   font-size: 22px;
   font-weight: 600;
@@ -117,6 +127,14 @@
   font-size: 12px;
 }
 
+.player-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  align-self: start;
+}
+
 .section-panel {
   border-radius: var(--radius-card);
   padding: 20px 16px;
@@ -153,7 +171,7 @@
 .player:fullscreen .player-grid {
   grid-template-columns: minmax(0, 1fr);
 }
-.player:fullscreen .section-panel {
+.player:fullscreen .player-side {
   display: none;
 }
 .player:fullscreen .screen {

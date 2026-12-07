@@ -5,6 +5,7 @@ import { courseCover } from '../cover'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { formatClock } from '../format'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 type Props = {
   onImport: () => void
@@ -59,7 +60,7 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
       {error ? (
         <ErrorBox request={{ error, busy: false }} onRetry={reload} />
       ) : !courses ? (
-        <p role="status">Carregando…</p>
+        <ShelfLoader size="sm" />
       ) : (
         <>
           {resuming.length > 0 && (
@@ -132,9 +133,13 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                     <div
                       className="cover"
                       aria-hidden="true"
-                      style={{ background: cover.gradient }}
+                      style={course.coverUrl ? undefined : { background: cover.gradient }}
                     >
-                      {cover.initials}
+                      {course.coverUrl ? (
+                        <img className="cover-img" src={course.coverUrl} alt="" />
+                      ) : (
+                        cover.initials
+                      )}
                     </div>
                     <div className="course-info">
                       <span className="course-title">{course.title}</span>

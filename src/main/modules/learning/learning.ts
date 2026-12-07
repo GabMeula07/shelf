@@ -6,7 +6,7 @@ import type {
   NodeView
 } from '../../../shared/types'
 import { readingOrder } from '../catalog'
-import type { CatalogRepository, StructureLesson, StructureNode } from '../catalog'
+import type { CatalogRepository, CoverStore, StructureLesson, StructureNode } from '../catalog'
 import { applyProgress, lessonStatus, percentOf, resumeAt, watchedPercent } from './progress'
 import type { LessonProgress, ProgressRepository } from './progress-repository'
 
@@ -16,7 +16,8 @@ export class Learning {
   constructor(
     private readonly catalog: CatalogRepository,
     private readonly progress: ProgressRepository,
-    private readonly now: () => number = () => Date.now()
+    private readonly now: () => number = () => Date.now(),
+    private readonly covers?: CoverStore
   ) {}
 
   listCourses(): CourseCard[] {
@@ -25,7 +26,7 @@ export class Learning {
     const progress = this.progress.forLessons(
       courses.flatMap(({ lessons }) => lessons.map((lesson) => lesson.id))
     )
-    return courses.map(({ id, title, lessons }) => {
+    return courses.map(({ id, title, lessons, coverPath }) => {
       let last: StructureLesson | null = null
       let lastAt = -Infinity
       let completed = 0
@@ -52,6 +53,7 @@ export class Learning {
       return {
         id,
         title,
+        coverUrl: this.covers?.dataUrl(coverPath) ?? null,
         total: lessons.length,
         completedCount: completed,
         percent: percentOf(completed, lessons.length),

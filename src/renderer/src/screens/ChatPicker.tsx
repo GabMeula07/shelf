@@ -2,7 +2,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { ChatSummary } from '../../../shared/api'
 import type { ImportSummary } from '../../../shared/types'
-import { courseCover } from '../cover'
+import { ChatAvatar } from '../components/ChatAvatar'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { FloodNotice } from '../FloodNotice'
@@ -10,6 +10,7 @@ import { latest, type Latest } from '../latest'
 import { filterByTitle } from '../search'
 import { watchStall, type StallWatch } from '../stall-watch'
 import { ImportPreview } from './ImportPreview'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 // Sai da importação: nada do que ainda vier chega à tela, e o main descarta o rascunho.
 function leaveImport(picks: Latest): void {
@@ -183,9 +184,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
         />
       ) : !found ? (
         <>
-          <p role="status" className="dim">
-            Carregando conversas…
-          </p>
+          <ShelfLoader label="Carregando conversas…" />
           <FloodNotice seconds={wait} />
         </>
       ) : (
@@ -210,9 +209,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
               {found.map((chat) => (
                 <li key={chat.id}>
                   <button type="button" className="chat-row" onClick={() => analyze(chat)}>
-                    <span className="chat-avatar" aria-hidden="true">
-                      {courseCover(chat.id, chat.title).initials}
-                    </span>
+                    <ChatAvatar id={chat.id} title={chat.title} lazyChatId={chat.id} />
                     <span className="chat-name">
                       {chat.title}
                       <small className="faint">{chat.kind === 'channel' ? 'canal' : 'grupo'}</small>
