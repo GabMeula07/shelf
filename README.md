@@ -26,7 +26,7 @@
 
 ## Status do projeto
 
-O núcleo do aplicativo já está **funcional para uso diário** (login, importação de chats, organização automática, biblioteca local e player com cache e retomada). O front foi refeito a partir do protótipo de telas e usa a identidade visual do **Shelf**.
+O núcleo do aplicativo já está **funcional para uso diário** (login, importação de chats, organização automática e manual, biblioteca local e player com cache e retomada). O front foi refeito a partir do protótipo de telas e usa a identidade visual do **Shelf**.
 
 ---
 
@@ -34,6 +34,7 @@ O núcleo do aplicativo já está **funcional para uso diário** (login, importa
 
 - **Conexão direta e privada com o Telegram:** usa suas próprias credenciais (`api_id` e `api_hash` do [my.telegram.org](https://my.telegram.org)) via MTProto (`gramjs`). Credenciais e sessão ficam criptografadas localmente no cofre de senhas do sistema operacional (`safeStorage`).
 - **Estruturação automática de cursos:** ao analisar um canal ou grupo, infere módulos, seções, aulas e materiais a partir de mensagens-guia, legendas ou ordem cronológica, mostrando uma prévia antes de importar.
+- **Organização manual:** no curso, o botão **Organizar** deixa renomear módulos, seções e aulas, mover tudo por arrastar e soltar (ou pelo menu "Mover para…", que também funciona só com o teclado), criar módulos e apagar módulos sem perder nenhuma aula. As edições são salvas na hora e o progresso das aulas movidas continua intacto.
 - **Biblioteca local offline:** catálogo e progresso ficam salvos em um banco SQLite local (`node:sqlite`), permitindo consultar cursos e retomar aulas já em cache sem depender de conexão constante.
 - **Player integrado com retomada:**
   - salva automaticamente o ponto onde você parou e marca a aula como concluída ao atingir 90% da duração (ou manualmente);
