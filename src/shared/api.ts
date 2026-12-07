@@ -32,6 +32,19 @@ export interface AppApi {
     onFloodWait(cb: (seconds: number) => void): () => void
   }
   library: { list(): Promise<CourseCard[]>; course(id: string): Promise<CourseTree> }
+  /** Edições da estrutura do curso (Organizar curso). Posições são índices entre os irmãos. */
+  organize: {
+    renameNode(id: string, title: string): Promise<void>
+    renameLesson(id: string, title: string): Promise<void>
+    /** Devolve o id do módulo novo, no fim da lista. */
+    createModule(courseId: string, title: string): Promise<string>
+    /** `parentId` nulo leva o nó à raiz (módulo); dentro de um módulo ele vira seção. */
+    moveNode(id: string, parentId: string | null, position: number): Promise<void>
+    /** `nodeId` nulo leva a aula para "Sem módulo". */
+    moveLesson(id: string, nodeId: string | null, position: number): Promise<void>
+    /** Aulas diretas vão para "Sem módulo"; as seções viram módulos. */
+    deleteModule(id: string): Promise<void>
+  }
   player: {
     open(lessonId: string): Promise<LessonPlayback & { url: string }>
     saveProgress(

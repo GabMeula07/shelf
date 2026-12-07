@@ -1,6 +1,7 @@
 import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
+import type { CourseOrganizer } from './modules/catalog'
 import type { Identity } from './modules/identity'
 import type { CoverBackfill, ImportService } from './modules/import'
 import type { Playback } from './modules/playback'
@@ -12,6 +13,7 @@ type Services = {
   playback: Playback
   imports: ImportService
   coverBackfill: CoverBackfill
+  organizer: CourseOrganizer
 }
 
 function handle<A extends unknown[]>(
@@ -47,7 +49,7 @@ const toSender =
   }
 
 export function registerIpc(services: Services): void {
-  const { identity, learning, playback, imports, coverBackfill } = services
+  const { identity, learning, playback, imports, coverBackfill, organizer } = services
 
   handle('auth:status', () => identity.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -80,6 +82,23 @@ export function registerIpc(services: Services): void {
     return learning.listCourses()
   })
   handle('library:course', (id: string) => learning.getCourseTree(id))
+
+  handle('organize:renameNode', (...[id, title]: Args<AppApi['organize']['renameNode']>) =>
+    organizer.renameNode(id, title)
+  )
+  handle('organize:renameLesson', (...[id, title]: Args<AppApi['organize']['renameLesson']>) =>
+    organizer.renameLesson(id, title)
+  )
+  handle('organize:createModule', (...[id, title]: Args<AppApi['organize']['createModule']>) =>
+    organizer.createModule(id, title)
+  )
+  handle('organize:moveNode', (...[id, parent, at]: Args<AppApi['organize']['moveNode']>) =>
+    organizer.moveNode(id, parent, at)
+  )
+  handle('organize:moveLesson', (...[id, node, at]: Args<AppApi['organize']['moveLesson']>) =>
+    organizer.moveLesson(id, node, at)
+  )
+  handle('organize:deleteModule', (id: string) => organizer.deleteModule(id))
 
   handle('player:open', (lessonId: string) => ({
     // primeiro o banco: um id desconhecido não chega ao cache nem à URL

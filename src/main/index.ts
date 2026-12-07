@@ -10,7 +10,7 @@ import { registerIpc } from './ipc'
 import { isAppUrl, isExternalUrlAllowed } from './platform/navigation'
 import { paths } from './platform/paths'
 import { Settings } from './platform/settings'
-import { CatalogRepository, CoverStore } from './modules/catalog'
+import { CatalogRepository, CourseOrganizer, CoverStore } from './modules/catalog'
 import { Learning, ProgressRepository } from './modules/learning'
 import { Playback } from './modules/playback'
 import { quitAfter } from './platform/shutdown'
@@ -57,7 +57,14 @@ async function startServices(): Promise<void> {
     reset: () => connection.close()
   })
   const coverBackfill = new CoverBackfill(connection.gateway, catalog, covers)
-  registerIpc({ identity, learning, playback, imports, coverBackfill })
+  registerIpc({
+    identity,
+    learning,
+    playback,
+    imports,
+    coverBackfill,
+    organizer: new CourseOrganizer(db)
+  })
 
   // o cache se fecha antes: downloads e exportações que terminarem depois não tocam o banco
   app.on(

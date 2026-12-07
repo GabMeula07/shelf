@@ -40,6 +40,14 @@ const api: AppApi = {
     list: () => invoke('library:list'),
     course: (id) => invoke('library:course', id)
   },
+  organize: {
+    renameNode: (id, title) => invoke('organize:renameNode', id, title),
+    renameLesson: (id, title) => invoke('organize:renameLesson', id, title),
+    createModule: (courseId, title) => invoke('organize:createModule', courseId, title),
+    moveNode: (id, parentId, position) => invoke('organize:moveNode', id, parentId, position),
+    moveLesson: (id, nodeId, position) => invoke('organize:moveLesson', id, nodeId, position),
+    deleteModule: (id) => invoke('organize:deleteModule', id)
+  },
   player: {
     open: (lessonId) => invoke('player:open', lessonId),
     saveProgress: (lessonId, positionSec, durationSec) =>
