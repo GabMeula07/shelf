@@ -26,7 +26,9 @@ export function ImportPreview(props: Props): React.JSX.Element {
   const dead = request.error && request.error.action === 'none'
 
   function save(): void {
-    void request.run(async () => onSaved(await window.api.import.save(summary.draftId, { includeExtras })))
+    void request.run(async () =>
+      onSaved(await window.api.import.save(summary.draftId, { includeExtras }))
+    )
   }
 
   return (
