@@ -67,6 +67,8 @@ export type ImportSummary = {
   /** Todas as aulas, inclusive as sem módulo. */
   lessons: number
   unassigned: number
+  /** Vídeos fora do curso (provável propaganda do fim do chat); o usuário pode incluí-los. */
+  extras: { messageId: number; title: string }[]
   materials: number
 }
 

@@ -32,7 +32,7 @@ const api: AppApi = {
   import: {
     analyze: (chat) => invoke('import:analyze', chat),
     cancel: () => invoke('import:cancel'),
-    save: (draftId) => invoke('import:save', draftId),
+    save: (draftId, options) => invoke('import:save', draftId, options),
     onProgress: (cb) => subscribe('import:progress', cb),
     onFloodWait: (cb) => subscribe('import:floodWait', cb)
   },

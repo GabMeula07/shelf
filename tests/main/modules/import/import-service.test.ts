@@ -90,14 +90,22 @@ describe('analyze', () => {
       modules: 2,
       lessons: 2,
       unassigned: 0,
+      extras: [],
       materials: 1
     })
     expect(learning.listCourses()).toEqual([])
   })
 
   it('counts unassigned lessons among the lessons', async () => {
-    const summary = await service([...history, video(12, 'Aula extra')]).analyze(chat, () => {})
+    const summary = await service([...history, video(5, 'Aula solta')]).analyze(chat, () => {})
     expect(summary).toMatchObject({ modules: 2, lessons: 3, unassigned: 1 })
+  })
+
+  it('reports uncoded videos after the last listed lesson as extras, not lessons', async () => {
+    const promo = video(20, 'Promo\n= Algo')
+    const summary = await service([...history, promo]).analyze(chat, () => {})
+    expect(summary.extras).toEqual([{ messageId: 20, title: 'Promo' }])
+    expect(summary).toMatchObject({ lessons: 2, unassigned: 0 })
   })
 
   it('reports growing progress', async () => {
@@ -119,6 +127,26 @@ describe('analyze', () => {
     const again = new ImportService(gateway, catalog).analyze(chat, () => {})
     await expect(again).rejects.toThrow(new Error('ALREADY_IMPORTED'))
     expect(iterHistory).not.toHaveBeenCalled()
+  })
+})
+
+describe('save with extras', () => {
+  const withPromo = [...history, video(20, 'Promo\n= Algo')]
+
+  it('leaves the extras out by default', async () => {
+    const imports = service(withPromo)
+    const id = imports.save((await imports.analyze(chat, () => {})).draftId)
+    expect(learning.getCourseTree(id).total).toBe(2)
+  })
+
+  it('includes the extras as lessons without a module when asked', async () => {
+    const imports = service(withPromo)
+    const id = imports.save((await imports.analyze(chat, () => {})).draftId, {
+      includeExtras: true
+    })
+    const tree = learning.getCourseTree(id)
+    expect(tree.total).toBe(3)
+    expect(tree.unassigned.map((l) => l.title)).toEqual(['Promo'])
   })
 })
 

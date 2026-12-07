@@ -21,7 +21,8 @@ export interface AppApi {
      * houver. Sem nada em curso, não faz nada. Começar outra análise faz o mesmo.
      */
     cancel(): Promise<void>
-    save(draftId: string): Promise<string>
+    /** Com `includeExtras`, os vídeos fora do curso entram como aulas sem módulo. */
+    save(draftId: string, options?: { includeExtras: boolean }): Promise<string>
     onProgress(cb: (fetched: number) => void): () => void
     /** O Telegram pediu uma pausa de `seconds` segundos; a operação segue depois dela. */
     onFloodWait(cb: (seconds: number) => void): () => void

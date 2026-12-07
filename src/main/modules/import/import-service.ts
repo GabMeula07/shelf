@@ -76,6 +76,7 @@ export class ImportService {
       modules: pruneEmpty(course.modules).length,
       lessons,
       unassigned: course.unassigned.length,
+      extras: course.extras.map(({ messageId, title }) => ({ messageId, title })),
       materials: course.materials.length
     }
   }
@@ -113,7 +114,7 @@ export class ImportService {
     this.discardCurrent()
   }
 
-  save(draftId: string): string {
+  save(draftId: string, options: { includeExtras?: boolean } = {}): string {
     const draft = this.drafts.get(draftId)
     if (!draft) throw new Error('DRAFT_NOT_FOUND')
     const { peer, title, course, lastMessageId } = draft
@@ -121,7 +122,13 @@ export class ImportService {
     const courseId = this.catalog.saveImportedCourse(
       peer,
       title,
-      { ...course, modules: pruneEmpty(course.modules) },
+      {
+        ...course,
+        modules: pruneEmpty(course.modules),
+        unassigned: options.includeExtras
+          ? [...course.unassigned, ...course.extras]
+          : course.unassigned
+      },
       lastMessageId
     )
     // only after the catalog save succeeded: a failed save can be retried
