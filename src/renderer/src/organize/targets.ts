@@ -57,3 +57,13 @@ export function moveTargets(tree: CourseTree, dragged: Dragged): MoveTarget[] {
     .map((m): MoveTarget => ({ label: heading(m), parentId: m.id, kind: 'module' }))
   return [...modules, ROOT]
 }
+
+/** A posição "no fim" da lista que recebe o item: é o que o menu usa, que não escolhe lugar. */
+export function endPosition(tree: CourseTree, dragged: Dragged, target: MoveTarget): number {
+  if (dragged.type === 'lesson') {
+    if (target.parentId === null) return tree.unassigned.length
+    return allNodes(tree).find((n) => n.id === target.parentId)?.lessons.length ?? 0
+  }
+  if (target.parentId === null) return tree.modules.length
+  return tree.modules.find((m) => m.id === target.parentId)?.children.length ?? 0
+}

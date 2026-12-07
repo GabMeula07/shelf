@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { moveTargets } from '../../src/renderer/src/organize/targets'
+import { endPosition, moveTargets } from '../../src/renderer/src/organize/targets'
 import type { CourseTree, LessonView, NodeView } from '../../src/shared/types'
 
 const l = (id: string): LessonView => ({
@@ -80,5 +80,20 @@ describe('moveTargets', () => {
   })
   it('item que não está na árvore não tem destino', () => {
     expect(moveTargets(tree, { type: 'lesson', id: 'nope' })).toEqual([])
+  })
+})
+
+describe('endPosition', () => {
+  it('aula: o fim das aulas do destino, ou de "Sem módulo"', () => {
+    const lesson = { type: 'lesson', id: 's1' } as const
+    expect(endPosition(tree, lesson, { label: 'A', parentId: 'A', kind: 'module' })).toBe(1)
+    expect(endPosition(tree, lesson, { label: 'S', parentId: 'S', kind: 'section' })).toBe(1)
+    expect(endPosition(tree, lesson, { label: 'B', parentId: 'B', kind: 'module' })).toBe(0)
+    expect(endPosition(tree, lesson, { label: 'Sem módulo', parentId: null, kind: 'root' })).toBe(1)
+  })
+  it('nó: o fim das seções do módulo de destino, ou dos módulos na raiz', () => {
+    const node = { type: 'node', id: 'B', kind: 'module', hasChildren: false } as const
+    expect(endPosition(tree, node, { label: 'A', parentId: 'A', kind: 'module' })).toBe(1)
+    expect(endPosition(tree, node, { label: 'raiz', parentId: null, kind: 'root' })).toBe(3)
   })
 })
