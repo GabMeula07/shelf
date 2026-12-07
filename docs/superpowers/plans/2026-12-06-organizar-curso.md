@@ -48,7 +48,7 @@
 
 ---
 
-### Tarefa 1: Migração v4, marcas de edição e códigos de erro
+### Task 1: Migração v4, marcas de edição e códigos de erro
 
 **Arquivos:**
 - Modificar: `src/main/platform/db/migrations.ts`, `src/shared/errors.ts`, `src/renderer/src/errors/messages.ts`
@@ -66,7 +66,7 @@
 
 ---
 
-### Tarefa 2: Comandos de renomear e criar módulo
+### Task 2: Comandos de renomear e criar módulo
 
 **Arquivos:**
 - Criar: `src/main/modules/catalog/organizer.ts`, `tests/main/modules/catalog/organizer.test.ts`
@@ -83,7 +83,7 @@
 
 ---
 
-### Tarefa 3: Comandos de mover e apagar módulo
+### Task 3: Comandos de mover e apagar módulo
 
 **Arquivos:**
 - Modificar: `src/main/modules/catalog/organizer.ts`, `tests/main/modules/catalog/organizer.test.ts`
@@ -98,7 +98,7 @@
 
 ---
 
-### Tarefa 4: Ligar os comandos ao IPC e ao preload
+### Task 4: Ligar os comandos ao IPC e ao preload
 
 **Arquivos:**
 - Modificar: `src/main/index.ts`, `src/main/ipc.ts`, `src/shared/api.ts`, `src/preload/index.ts`, `tests/main/ipc.test.ts`
@@ -114,7 +114,7 @@
 
 ---
 
-### Tarefa 5: Lógica pura de soltar e do menu "Mover para…"
+### Task 5: Lógica pura de soltar e do menu "Mover para…"
 
 **Arquivos:**
 - Criar: `src/renderer/src/organize/drop.ts`, `src/renderer/src/organize/targets.ts`, `tests/renderer/organize-drop.test.ts`, `tests/renderer/organize-targets.test.ts`
@@ -138,7 +138,7 @@
 
 ---
 
-### Tarefa 6: Modo Organizar sem arrastar (renomear, mover pelo menu, criar e apagar módulo)
+### Task 6: Modo Organizar sem arrastar (renomear, mover pelo menu, criar e apagar módulo)
 
 **Arquivos:**
 - Criar: `src/renderer/src/organize/InlineTitle.tsx`, `src/renderer/src/organize/OrganizeTree.tsx`, `src/renderer/src/styles/organize.css`
@@ -158,7 +158,7 @@
 
 ---
 
-### Tarefa 7: Arrastar e soltar com anime.js
+### Task 7: Arrastar e soltar com anime.js
 
 **Arquivos:**
 - Criar: `src/renderer/src/organize/drag-controller.ts`
@@ -182,7 +182,7 @@
 
 ---
 
-### Tarefa 8: Documentação e fechamento
+### Task 8: Documentação e fechamento
 
 **Arquivos:**
 - Modificar: `README.md`, `docs/domain-analysis.md` (linha da tabela "Organização manual e sincronização" e item 10 dos riscos, se ainda os descrevem como futuros)
