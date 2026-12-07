@@ -67,6 +67,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
@@ -74,6 +75,18 @@ jobs:
       - name: Somas de verificação
         working-directory: artifacts
         run: sha256sum * > SHA256SUMS.txt
+      - name: Montar as notas
+        # destaques escritos à mão em docs/releases/<tag>.md (se existir),
+        # depois como instalar; a lista de PRs vem do --generate-notes abaixo
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          : > notes.md
+          if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then
+            cat "docs/releases/$GITHUB_REF_NAME.md" >> notes.md
+            echo >> notes.md
+          fi
+          sed "s/{{VERSION}}/$version/g" .github/release-install.md >> notes.md
+          echo >> notes.md
       - name: Criar a release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,4 +96,5 @@ jobs:
           gh release create "$GITHUB_REF_NAME" artifacts/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Shelf ${GITHUB_REF_NAME#v}" \
+            --notes-file notes.md \
             --generate-notes $flags
