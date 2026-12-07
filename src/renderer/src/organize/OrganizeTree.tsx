@@ -1,12 +1,13 @@
-import { ChevronRight, Plus, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { ChevronRight, GripVertical, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { CourseTree, LessonView, NodeView } from '../../../shared/types'
 import { normalizeTitle } from '../../../shared/titles'
 import { ErrorBox } from '../ErrorBox'
 import { heading } from '../course-view'
 import { useRequest } from '../useRequest'
 import { InlineTitle } from './InlineTitle'
-import type { Dragged } from './drop'
+import { createDragController, type DragController } from './drag-controller'
+import type { Command, Dragged } from './drop'
 import { endPosition, moveTargets, type MoveTarget } from './targets'
 
 type Props = {
@@ -17,6 +18,12 @@ type Props = {
 
 type Act = (task: () => Promise<void>) => void
 type MoveFn = (dragged: Dragged, target: MoveTarget) => void
+
+const Grip = (): React.JSX.Element => (
+  <span className="org-grip" data-drag-handle title="Arrastar" aria-hidden>
+    <GripVertical size={16} />
+  </span>
+)
 
 function MoveSelect(props: {
   tree: CourseTree
@@ -52,17 +59,32 @@ function MoveSelect(props: {
 
 function LessonList(props: {
   lessons: LessonView[]
+  /** O módulo ou seção dono da lista; `null` é "Sem módulo". */
+  owner: NodeView | null
   tree: CourseTree
   act: Act
   move: MoveFn
   empty?: string
-}): React.JSX.Element | null {
-  const { lessons, tree, act, move, empty } = props
-  if (lessons.length === 0) return empty ? <p className="org-empty dim">{empty}</p> : null
+}): React.JSX.Element {
+  const { lessons, owner, tree, act, move, empty } = props
   return (
-    <ul className="org-lessons">
+    <ul
+      className="org-lessons"
+      data-drop-zone
+      data-holds="lessons"
+      data-parent-id={owner?.id ?? ''}
+      data-parent-kind={owner?.kind ?? 'root'}
+    >
+      {lessons.length === 0 && empty && <li className="org-empty dim">{empty}</li>}
       {lessons.map((lesson) => (
-        <li key={lesson.id} className="org-item org-lesson">
+        <li
+          key={lesson.id}
+          className="org-item org-lesson"
+          data-drag-item
+          data-drag-type="lesson"
+          data-drag-id={lesson.id}
+        >
+          <Grip />
           {lesson.code && <span className="mono faint">{lesson.code}</span>}
           <InlineTitle
             value={lesson.title}
@@ -111,8 +133,22 @@ function NodeBlock(props: {
   }
 
   return (
-    <section className={isModule ? 'module org-module' : 'org-section'}>
-      <div className="org-head">
+    <section
+      className={isModule ? 'module org-module' : 'org-section'}
+      data-drag-item
+      data-drag-type="node"
+      data-drag-id={node.id}
+      data-drag-kind={node.kind}
+      data-has-children={node.children.length > 0}
+    >
+      <div
+        className="org-head"
+        data-drop-header
+        data-node-id={node.id}
+        data-node-kind={node.kind}
+        data-lesson-count={node.lessons.length}
+      >
+        <Grip />
         <button
           type="button"
           className="org-chev"
@@ -148,18 +184,28 @@ function NodeBlock(props: {
       </div>
       {open && (
         <div className="org-body">
-          <LessonList lessons={node.lessons} tree={tree} act={act} move={move} />
-          {node.children.map((child) => (
-            <NodeBlock
-              key={child.id}
-              node={child}
-              tree={tree}
-              act={act}
-              move={move}
-              collapsed={collapsed}
-              toggle={toggle}
-            />
-          ))}
+          <LessonList lessons={node.lessons} owner={node} tree={tree} act={act} move={move} />
+          {isModule && (
+            <div
+              className="org-sections"
+              data-drop-zone
+              data-holds="nodes"
+              data-parent-id={node.id}
+              data-parent-kind="module"
+            >
+              {node.children.map((child) => (
+                <NodeBlock
+                  key={child.id}
+                  node={child}
+                  tree={tree}
+                  act={act}
+                  move={move}
+                  collapsed={collapsed}
+                  toggle={toggle}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -171,6 +217,8 @@ export function OrganizeTree({ tree, onChange }: Props): React.JSX.Element {
   const last = useRef<(() => Promise<void>) | null>(null)
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set())
   const [newTitle, setNewTitle] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const controller = useRef<DragController | null>(null)
 
   // um comando por vez (useRequest); a tela recarrega do banco quando ele termina
   const act: Act = (task) => {
@@ -196,6 +244,54 @@ export function OrganizeTree({ tree, onChange }: Props): React.JSX.Element {
           )
     )
 
+  // o controlador vive enquanto a tela vive; o comando certo vem sempre da renderização mais nova
+  const dragCommand = useRef<(command: Command) => Promise<void>>(() => Promise.resolve())
+  const runDrag = (command: Command): Promise<void> => {
+    let failed = false
+    const task = async (): Promise<void> => {
+      try {
+        if (command.op === 'moveLesson') {
+          await window.api.organize.moveLesson(command.id, command.nodeId, command.position)
+        } else {
+          await window.api.organize.moveNode(command.id, command.parentId, command.position)
+        }
+      } catch (error) {
+        failed = true
+        throw error
+      }
+    }
+    last.current = task
+    return request
+      .run(async () => {
+        await task()
+        await onChange()
+      })
+      .then(() => {
+        if (failed) throw new Error('command failed')
+      })
+  }
+
+  useEffect(() => {
+    dragCommand.current = runDrag
+  })
+
+  useEffect(() => {
+    if (!rootRef.current) return
+    const instance = createDragController(rootRef.current, (command) =>
+      dragCommand.current(command)
+    )
+    controller.current = instance
+    return () => {
+      instance.destroy()
+      controller.current = null
+    }
+  }, [])
+
+  // a árvore ou o que está recolhido mudou: o DOM é outro, os arrastáveis se refazem
+  useEffect(() => {
+    controller.current?.refresh()
+  }, [tree, collapsed])
+
   function toggle(id: string): void {
     setCollapsed((prev) => {
       const next = new Set(prev)
@@ -214,26 +310,35 @@ export function OrganizeTree({ tree, onChange }: Props): React.JSX.Element {
   }
 
   return (
-    <div className="organize">
+    <div className="organize" ref={rootRef}>
       <div className="sticky">
         <ErrorBox request={request} onRetry={() => last.current && act(last.current)} />
       </div>
-      {tree.modules.map((node) => (
-        <NodeBlock
-          key={node.id}
-          node={node}
-          tree={tree}
-          act={act}
-          move={move}
-          collapsed={collapsed}
-          toggle={toggle}
-        />
-      ))}
+      <div
+        className="org-modules"
+        data-drop-zone
+        data-holds="nodes"
+        data-parent-id=""
+        data-parent-kind="root"
+      >
+        {tree.modules.map((node) => (
+          <NodeBlock
+            key={node.id}
+            node={node}
+            tree={tree}
+            act={act}
+            move={move}
+            collapsed={collapsed}
+            toggle={toggle}
+          />
+        ))}
+      </div>
       <section className="module org-module org-unassigned">
         <h2 className="org-head">Sem módulo</h2>
         <div className="org-body">
           <LessonList
             lessons={tree.unassigned}
+            owner={null}
             tree={tree}
             act={act}
             move={move}

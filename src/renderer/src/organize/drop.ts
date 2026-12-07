@@ -41,8 +41,13 @@ const contains = (r: Rect, x: number, y: number): boolean =>
   x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
 
 /** A menor zona que aceita o item e contém o ponto, ou `null`. */
-export function pickZone(zones: Zone[], dragged: Dragged, x: number, y: number): Zone | null {
-  let best: Zone | null = null
+export function pickZone<Z extends Zone>(
+  zones: Z[],
+  dragged: Dragged,
+  x: number,
+  y: number
+): Z | null {
+  let best: Z | null = null
   for (const zone of zones) {
     if (!zoneAccepts(zone, dragged) || !contains(zone.rect, x, y)) continue
     if (!best || area(zone.rect) < area(best.rect)) best = zone
