@@ -46,6 +46,12 @@ describe('extractZip', () => {
     }
   )
 
+  it('replaces characters the file system reads specially, so a name cannot become a stream or a drive', async () => {
+    const zip = zipOf({ 'Aula 1: Intro.pdf': text('a'), 'pasta/arq:fluxo.txt': text('b') })
+    expect(await extractZip(zip, dest)).toEqual(['Aula 1_ Intro.pdf', 'pasta/arq_fluxo.txt'])
+    expect(existsSync(join(dest, 'Aula 1_ Intro.pdf'))).toBe(true)
+  })
+
   it('skips junk files', async () => {
     const zip = zipOf({
       'bom.txt': text('1'),

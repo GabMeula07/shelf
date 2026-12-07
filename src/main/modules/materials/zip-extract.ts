@@ -34,7 +34,8 @@ function safeRelPath(entryName: string): string | null {
   if (!file) return null
   if (JUNK_NAMES.has(file) || file.endsWith('.pyc')) return null
   if (parts.slice(0, -1).some((folder) => JUNK_FOLDERS.has(folder.toLowerCase()))) return null
-  return parts.join('/')
+  // `:` abriria um fluxo alternativo no NTFS; os outros não existem em nomes do Windows
+  return parts.map((part) => part.replace(/[:*?"<>|]/g, '_')).join('/')
 }
 
 // o registro de fim do zip cabe nos últimos 22 + 65535 bytes
