@@ -14,6 +14,7 @@ type Props = {
   courseId: string
   onBack: () => void
   onPlay: (lessonId: string) => void
+  onMaterials: () => void
 }
 
 type Actions = {
@@ -168,7 +169,7 @@ function Node({ node, actions }: { node: NodeView; actions: Actions }): React.JS
   )
 }
 
-export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
+export function Course({ courseId, onBack, onPlay, onMaterials }: Props): React.JSX.Element {
   const [tree, setTree] = useState<CourseTree | null>(null)
   const [loadError, setLoadError] = useState<ErrorInfo | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -235,6 +236,9 @@ export function Course({ courseId, onBack, onPlay }: Props): React.JSX.Element {
           <div className="course-head">
             <h1>{tree.title}</h1>
             <div className="course-actions">
+              <button type="button" className="btn-ghost" onClick={onMaterials}>
+                Materiais
+              </button>
               <button
                 type="button"
                 className="btn-ghost"

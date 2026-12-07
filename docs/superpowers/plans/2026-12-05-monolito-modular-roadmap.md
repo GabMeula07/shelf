@@ -56,6 +56,8 @@ Todo módulo pode importar `shared/` e `platform/`. Só `main/index.ts` e `main/
 - as colunas gravadas e nunca lidas estão em `RESERVED_COLUMNS` (`migrations.ts`), com um teste que falha se alguma sumir;
 - uma migração que falha volta atrás e deixa o banco na versão anterior.
 
+> **Depois da fase 6:** o módulo `materials` (spec `2026-12-07-materiais-design.md`) entrou na arquitetura, dono de `material_packages` e `material_files` (migração v6), com as arestas `telegram`, `catalog` e `course-structure`.
+
 ## Fases
 
 Cada fase é um plano próprio, executável e testável sozinho. Só a fase 1 está detalhada. As seguintes serão escritas quando a anterior terminar, porque os caminhos e as assinaturas mudam a cada fase.
