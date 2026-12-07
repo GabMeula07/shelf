@@ -176,10 +176,35 @@
   flex: none;
   vertical-align: -3px;
   margin-right: 6px;
-  transition: transform 0.2s;
+  transition: transform var(--dur-ui) var(--ease-out);
 }
 [open] > summary .chev {
   transform: rotate(90deg);
+}
+.module,
+.section {
+  interpolate-size: allow-keywords;
+}
+.module::details-content,
+.section::details-content {
+  block-size: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    block-size var(--dur-ui) var(--ease-out),
+    opacity var(--dur-ui) var(--ease-out),
+    content-visibility var(--dur-ui) allow-discrete;
+}
+.module[open]::details-content,
+.section[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .module::details-content,
+  .section::details-content {
+    transition: opacity 150ms var(--ease-out);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .chev {

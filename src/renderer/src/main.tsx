@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-sans/600.css'
 import '@fontsource/ibm-plex-mono/400.css'
 import '@fontsource/ibm-plex-mono/500.css'
 import App from './App'
+import { Titlebar } from './components/Titlebar'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/effects.css'
@@ -19,9 +20,12 @@ import './styles/player.css'
 import './styles/auth.css'
 import './styles/import.css'
 import './styles/feedback.css'
+import './styles/loader.css'
+import './styles/titlebar.css'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <Titlebar />
     <App />
   </StrictMode>
 )

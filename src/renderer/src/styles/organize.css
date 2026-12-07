@@ -134,6 +134,16 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-thumb);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  transform-origin: top right;
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+@starting-style {
+  .org-move-menu {
+    opacity: 0;
+    scale: 0.97;
+  }
 }
 .org-move-menu button {
   width: 100%;
@@ -221,14 +231,14 @@
 /* os vizinhos abrem espaço deslizando; `translate` não briga com o `transform` do anime.js */
 .organize[data-dragging] [data-drag-item] {
   translate: 0 var(--shift, 0px);
-  transition: translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: translate 220ms var(--ease-out);
 }
 .organize.org-instant [data-drag-item] {
   transition: none;
 }
 .organize[data-dragging] [data-drag-item].is-lifted {
   translate: none;
-  transition: scale 0.15s;
+  transition: scale 150ms var(--ease-out);
 }
 .is-lifted {
   position: relative;
@@ -239,7 +249,7 @@
     0 16px 40px rgba(0, 0, 0, 0.45),
     0 0 0 1px var(--line-strong);
   border-radius: var(--radius-thumb);
-  transition: scale 0.15s;
+  transition: scale 150ms var(--ease-out);
 }
 .org-drop-line {
   position: absolute;
@@ -272,5 +282,10 @@
   }
   .is-lifted {
     scale: none;
+  }
+  @starting-style {
+    .org-move-menu {
+      scale: 1;
+    }
   }
 }

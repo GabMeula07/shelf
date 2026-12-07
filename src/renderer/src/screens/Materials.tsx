@@ -6,6 +6,7 @@ import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { formatBytes } from '../format'
 import { linkOptions } from '../materials/link-targets'
 import { useRequest } from '../useRequest'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 type Props = { courseId: string; onBack: () => void }
 
@@ -116,7 +117,7 @@ export function Materials({ courseId, onBack }: Props): React.JSX.Element {
           }}
         />
       ) : !data ? (
-        <p role="status">Carregando…</p>
+        <ShelfLoader size="sm" />
       ) : data.packages.length === 0 ? (
         <p className="dim">Este curso não tem materiais.</p>
       ) : (

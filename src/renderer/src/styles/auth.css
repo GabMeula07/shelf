@@ -1,5 +1,5 @@
 .auth {
-  min-height: 100vh;
+  min-height: calc(100vh - var(--titlebar-h));
   max-width: none;
   margin: 0;
   background: var(--bg);

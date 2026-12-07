@@ -10,6 +10,7 @@ import { latest, type Latest } from '../latest'
 import { filterByTitle } from '../search'
 import { watchStall, type StallWatch } from '../stall-watch'
 import { ImportPreview } from './ImportPreview'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 // Sai da importação: nada do que ainda vier chega à tela, e o main descarta o rascunho.
 function leaveImport(picks: Latest): void {
@@ -183,9 +184,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
         />
       ) : !found ? (
         <>
-          <p role="status" className="dim">
-            Carregando conversas…
-          </p>
+          <ShelfLoader label="Carregando conversas…" />
           <FloodNotice seconds={wait} />
         </>
       ) : (

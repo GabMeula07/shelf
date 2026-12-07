@@ -54,6 +54,16 @@
   background: rgba(0, 0, 0, 0.86);
   color: var(--text);
 }
+.countdown,
+.failure {
+  transition: opacity var(--dur-ui) var(--ease-out);
+}
+@starting-style {
+  .countdown,
+  .failure {
+    opacity: 0;
+  }
+}
 .countdown-title {
   font-size: 22px;
   font-weight: 600;
