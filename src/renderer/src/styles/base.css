@@ -102,6 +102,25 @@ p {
   opacity: 0.6;
   cursor: default;
 }
+.btn-primary,
+.btn-ghost {
+  transition: scale var(--dur-press) var(--ease-out);
+}
+.btn-primary:active:not(:disabled),
+.btn-ghost:active:not(:disabled) {
+  scale: 0.97;
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary,
+  .btn-ghost {
+    transition: none;
+  }
+  .btn-primary:active:not(:disabled),
+  .btn-ghost:active:not(:disabled) {
+    scale: none;
+    opacity: 0.85;
+  }
+}
 
 .crumb {
   display: inline-flex;

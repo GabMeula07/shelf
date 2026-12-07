@@ -98,6 +98,11 @@ function createWindow(): void {
     height: 670,
     show: false,
     autoHideMenuBar: true,
+    title: 'Shelf',
+    // barra própria (o app desenha a faixa; o sistema só põe os botões). 40 = --titlebar-h
+    titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0f1215', symbolColor: '#e8ecef', height: 40 },
+    trafficLightPosition: { x: 14, y: 12 },
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

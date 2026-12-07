@@ -10,6 +10,7 @@ import { Materials } from './screens/Materials'
 import { Player } from './screens/Player'
 import { Settings } from './screens/Settings'
 import { Setup } from './screens/Setup'
+import { ShelfLoader } from './components/ShelfLoader'
 
 type Screen = AuthStatus | 'loading'
 
@@ -64,7 +65,7 @@ function App(): React.JSX.Element {
               </button>
             </div>
           ) : (
-            <p role="status">Carregando…</p>
+            <ShelfLoader />
           )}
         </main>
       )

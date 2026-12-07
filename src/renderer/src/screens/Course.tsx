@@ -9,6 +9,7 @@ import { lessonLabel } from '../progress-view'
 import { OrganizeTree } from '../organize/OrganizeTree'
 import { useOffline } from '../useOffline'
 import { useRequest } from '../useRequest'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 type Props = {
   courseId: string
@@ -230,7 +231,7 @@ export function Course({ courseId, onBack, onPlay, onMaterials }: Props): React.
       {loadError ? (
         <ErrorBox request={{ error: loadError, busy: false }} onRetry={reload} />
       ) : !tree ? (
-        <p role="status">Carregando…</p>
+        <ShelfLoader size="sm" />
       ) : (
         <>
           <div className="course-head">

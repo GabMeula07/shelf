@@ -10,6 +10,7 @@ import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { keyToAction } from '../lib/keys'
 import { ProgressSaver } from '../lib/progress-saver'
 import { useRequest } from '../useRequest'
+import { ShelfLoader } from '../components/ShelfLoader'
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 const SKIP_SEC = 10
@@ -85,7 +86,7 @@ function Lesson({ lessonId, stage, onOpenLesson }: LessonProps): React.JSX.Eleme
   }
 
   if (error) return <ErrorBox request={{ error, busy: false }} onRetry={reload} />
-  if (!playback) return <p role="status">Carregando…</p>
+  if (!playback) return <ShelfLoader size="sm" />
   return <Video playback={playback} stage={stage} onOpenLesson={onOpenLesson} />
 }
 

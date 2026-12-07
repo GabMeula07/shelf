@@ -1,7 +1,7 @@
 .shell {
   display: flex;
   flex-wrap: wrap;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--titlebar-h));
   background: var(--bg);
   position: relative;
   isolation: isolate;
@@ -71,15 +71,34 @@
   color: var(--text-dim);
   text-align: left;
   transition:
-    background 0.2s,
-    margin 0.2s,
-    border-radius 0.2s;
+    background-color var(--dur-ui) ease,
+    border-radius var(--dur-ui) ease;
+}
+.nt::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 100%;
+  width: 12px;
+  background: var(--glass-strong);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-ui) ease;
+}
+.nt[aria-current]::after,
+.nt:focus-visible::after {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nt:hover::after {
+    opacity: 1;
+  }
 }
 
 .nt[aria-current] {
   background: var(--glass-strong);
   border-radius: 12px 0 0 12px;
-  margin-right: 0;
   color: var(--text);
   font-weight: 600;
 }
@@ -87,7 +106,6 @@
 .nt:focus-visible {
   background: var(--glass-strong);
   border-radius: 12px 0 0 12px;
-  margin-right: 0;
   color: var(--text);
 }
 
@@ -95,14 +113,14 @@
   .nt:hover {
     background: var(--glass-strong);
     border-radius: 12px 0 0 12px;
-    margin-right: 0;
     color: var(--text);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nt {
-    transition: none;
+  .nt,
+  .nt::after {
+    transition: background-color var(--dur-ui) ease;
   }
 }
 
@@ -124,6 +142,9 @@
     align-self: auto;
     margin-right: 0;
     border-radius: 12px 12px 0 0;
+  }
+  .nt::after {
+    display: none;
   }
   .panel {
     border-radius: 0;
