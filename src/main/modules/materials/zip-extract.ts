@@ -1,6 +1,7 @@
 import {
   closeSync,
   createReadStream,
+  fstatSync,
   mkdirSync,
   openSync,
   readSync,
@@ -36,15 +37,26 @@ function safeRelPath(entryName: string): string | null {
   return parts.join('/')
 }
 
+// o registro de fim do zip cabe nos últimos 22 + 65535 bytes
+const END_RECORD = Buffer.from([0x50, 0x4b, 0x05, 0x06])
+const END_SEARCH_BYTES = 22 + 65535
+
+/**
+ * Começa como um zip (cabeçalho de arquivo ou zip vazio) e termina com o registro de fim.
+ * Sem o fim, falta a última parte do pacote: as entradas que vieram inteiras não bastam.
+ */
 function assertLooksLikeZip(zipPath: string): void {
   const header = Buffer.alloc(4)
   const fd = openSync(zipPath, 'r')
   try {
+    const size = fstatSync(fd).size
     readSync(fd, header, 0, 4, 0)
+    const tail = Buffer.alloc(Math.min(size, END_SEARCH_BYTES))
+    readSync(fd, tail, 0, tail.length, size - tail.length)
+    if (!tail.includes(END_RECORD)) throw new Error('BAD_ARCHIVE')
   } finally {
     closeSync(fd)
   }
-  // local file header ou o fim de um zip vazio
   if (header[0] !== 0x50 || header[1] !== 0x4b || ![3, 5].includes(header[2])) {
     throw new Error('BAD_ARCHIVE')
   }

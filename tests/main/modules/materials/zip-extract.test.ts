@@ -89,6 +89,15 @@ describe('extractZip', () => {
     expect(existsSync(dest)).toBe(false)
   })
 
+  it('refuses a zip whose last part is missing, even when every entry before it is whole', async () => {
+    const whole = zipSync({ 'a.txt': text('a'), 'b.txt': text('b') })
+    const path = join(root, 'sem-fim.zip')
+    // sobra só o que vem antes do diretório central: as entradas estão inteiras
+    writeFileSync(path, whole.subarray(0, whole.length - 80))
+    await expect(extractZip(path, dest)).rejects.toThrow('BAD_ARCHIVE')
+    expect(existsSync(dest)).toBe(false)
+  })
+
   it('refuses a zip cut in the middle', async () => {
     // bytes que não comprimem: o corte cai no meio dos dados de um arquivo
     const noise = (seed: number): Uint8Array =>

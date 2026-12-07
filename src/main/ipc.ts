@@ -4,6 +4,7 @@ import { ipcErrorCode } from './ipc-errors'
 import type { CourseOrganizer } from './modules/catalog'
 import type { Identity } from './modules/identity'
 import type { CoverBackfill, ImportService } from './modules/import'
+import type { Materials } from './modules/materials'
 import type { Playback } from './modules/playback'
 import type { Learning } from './modules/learning'
 
@@ -14,6 +15,7 @@ type Services = {
   imports: ImportService
   coverBackfill: CoverBackfill
   organizer: CourseOrganizer
+  materials: Materials
 }
 
 function handle<A extends unknown[]>(
@@ -49,7 +51,7 @@ const toSender =
   }
 
 export function registerIpc(services: Services): void {
-  const { identity, learning, playback, imports, coverBackfill, organizer } = services
+  const { identity, learning, playback, imports, coverBackfill, organizer, materials } = services
 
   handle('auth:status', () => identity.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -107,6 +109,22 @@ export function registerIpc(services: Services): void {
   handle('offline:list', () => playback.listOffline())
   handle('offline:make', (nodeId: string) => playback.makeOffline(nodeId))
   handle('offline:release', (nodeId: string) => playback.releaseOffline(nodeId))
+
+  handle('materials:list', (courseId: string) => materials.list(courseId))
+  handle('materials:download', (...[courseId, packageId]: Args<AppApi['materials']['download']>) =>
+    materials.download(courseId, packageId)
+  )
+  handle('materials:forLesson', (lessonId: string) => materials.forLesson(lessonId))
+  handle('materials:link', (...[fileId, kind, id]: Args<AppApi['materials']['link']>) =>
+    materials.link(fileId, { kind, id })
+  )
+  handle('materials:open', async (fileId: string) => {
+    // openPath não rejeita: devolve a mensagem de erro
+    if (await shell.openPath(materials.resolve(fileId, 'file'))) throw new Error('OPEN_FAILED')
+  })
+  handle('materials:openFolder', async (fileId: string) => {
+    if (await shell.openPath(materials.resolve(fileId, 'folder'))) throw new Error('OPEN_FAILED')
+  })
 
   handle('player:open', (lessonId: string) => ({
     // primeiro o banco: um id desconhecido não chega ao cache nem à URL
