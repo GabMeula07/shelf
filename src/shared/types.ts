@@ -40,6 +40,8 @@ export type CourseTree = {
 export type CourseCard = {
   id: string
   title: string
+  /** Foto do chat como `data:` URL; null usa a capa gerada. */
+  coverUrl: string | null
   total: number
   completedCount: number
   percent: number

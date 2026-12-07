@@ -170,6 +170,38 @@ describe('foto do chat', () => {
   })
 })
 
+describe('chatPhoto (seletor)', () => {
+  const setup = (): { imports: ImportService; chatPhoto: Mock } => {
+    const chatPhoto = vi.fn(async () => Buffer.from('img'))
+    const { gateway } = fakeGateway(history)
+    const imports = new ImportService(
+      { ...gateway, chatPhoto } as unknown as TelegramGateway,
+      catalog
+    )
+    return { imports, chatPhoto }
+  }
+
+  it('gives a listed chat photo as a data URL, once', async () => {
+    const { imports, chatPhoto } = setup()
+    await imports.listChats()
+    const url = `data:image/jpeg;base64,${Buffer.from('img').toString('base64')}`
+    await expect(imports.chatPhoto(listed.id)).resolves.toBe(url)
+    await expect(imports.chatPhoto(listed.id)).resolves.toBe(url)
+    expect(chatPhoto).toHaveBeenCalledTimes(1)
+  })
+
+  it('is null for an unknown chat', async () => {
+    await expect(setup().imports.chatPhoto('channel:999')).resolves.toBeNull()
+  })
+
+  it('is null when the chat has no photo', async () => {
+    const { imports, chatPhoto } = setup()
+    chatPhoto.mockResolvedValue(null as never)
+    await imports.listChats()
+    await expect(imports.chatPhoto(listed.id)).resolves.toBeNull()
+  })
+})
+
 describe('save with extras', () => {
   const withPromo = [...history, video(20, 'Promo\n= Algo')]
 

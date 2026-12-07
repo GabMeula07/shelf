@@ -57,6 +57,7 @@ export function registerIpc(services: Services): void {
   handle('auth:checkPassword', (password: string) => identity.checkPassword(password))
 
   handle('chats:list', () => imports.listChats())
+  handle('chats:photo', (id: string) => imports.chatPhoto(id))
 
   handle(
     'import:analyze',

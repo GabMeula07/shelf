@@ -38,6 +38,8 @@ export class ImportService {
   /** Os chats da última lista, pelo id opaco que a tela recebe. */
   private chats = new Map<string, TelegramChat>()
   private readonly analyses = new LatestOnly()
+  /** Fotos do seletor, pelo id do chat; guardam também a falta de foto. */
+  private readonly photos = new Map<string, Promise<string | null>>()
   /** O rascunho da sessão de importação: um por vez. */
   private current: string | null = null
 
@@ -119,6 +121,18 @@ export class ImportService {
     const chats = await this.gw.listChats()
     this.chats = new Map(chats.map((chat) => [chatId(chat.peer), chat]))
     return chats.map((chat) => ({ id: chatId(chat.peer), title: chat.title, kind: chat.kind }))
+  }
+
+  /** A foto de um chat da última lista como `data:` URL; null sem foto, falha ou chat desconhecido. */
+  chatPhoto(id: string): Promise<string | null> {
+    const chat = this.chats.get(id)
+    if (!chat) return Promise.resolve(null)
+    let photo = this.photos.get(id)
+    if (!photo) {
+      photo = this.fetchPhoto(chat.peer).then((image) => (image ? toDataUrl(image) : null))
+      this.photos.set(id, photo)
+    }
+    return photo
   }
 
   /** Interrompe a análise em curso e descarta o rascunho que houver. Sem nada, não faz nada. */

@@ -13,7 +13,11 @@ export interface AppApi {
     signIn(code: string): Promise<'ok' | 'needs-password'>
     checkPassword(password: string): Promise<void>
   }
-  chats: { list(): Promise<ChatSummary[]> }
+  chats: {
+    list(): Promise<ChatSummary[]>
+    /** Foto do chat como `data:` URL, ou null (sem foto ou falha). */
+    photo(chatId: string): Promise<string | null>
+  }
   import: {
     analyze(chat: ChatSummary): Promise<ImportSummary>
     /**

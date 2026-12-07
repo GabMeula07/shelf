@@ -77,6 +77,7 @@ describe('IPC', () => {
       'auth:signIn',
       'auth:status',
       'chats:list',
+      'chats:photo',
       'import:analyze',
       'import:cancel',
       'import:save',

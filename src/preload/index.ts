@@ -28,7 +28,7 @@ const api: AppApi = {
     signIn: (code) => invoke('auth:signIn', code),
     checkPassword: (password) => invoke('auth:checkPassword', password)
   },
-  chats: { list: () => invoke('chats:list') },
+  chats: { list: () => invoke('chats:list'), photo: (id) => invoke('chats:photo', id) },
   import: {
     analyze: (chat) => invoke('import:analyze', chat),
     cancel: () => invoke('import:cancel'),

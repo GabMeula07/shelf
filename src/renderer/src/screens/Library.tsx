@@ -132,9 +132,13 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                     <div
                       className="cover"
                       aria-hidden="true"
-                      style={{ background: cover.gradient }}
+                      style={course.coverUrl ? undefined : { background: cover.gradient }}
                     >
-                      {cover.initials}
+                      {course.coverUrl ? (
+                        <img className="cover-img" src={course.coverUrl} alt="" />
+                      ) : (
+                        cover.initials
+                      )}
                     </div>
                     <div className="course-info">
                       <span className="course-title">{course.title}</span>

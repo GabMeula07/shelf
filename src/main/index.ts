@@ -30,7 +30,7 @@ async function startServices(): Promise<void> {
   const settings = new Settings(db)
   const catalog = new CatalogRepository(db)
   const covers = new CoverStore(paths.coversDir())
-  const learning = new Learning(catalog, new ProgressRepository(db))
+  const learning = new Learning(catalog, new ProgressRepository(db), undefined, covers)
   const connection = new TelegramConnection(secrets, (creds, onSession, onFloodWait) =>
     createGramjsGateway(creds, onSession, {
       onFloodWait: (seconds) => {

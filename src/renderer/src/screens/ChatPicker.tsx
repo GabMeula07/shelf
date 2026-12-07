@@ -210,7 +210,7 @@ export function ChatPicker({ onBack, onImported, onSessionExpired }: Props): Rea
               {found.map((chat) => (
                 <li key={chat.id}>
                   <button type="button" className="chat-row" onClick={() => analyze(chat)}>
-                    <ChatAvatar id={chat.id} title={chat.title} src={null} />
+                    <ChatAvatar id={chat.id} title={chat.title} lazyChatId={chat.id} />
                     <span className="chat-name">
                       {chat.title}
                       <small className="faint">{chat.kind === 'channel' ? 'canal' : 'grupo'}</small>
