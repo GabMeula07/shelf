@@ -3,6 +3,7 @@ import type { Db } from '../../platform/db/database'
 import { readingOrder } from './reading-order'
 import type {
   CatalogLesson,
+  CatalogMaterial,
   CatalogNode,
   CoursePeer,
   CourseStructure,
@@ -225,6 +226,50 @@ export class CatalogRepository {
       courseId
     )
     return buildStructure(course, nodes, lessons)
+  }
+
+  /** Os documentos do chat que não são aula, na ordem das mensagens. */
+  listMaterials(courseId: string): CatalogMaterial[] {
+    return this.db
+      .all<{ id: string; message_id: number; file_name: string; size_bytes: number }>(
+        'SELECT id, message_id, file_name, size_bytes FROM materials WHERE course_id = ? ORDER BY message_id',
+        courseId
+      )
+      .map((row) => ({
+        id: row.id,
+        messageId: row.message_id,
+        fileName: row.file_name,
+        sizeBytes: row.size_bytes
+      }))
+  }
+
+  getCoursePeer(courseId: string): CoursePeer {
+    const row = this.db.get<{ peer_json: string }>(
+      'SELECT peer_json FROM courses WHERE id = ?',
+      courseId
+    )
+    if (!row) throw new Error(`course not found: ${courseId}`)
+    return JSON.parse(row.peer_json) as CoursePeer
+  }
+
+  /** Do nó mais fundo da aula até o módulo; vazio para aula sem módulo. */
+  lessonPath(lessonId: string): { courseId: string; nodeIds: string[] } {
+    const lesson = this.db.get<{ course_id: string; node_id: string | null }>(
+      'SELECT course_id, node_id FROM lessons WHERE id = ?',
+      lessonId
+    )
+    if (!lesson) throw new Error(`lesson not found: ${lessonId}`)
+    const nodeIds: string[] = []
+    let current = lesson.node_id
+    while (current) {
+      nodeIds.push(current)
+      current =
+        this.db.get<{ parent_id: string | null }>(
+          'SELECT parent_id FROM nodes WHERE id = ?',
+          current
+        )?.parent_id ?? null
+    }
+    return { courseId: lesson.course_id, nodeIds }
   }
 
   /** Um módulo ou seção e os ids de todas as suas aulas, seções incluídas. */
