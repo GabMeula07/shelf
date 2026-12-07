@@ -7,6 +7,8 @@ export type {
   CourseStructure,
   CourseSummary,
   ImportedCourse,
+  ImportedLesson,
+  ImportedNode,
   StructureLesson,
   StructureNode
 } from './types'
