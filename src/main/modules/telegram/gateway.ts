@@ -51,6 +51,8 @@ export interface TelegramReader {
     onProgress: (fetched: number) => void,
     onFloodWait?: (seconds: number) => void
   ): AsyncIterable<TelegramMessage>
+  /** Miniatura do perfil do chat (JPEG); `null` sem foto ou se o Telegram não a entregar. */
+  chatPhoto(peer: PeerRef): Promise<Buffer | null>
 }
 
 export interface TelegramFiles {

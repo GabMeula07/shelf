@@ -66,6 +66,21 @@ export function gramjsReader(ctx: GramjsContext): TelegramReader {
       return dialogs.flatMap((dialog) => toTelegramChat(dialog.entity) ?? [])
     },
 
+    async chatPhoto(peer) {
+      try {
+        const entity = await client.getEntity(toInputPeer(peer))
+        const photo = await withFloodWait(
+          () => client.downloadProfilePhoto(entity, { isBig: false }),
+          undefined,
+          onFloodWait
+        )
+        return Buffer.isBuffer(photo) && photo.length > 0 ? photo : null
+      } catch {
+        // a photo is decoration: never fail the caller for it
+        return null
+      }
+    },
+
     async *iterHistory(peer, onProgress, onHistoryWait = onFloodWait) {
       const inputPeer = toInputPeer(peer)
       const history = resumeOnFloodWait<Api.Message>(

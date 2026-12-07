@@ -160,6 +160,30 @@ describe('openMedia', () => {
   })
 })
 
+describe('chatPhoto', () => {
+  const stub = (download: () => Promise<Buffer | string | undefined>): void => {
+    vi.spyOn(TelegramClient.prototype, 'getEntity').mockResolvedValue({} as never)
+    vi.spyOn(TelegramClient.prototype, 'downloadProfilePhoto').mockImplementation(download as never)
+  }
+
+  it('returns the photo bytes', async () => {
+    stub(async () => Buffer.from([1, 2, 3]))
+    await expect((await gateway()).chatPhoto(peer)).resolves.toEqual(Buffer.from([1, 2, 3]))
+  })
+
+  it('is null when the chat has no photo', async () => {
+    stub(async () => Buffer.alloc(0))
+    await expect((await gateway()).chatPhoto(peer)).resolves.toBeNull()
+  })
+
+  it('is null when Telegram fails', async () => {
+    stub(async () => {
+      throw new Error('PEER_ID_INVALID')
+    })
+    await expect((await gateway()).chatPhoto(peer)).resolves.toBeNull()
+  })
+})
+
 describe('isAuthorized', () => {
   const stub = (error?: object): void => {
     vi.spyOn(TelegramClient.prototype, 'invoke').mockImplementation(async (request) => {
