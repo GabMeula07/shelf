@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { openDatabase } from './platform/db/database'
-import { ImportService } from './modules/import'
+import { CoverBackfill, ImportService } from './modules/import'
 import { registerIpc } from './ipc'
 import { isAppUrl, isExternalUrlAllowed } from './platform/navigation'
 import { paths } from './platform/paths'
@@ -56,7 +56,8 @@ async function startServices(): Promise<void> {
     checkPassword: (password) => gw.checkPassword(password),
     reset: () => connection.close()
   })
-  registerIpc({ identity, learning, playback, imports })
+  const coverBackfill = new CoverBackfill(connection.gateway, catalog, covers)
+  registerIpc({ identity, learning, playback, imports, coverBackfill })
 
   // o cache se fecha antes: downloads e exportações que terminarem depois não tocam o banco
   app.on(

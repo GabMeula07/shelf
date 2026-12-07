@@ -31,6 +31,7 @@ let services: {
   playback: { open: ReturnType<typeof vi.fn>; exportLesson: ReturnType<typeof vi.fn> }
   identity: Record<string, ReturnType<typeof vi.fn>>
   imports: Record<string, ReturnType<typeof vi.fn>>
+  coverBackfill: { run: ReturnType<typeof vi.fn> }
 }
 
 beforeEach(() => {
@@ -63,7 +64,8 @@ beforeEach(() => {
       analyzeLatest: vi.fn(async () => ({ draftId: 'd' })),
       cancel: vi.fn(),
       save: vi.fn()
-    }
+    },
+    coverBackfill: { run: vi.fn(async () => 0) }
   }
   registerIpc(services as unknown as Parameters<typeof registerIpc>[0])
 })
@@ -169,5 +171,12 @@ describe('IPC', () => {
     await expect(invoke('chats:list')).resolves.toEqual([
       { id: 'channel:1', title: 't', kind: 'channel' }
     ])
+  })
+
+  it('starts the cover backfill when the library is listed, without waiting or failing on it', async () => {
+    services.coverBackfill.run.mockRejectedValue(new Error('boom'))
+    services.learning.listCourses.mockReturnValue([])
+    await expect(handlers.get('library:list')?.({ sender })).resolves.toEqual([])
+    expect(services.coverBackfill.run).toHaveBeenCalledOnce()
   })
 })

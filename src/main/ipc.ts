@@ -2,7 +2,7 @@ import { ipcMain, shell } from 'electron'
 import type { AppApi } from '../shared/api'
 import { ipcErrorCode } from './ipc-errors'
 import type { Identity } from './modules/identity'
-import type { ImportService } from './modules/import'
+import type { CoverBackfill, ImportService } from './modules/import'
 import type { Playback } from './modules/playback'
 import type { Learning } from './modules/learning'
 
@@ -11,6 +11,7 @@ type Services = {
   learning: Learning
   playback: Playback
   imports: ImportService
+  coverBackfill: CoverBackfill
 }
 
 function handle<A extends unknown[]>(
@@ -46,7 +47,7 @@ const toSender =
   }
 
 export function registerIpc(services: Services): void {
-  const { identity, learning, playback, imports } = services
+  const { identity, learning, playback, imports, coverBackfill } = services
 
   handle('auth:status', () => identity.status())
   handle('auth:setCredentials', (...[id, hash]: Args<AppApi['auth']['setCredentials']>) =>
@@ -73,7 +74,11 @@ export function registerIpc(services: Services): void {
     imports.save(draftId, options)
   )
 
-  handle('library:list', () => learning.listCourses())
+  handle('library:list', () => {
+    // fotos dos cursos antigos, em segundo plano: a lista não espera nem falha por isso
+    coverBackfill.run().catch(() => undefined)
+    return learning.listCourses()
+  })
   handle('library:course', (id: string) => learning.getCourseTree(id))
 
   handle('player:open', (lessonId: string) => ({
