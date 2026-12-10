@@ -43,6 +43,44 @@ const anyLesson = (): { id: string; title: string; code: string | null; number: 
 }
 const row = <T>(sql: string, ...params: string[]): T => db.get<T>(sql, ...params) as T
 
+describe('renameCourse', () => {
+  it('troca o título, tira as pontas e preserva o restante do curso', () => {
+    repo.setCourseSpeed(courseId, 1.5)
+    repo.setCover(courseId, '/tmp/cover.jpg', 100)
+    const beforeStructure = repo.getCourseStructure(courseId)
+
+    organizer.renameCourse(courseId, '  Python Completo  ')
+
+    expect(
+      row<{ title: string; speed: number; cover_path: string | null }>(
+        'SELECT title, speed, cover_path FROM courses WHERE id = ?',
+        courseId
+      )
+    ).toEqual({
+      title: 'Python Completo',
+      speed: 1.5,
+      cover_path: '/tmp/cover.jpg'
+    })
+    expect(repo.listCourses()[0].title).toBe('Python Completo')
+    expect(repo.getCourseStructure(courseId)).toEqual({
+      ...beforeStructure,
+      title: 'Python Completo'
+    })
+  })
+
+  it('recusa título vazio ou longo demais sem gravar', () => {
+    expect(() => organizer.renameCourse(courseId, '   ')).toThrow('INVALID_TITLE')
+    expect(() => organizer.renameCourse(courseId, 'a'.repeat(201))).toThrow('INVALID_TITLE')
+    expect(row<{ title: string }>('SELECT title FROM courses WHERE id = ?', courseId).title).toBe(
+      'Curso Exemplo'
+    )
+  })
+
+  it('ignora curso desconhecido sem lançar erro', () => {
+    expect(() => organizer.renameCourse('nope', 'Novo título')).not.toThrow()
+  })
+})
+
 describe('renameNode', () => {
   it('troca o título, tira as pontas e liga title_locked', () => {
     const node = anyNode()

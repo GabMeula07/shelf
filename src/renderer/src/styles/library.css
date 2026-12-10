@@ -99,6 +99,7 @@
 }
 
 .course-card {
+  position: relative;
   flex: 0 0 264px;
   scroll-snap-align: start;
   border-radius: var(--radius-card);
@@ -108,6 +109,17 @@
   gap: 14px;
   text-align: left;
   color: inherit;
+}
+.course-card[data-editing]:hover {
+  translate: none;
+}
+.course-card[data-editing]:active,
+.course-card:has(.course-rename-btn:active) {
+  scale: none;
+}
+.course-card:has(.course-open:focus-visible) {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 .cover {
   flex: none;
@@ -128,10 +140,90 @@
   gap: 10px;
   min-width: 0;
 }
+.course-title-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  margin: -4px 0;
+}
+.course-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.course-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-card);
+}
+.course-open:focus-visible {
+  outline: none;
+}
 .course-title {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.3;
+}
+.course-rename-btn {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.65;
+  transition:
+    opacity var(--dur-press) var(--ease-out),
+    background-color var(--dur-press) var(--ease-out),
+    color var(--dur-press) var(--ease-out),
+    scale var(--dur-press) var(--ease-out);
+}
+.course-rename-btn:hover,
+.course-rename-btn:focus-visible {
+  opacity: 1;
+  color: var(--text);
+  background: var(--glass-button);
+}
+.course-rename-btn:active {
+  scale: 0.92;
+}
+.course-title-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--accent);
+  background: var(--surface-1);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-rename-btn {
+    transition: none;
+  }
+  .course-rename-btn:active {
+    scale: none;
+    opacity: 0.85;
+  }
 }
 .course-meta {
   display: flex;

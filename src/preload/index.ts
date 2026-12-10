@@ -42,6 +42,7 @@ const api: AppApi = {
     course: (id) => invoke('library:course', id)
   },
   organize: {
+    renameCourse: (id, title) => invoke('organize:renameCourse', id, title),
     renameNode: (id, title) => invoke('organize:renameNode', id, title),
     renameLesson: (id, title) => invoke('organize:renameLesson', id, title),
     createModule: (courseId, title) => invoke('organize:createModule', courseId, title),

@@ -9,6 +9,11 @@ import { normalizeTitle } from '../../../shared/titles'
 export class CourseOrganizer {
   constructor(private readonly db: Db) {}
 
+  renameCourse(courseId: string, title: string): void {
+    const clean = this.title(title)
+    this.db.run('UPDATE courses SET title = ? WHERE id = ?', clean, courseId)
+  }
+
   renameNode(nodeId: string, title: string): void {
     const clean = this.title(title)
     this.requireNode(nodeId)

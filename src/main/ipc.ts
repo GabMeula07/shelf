@@ -87,6 +87,9 @@ export function registerIpc(services: Services): void {
   })
   handle('library:course', (id: string) => learning.getCourseTree(id))
 
+  handle('organize:renameCourse', (...[id, title]: Args<AppApi['organize']['renameCourse']>) =>
+    organizer.renameCourse(id, title)
+  )
   handle('organize:renameNode', (...[id, title]: Args<AppApi['organize']['renameNode']>) =>
     organizer.renameNode(id, title)
   )
