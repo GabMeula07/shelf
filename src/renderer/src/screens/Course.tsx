@@ -6,7 +6,9 @@ import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { heading, nextLesson } from '../course-view'
 import { formatClock, formatBytes, offlinePercent } from '../format'
 import { lessonLabel } from '../progress-view'
+import { InlineTitle } from '../organize/InlineTitle'
 import { OrganizeTree } from '../organize/OrganizeTree'
+import { createSerial } from '../organize/serial'
 import { useOffline } from '../useOffline'
 import { useRequest } from '../useRequest'
 import { ShelfLoader } from '../components/ShelfLoader'
@@ -176,9 +178,12 @@ export function Course({ courseId, onBack, onPlay, onMaterials }: Props): React.
   const [attempt, setAttempt] = useState(0)
   const [organizing, setOrganizing] = useState(false)
   const marking = useRequest()
+  const renaming = useRequest()
   const offlineRequest = useRequest()
   const { modules: offlineModules, refresh: refreshOffline } = useOffline()
   const lastMark = useRef<[string, boolean] | null>(null)
+  const renameSerial = useRef(createSerial())
+  const lastRename = useRef<string | null>(null)
 
   // só o banco local: funciona sem conexão
   useEffect(() => {
@@ -198,6 +203,16 @@ export function Course({ courseId, onBack, onPlay, onMaterials }: Props): React.
       await window.api.player.setCompleted(lessonId, completed)
       // as contagens vêm do banco
       setTree(await window.api.library.course(courseId))
+    })
+  }
+
+  function renameCourse(title: string): void {
+    void renameSerial.current(async () => {
+      lastRename.current = title
+      await renaming.run(async () => {
+        await window.api.organize.renameCourse(courseId, title)
+        setTree(await window.api.library.course(courseId))
+      })
     })
   }
 
@@ -235,7 +250,17 @@ export function Course({ courseId, onBack, onPlay, onMaterials }: Props): React.
       ) : (
         <>
           <div className="course-head">
-            <h1>{tree.title}</h1>
+            {organizing ? (
+              <h1 className="course-head-title">
+                <InlineTitle
+                  value={tree.title}
+                  label={`curso ${tree.title}`}
+                  onCommit={renameCourse}
+                />
+              </h1>
+            ) : (
+              <h1>{tree.title}</h1>
+            )}
             <div className="course-actions">
               <button type="button" className="btn-ghost" onClick={onMaterials}>
                 Materiais
@@ -274,6 +299,10 @@ export function Course({ courseId, onBack, onPlay, onMaterials }: Props): React.
             <ErrorBox
               request={marking}
               onRetry={() => lastMark.current && toggle(...lastMark.current)}
+            />
+            <ErrorBox
+              request={renaming}
+              onRetry={() => lastRename.current && renameCourse(lastRename.current)}
             />
             <ErrorBox request={offlineRequest} />
           </div>

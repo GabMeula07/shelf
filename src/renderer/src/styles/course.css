@@ -33,6 +33,17 @@
   font-size: 24px;
   font-weight: 600;
 }
+.course-head-title {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+}
+.course-head-title .inline-title {
+  flex: 1;
+}
+.course-head-title .inline-title-btn {
+  padding: 0;
+}
 
 .course-progress {
   display: flex;

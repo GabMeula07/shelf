@@ -75,6 +75,7 @@ beforeEach(() => {
     },
     coverBackfill: { run: vi.fn(async () => 0) },
     organizer: {
+      renameCourse: vi.fn(),
       renameNode: vi.fn(),
       renameLesson: vi.fn(),
       createModule: vi.fn(() => 'novo'),
@@ -124,6 +125,7 @@ describe('IPC', () => {
       'organize:deleteModule',
       'organize:moveLesson',
       'organize:moveNode',
+      'organize:renameCourse',
       'organize:renameLesson',
       'organize:renameNode',
       'player:open',
@@ -135,6 +137,7 @@ describe('IPC', () => {
   })
 
   it('organize:* calls the organizer with the arguments in order', async () => {
+    await invoke('organize:renameCourse', 'c1', 'Curso')
     await invoke('organize:renameNode', 'n1', 'Novo')
     await invoke('organize:renameLesson', 'l1', 'Aula')
     await expect(invoke('organize:createModule', 'c1', 'Módulo')).resolves.toBe('novo')
@@ -142,12 +145,20 @@ describe('IPC', () => {
     await invoke('organize:moveLesson', 'l1', 'n2', 0)
     await invoke('organize:deleteModule', 'n1')
     const o = services.organizer
+    expect(o.renameCourse).toHaveBeenCalledWith('c1', 'Curso')
     expect(o.renameNode).toHaveBeenCalledWith('n1', 'Novo')
     expect(o.renameLesson).toHaveBeenCalledWith('l1', 'Aula')
     expect(o.createModule).toHaveBeenCalledWith('c1', 'Módulo')
     expect(o.moveNode).toHaveBeenCalledWith('n1', null, 2)
     expect(o.moveLesson).toHaveBeenCalledWith('l1', 'n2', 0)
     expect(o.deleteModule).toHaveBeenCalledWith('n1')
+  })
+
+  it('organize:renameCourse lets INVALID_TITLE cross the IPC', async () => {
+    services.organizer.renameCourse.mockImplementationOnce(() => {
+      throw new Error('INVALID_TITLE')
+    })
+    await expect(invoke('organize:renameCourse', 'c1', '   ')).rejects.toThrow(/^INVALID_TITLE$/)
   })
 
   it('cache:* and offline:* call the playback with the arguments in order', async () => {

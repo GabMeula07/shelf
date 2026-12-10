@@ -1,10 +1,14 @@
-import { ChevronLeft, ChevronRight, Play, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pencil, Play, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { MAX_TITLE_LENGTH, normalizeTitle } from '../../../shared/titles'
 import type { CourseCard } from '../../../shared/types'
 import { courseCover } from '../cover'
 import { ErrorBox } from '../ErrorBox'
 import { describeError, errorCode, type ErrorInfo } from '../errors/messages'
 import { formatClock } from '../format'
+import { restoreFocusAfterKey } from '../lib/focus'
+import { createSerial } from '../organize/serial'
+import { useRequest } from '../useRequest'
 import { ShelfLoader } from '../components/ShelfLoader'
 
 type Props = {
@@ -19,7 +23,15 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
   const [courses, setCourses] = useState<CourseCard[] | null>(null)
   const [error, setError] = useState<ErrorInfo | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
   const track = useRef<HTMLDivElement>(null)
+  // Enter e o blur que vem logo depois não podem confirmar duas vezes
+  const settled = useRef(false)
+  const renameButtons = useRef(new Map<string, HTMLButtonElement | null>())
+  const renameRequest = useRequest()
+  const serial = useRef(createSerial())
+  const lastRename = useRef<[string, string] | null>(null)
 
   // só o banco local: funciona sem conexão
   useEffect(() => {
@@ -36,6 +48,32 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
   function reload(): void {
     setError(null)
     setAttempt((n) => n + 1)
+  }
+
+  function renameCourse(courseId: string, title: string): void {
+    void serial.current(async () => {
+      lastRename.current = [courseId, title]
+      await renameRequest.run(async () => {
+        await window.api.organize.renameCourse(courseId, title)
+        setCourses(await window.api.library.list())
+      })
+    })
+  }
+
+  function startRename(course: CourseCard): void {
+    settled.current = false
+    setEditingId(course.id)
+    setDraft(course.title)
+  }
+
+  function finishRename(course: CourseCard, commit: boolean, key?: 'Enter' | 'Escape'): void {
+    if (settled.current || editingId !== course.id) return
+    settled.current = true
+    const clean = normalizeTitle(draft)
+    setEditingId(null)
+    // vazio ou igual ao atual: nada a gravar, o título anterior continua
+    if (commit && clean !== null && clean !== course.title) renameCourse(course.id, clean)
+    if (key) restoreFocusAfterKey(key, () => renameButtons.current.get(course.id) ?? null)
   }
 
   function scroll(direction: -1 | 1): void {
@@ -63,6 +101,14 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
         <ShelfLoader size="sm" />
       ) : (
         <>
+          {renameRequest.error && (
+            <div className="sticky">
+              <ErrorBox
+                request={renameRequest}
+                onRetry={() => lastRename.current && renameCourse(...lastRename.current)}
+              />
+            </div>
+          )}
           {resuming.length > 0 && (
             <section aria-label="Continue de onde parou" className="lib-resume">
               {resuming.map((course) => {
@@ -122,13 +168,13 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
               {courses.map((course) => {
                 const cover = courseCover(course.id, course.title)
                 const percent = course.total > 0 ? course.percent : 0
+                const editing = editingId === course.id
                 return (
-                  <button
+                  <article
                     key={course.id}
-                    type="button"
                     data-slide
+                    data-editing={editing || undefined}
                     className="cc gb glass course-card"
-                    onClick={() => onOpenCourse(course.id)}
                   >
                     <div
                       className="cover"
@@ -142,7 +188,52 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                       )}
                     </div>
                     <div className="course-info">
-                      <span className="course-title">{course.title}</span>
+                      <div className="course-title-row">
+                        {editing ? (
+                          <input
+                            className="course-title-input"
+                            aria-label={`Novo título do curso ${course.title}`}
+                            value={draft}
+                            maxLength={MAX_TITLE_LENGTH}
+                            autoFocus
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) => setDraft(e.target.value)}
+                            onBlur={() => finishRename(course, true)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault()
+                                finishRename(course, true, 'Enter')
+                              } else if (e.key === 'Escape') {
+                                e.preventDefault()
+                                finishRename(course, false, 'Escape')
+                              }
+                            }}
+                          />
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="course-open"
+                              onClick={() => onOpenCourse(course.id)}
+                            >
+                              <span className="course-title">{course.title}</span>
+                            </button>
+                            <button
+                              ref={(el) => {
+                                if (el) renameButtons.current.set(course.id, el)
+                                else renameButtons.current.delete(course.id)
+                              }}
+                              type="button"
+                              className="course-rename-btn"
+                              aria-label={`Renomear curso ${course.title}`}
+                              title="Renomear curso"
+                              onClick={() => startRename(course)}
+                            >
+                              <Pencil size={15} aria-hidden />
+                            </button>
+                          </>
+                        )}
+                      </div>
                       <div
                         className="bar"
                         role="progressbar"
@@ -162,7 +253,7 @@ export function Library({ onImport, onOpenCourse, onPlay }: Props): React.JSX.El
                         <span className="mono">{percent}%</span>
                       </div>
                     </div>
-                  </button>
+                  </article>
                 )
               })}
               <button

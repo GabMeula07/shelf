@@ -44,8 +44,9 @@ export interface AppApi {
     onFloodWait(cb: (seconds: number) => void): () => void
   }
   library: { list(): Promise<CourseCard[]>; course(id: string): Promise<CourseTree> }
-  /** Edições da estrutura do curso (Organizar curso). Posições são índices entre os irmãos. */
+  /** Edições do curso e da sua estrutura. Posições são índices entre os irmãos. */
   organize: {
+    renameCourse(id: string, title: string): Promise<void>
     renameNode(id: string, title: string): Promise<void>
     renameLesson(id: string, title: string): Promise<void>
     /** Devolve o id do módulo novo, no fim da lista. */

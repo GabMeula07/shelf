@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { normalizeTitle } from '../../../shared/titles'
+import { MAX_TITLE_LENGTH, normalizeTitle } from '../../../shared/titles'
+import { restoreFocusAfterKey } from '../lib/focus'
 
 type Props = {
   value: string
@@ -16,14 +17,16 @@ export function InlineTitle({ value, label, prefix, onCommit }: Props): React.JS
   const [draft, setDraft] = useState<string | null>(null)
   // Enter e o blur que vem logo depois não podem confirmar duas vezes
   const settled = useRef(false)
+  const trigger = useRef<HTMLButtonElement>(null)
 
-  function finish(commit: boolean): void {
+  function finish(commit: boolean, key?: 'Enter' | 'Escape'): void {
     if (settled.current || draft === null) return
     settled.current = true
     const clean = normalizeTitle(draft)
     setDraft(null)
     // vazio ou igual ao atual: nada a gravar, o título anterior continua
     if (commit && clean !== null && clean !== value) onCommit(clean)
+    if (key) restoreFocusAfterKey(key, () => trigger.current)
   }
 
   return (
@@ -31,6 +34,7 @@ export function InlineTitle({ value, label, prefix, onCommit }: Props): React.JS
       {prefix && <span className="mono faint">{prefix}</span>}
       {draft === null ? (
         <button
+          ref={trigger}
           type="button"
           className="inline-title-btn"
           aria-label={`Renomear ${label}`}
@@ -47,13 +51,19 @@ export function InlineTitle({ value, label, prefix, onCommit }: Props): React.JS
           className="inline-title-input"
           aria-label={`Novo título de ${label}`}
           value={draft}
+          maxLength={MAX_TITLE_LENGTH}
           autoFocus
           onFocus={(e) => e.currentTarget.select()}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => finish(true)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') finish(true)
-            else if (e.key === 'Escape') finish(false)
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              finish(true, 'Enter')
+            } else if (e.key === 'Escape') {
+              e.preventDefault()
+              finish(false, 'Escape')
+            }
           }}
         />
       )}
